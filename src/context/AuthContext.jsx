@@ -27,9 +27,16 @@
  * Reference: https://supabase.com/docs/reference/javascript/auth-onauthstatechange
  */
 import { createContext, useContext, useState, useEffect } from 'react'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import { supabase } from '../lib/supabase'
 
 const AuthContext = createContext(null)
+
+// Android app: LoginLinkPlugin.java. The address must also be in Supabase, under
+// Authentication → URL Configuration → Redirect URLs.
+const isApp = Capacitor.getPlatform() === 'android'
+const APP_LINK = 'com.lifetracker.app://login'
+const LoginLink = registerPlugin('LoginLink')
 
 /** Maps a raw Supabase user → stable app user shape */
 const normalizeUser = (sbUser) => {
@@ -57,6 +64,7 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)   // MUST start as true — never flip to false early
   const [profile, setProfile] = useState(null)         // row from public.profiles, or null
   const [profileCheckedFor, setProfileCheckedFor] = useState(null) // uid whose lookup succeeded
+  const [linkError, setLinkError] = useState(null)     // sign-in in the browser failed
 
   useEffect(() => {
     /**
@@ -128,6 +136,20 @@ export function AuthProvider({ children }) {
     return () => subscription.unsubscribe()
   }, [])
 
+  // Android app: back from the browser with a one-time code
+  useEffect(() => {
+    if (!isApp) return
+    const listening = LoginLink.addListener('link', async ({ url }) => {
+      const answer = new URL(url).searchParams
+      const code = answer.get('code')
+      const { error } = code
+        ? await supabase.auth.exchangeCodeForSession(code)
+        : { error: { message: answer.get('error_description') || 'The browser sent no answer.' } }
+      if (error) setLinkError(`Sign-in didn’t finish: ${error.message}`)
+    })
+    return () => { listening.then(l => l.remove()) }
+  }, [])
+
   /**
    * Fetch/refresh the profiles row whenever `user` changes. Deliberately a
    * separate effect from the auth-state one above — it must never gate the
@@ -158,27 +180,18 @@ export function AuthProvider({ children }) {
   // A failed lookup (offline, server error) must not lock existing users out.
   const needsUsername = !!user && profileCheckedFor === user.uid && profile === null
 
-  const signInWithGoogle = async () => {
+  const signInWith = async (provider) => {
+    setLinkError(null)
+    // In the app this opens the browser; LoginLink brings the answer back
     const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173'
-      },
+      provider,
+      options: { redirectTo: isApp ? APP_LINK : window.location.origin },
     })
     if (error) throw error
     return data
   }
-
-  const signInWithGithub = async () => {
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: 'github',
-      options: {
-        redirectTo: typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173'
-      },
-    })
-    if (error) throw error
-    return data
-  }
+  const signInWithGoogle = () => signInWith('google')
+  const signInWithGithub = () => signInWith('github')
 
   // ── Password login — identifier is an email, username, or phone number ─────────
   // A bare email is used directly; anything else is resolved to its real
@@ -210,7 +223,7 @@ export function AuthProvider({ children }) {
       password,
       options: {
         data: { display_name: name, username, phone: phone || null },
-        emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+        emailRedirectTo: isApp ? undefined : window.location.origin,
       },
     })
     if (error) {
@@ -279,7 +292,7 @@ export function AuthProvider({ children }) {
       value={{
         user, loading, profile, needsUsername,
         login, signUpWithDetails, checkUsernameAvailable, claimUsername,
-        signInWithGoogle, signInWithGithub, logout, updateProfile,
+        signInWithGoogle, signInWithGithub, linkError, logout, updateProfile,
       }}
     >
       {children}

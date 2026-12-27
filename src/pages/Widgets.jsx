@@ -1,0 +1,62 @@
+/** Widgets.jsx — add the Android home screen widgets, or say what is needed for them. */
+import { Plus, Smartphone } from 'lucide-react'
+import { WIDGETS, addWidgetToHome, hasWidget } from '../hooks/useWidget'
+import Section from '../components/ui/Section'
+import Toast, { useToast } from '../components/ui/Toast'
+import today from '../assets/widgets/today.png'
+import habits from '../assets/widgets/habits.png'
+import gym from '../assets/widgets/gym.png'
+
+const ABOUT = {
+  today: { image: today, text: 'Today’s tasks, habits and water.' },
+  habits: { image: habits, text: 'Your habits for the month.' },
+  gym: { image: gym, text: 'Gym days, with a button for today.' },
+}
+
+export default function Widgets() {
+  const { toasts, addToast, removeToast } = useToast()
+  const add = async (widget) => {
+    const asked = await addWidgetToHome(widget).catch(() => false)
+    if (!asked) addToast('Your home screen doesn’t allow this. Add it by hand, as explained below.', 'info')
+  }
+
+  return (
+    <div className="space-y-4">
+      <h1 className="page-title">Widgets</h1>
+      <p className="text-base" style={{ color: 'var(--text-secondary)' }}>Tick things off from your home screen, without opening the app.</p>
+
+      {!hasWidget && (
+        <section id="widgets-need-app" className="p-4 sm:p-5" style={{ background: 'var(--tint-tasks)', borderRadius: 20, color: 'var(--text-primary)' }}>
+          <h2 className="flex items-center gap-2 text-lg font-bold mb-2"><Smartphone size={20} aria-hidden="true" /> You are on the website</h2>
+          <p className="text-[15px]">
+            Widgets need the LNbook Android app, which you install from the file LNbook.apk. “Add to Home screen” or “Install app” in the browser only makes a shortcut to the website, and that can’t have widgets.
+          </p>
+          <p className="text-[15px] mt-2">Install the app, sign in with the same account, and open this page there. There are no widgets for iPhone or iPad.</p>
+        </section>
+      )}
+
+      {WIDGETS.map(([widget, name]) => (
+        <Section key={widget} title={name}>
+          <div className="flex flex-wrap items-center gap-4">
+            <img src={ABOUT[widget].image} alt="" className="w-[220px] max-w-full" />
+            <div className="flex-1 min-w-[180px] space-y-3">
+              <p className="text-[15px]" style={{ color: 'var(--text-primary)' }}>{ABOUT[widget].text}</p>
+              {hasWidget && (
+                <button id={`add-widget-${widget}`} onClick={() => add(widget)} className="glass-btn glass-btn-accent px-4 text-sm font-bold">
+                  <Plus size={18} aria-hidden="true" /> Add to home screen
+                </button>
+              )}
+            </div>
+          </div>
+        </Section>
+      ))}
+
+      {hasWidget && (
+        <Section title="Add one by hand">
+          <p className="text-[15px]" style={{ color: 'var(--text-primary)' }}>Hold an empty spot on your home screen, tap Widgets, and look for LNbook. If there is no room, use an empty home screen page.</p>
+        </Section>
+      )}
+      <Toast toasts={toasts} removeToast={removeToast} />
+    </div>
+  )
+}

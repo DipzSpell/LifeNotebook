@@ -23,6 +23,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Back from signing in with Google or GitHub in the browser -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.lifetracker.app" android:host="login" />
+            </intent-filter>
+
         </activity>
 
         <!-- Not exported: only Android itself and this app may update these -->

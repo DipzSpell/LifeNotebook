@@ -7,7 +7,7 @@ import { BADGES, checkBadges, currentRun, metWaterGoal } from '../lib/points'
 import { WEEKDAYS, changeSchedule, dayProgress, habitStreak, scheduleText, streakDays } from '../lib/habits'
 import Toast, { useToast } from '../components/ui/Toast'
 import { useNotificationSetup } from '../hooks/useNotificationSetup'
-import { WIDGETS, addWidgetToHome, hasWidget } from '../hooks/useWidget'
+import { hasWidget } from '../hooks/useWidget'
 import { isNative, openExactAlarmSettings, showNow } from '../lib/notifications'
 import Modal from '../components/ui/Modal'
 import Logo from '../components/Logo'
@@ -18,7 +18,7 @@ import {
   Download, Trash2, Star,
   TrendingUp, Activity,
   Database, Info, Sun, Sliders, Volume2,
-  CalendarCheck, Dumbbell, LayoutGrid, X, Plus
+  CalendarCheck, Dumbbell, X, Plus
 } from 'lucide-react'
 
 function BadgeCard({ badge, earned, progress }) {
@@ -537,7 +537,7 @@ export default function Profile() {
   const exportData = () => {
     const data = {
       exportedAt: new Date().toISOString(),
-      appVersion: '1.0.0',
+      appVersion: '1.1',
       user: {
         displayName: user?.displayName,
         email: user?.email,
@@ -889,32 +889,6 @@ export default function Profile() {
                   {/* ── CONTROL CENTER ── */}
                   {id === 'control-center' && (
                     <div className="space-y-1">
-                      {hasWidget && (
-                        <div className="pb-3 border-b border-white/5">
-                          <div>
-                            <SettingRow
-                              icon={LayoutGrid}
-                              label="Home screen widgets"
-                              sublabel="Tick things off without opening the app. Tap one to add it."
-                            />
-                          </div>
-                          <div className="flex flex-wrap gap-2">
-                            {WIDGETS.map(([widget, name]) => (
-                              <button
-                                key={widget}
-                                id={`add-widget-${widget}`}
-                                className="glass-btn px-4 text-sm"
-                                onClick={async () => {
-                                  const asked = await addWidgetToHome(widget).catch(() => false)
-                                  if (!asked) addToast('Hold an empty spot on your home screen, tap Widgets, then LNbook.', 'info')
-                                }}
-                              >
-                                <Plus size={16} aria-hidden="true" /> {name}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
                       <SettingRow
                         icon={Moon}
                         label="Sleep Tracker"
@@ -1200,7 +1174,7 @@ export default function Profile() {
                       <div className="text-center py-2">
                         <Logo size={48} className="rounded-2xl mx-auto mb-3 shadow-lg" />
                         <p className="text-sm font-bold text-white">LifeNotebook</p>
-                        <p className="text-xs text-muted">Version 1.0.0</p>
+                        <p className="text-xs text-muted">Version 1.1, {hasWidget ? 'Android app' : 'website'}</p>
                         <p className="text-xs text-muted mt-1">Your day, in one place</p>
                       </div>
                       <div className="space-y-1">
@@ -1220,7 +1194,7 @@ export default function Profile() {
                         <p className="text-xs text-cyan-400 font-medium mb-1">Install as an app</p>
                         <p className="text-xs text-muted leading-relaxed">
                           On iOS: tap Share → Add to Home Screen{'\n'}
-                          On Android: tap Menu → Install App
+                          On Android: tap Menu → Install App (without widgets)
                         </p>
                       </div>
                     </div>

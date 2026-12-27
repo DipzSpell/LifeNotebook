@@ -45,6 +45,7 @@ import TradingJournal from './pages/TradingJournal'
 import HealthSync from './pages/HealthSync'
 import WeeklyReview from './pages/WeeklyReview'
 import SheetSync from './pages/SheetSync'
+import Widgets from './pages/Widgets'
 import PageLayout from './components/layout/PageLayout'
 
 
@@ -142,6 +143,7 @@ function AppRoutes() {
                 <Route path="/stats"   element={<Stats />} />
                 <Route path="/review"  element={<WeeklyReview />} />
                 <Route path="/sheet"   element={<SheetSync />} />
+                <Route path="/widgets" element={<Widgets />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/love"    element={<LoveTracker />} />
                 <Route path="/journal"          element={<Journal />} />

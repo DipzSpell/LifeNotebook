@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(TodayWidgetPlugin.class);
+        registerPlugin(LoginLinkPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

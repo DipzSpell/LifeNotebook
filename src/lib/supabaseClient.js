@@ -12,6 +12,7 @@
  *   The Supabase client parses this automatically ONLY when
  *   detectSessionInUrl is true (which is the default). No extra work needed.
  */
+import { Capacitor } from '@capacitor/core'
 import { createClient } from '@supabase/supabase-js'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
@@ -39,9 +40,10 @@ export const supabase = createClient(
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: true,
-      // flowType: 'implicit' is the default and works with the Supabase
-      // redirect that Google sends back. Keep it as-is.
-      flowType: 'implicit',
+      // Website: 'implicit' works with the redirect that Google sends back.
+      // Keep it as-is. Android app: the answer comes back through a link that
+      // another app could catch, so it carries only a one-time code (PKCE).
+      flowType: Capacitor.getPlatform() === 'android' ? 'pkce' : 'implicit',
     },
   }
 )

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { Capacitor } from "@capacitor/core";
 import { Loader2, AlertCircle, X, Mail, Check } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import Logo from "../components/Logo";
@@ -65,7 +66,7 @@ function ProviderButton({ id, icon: Icon, label, loading, disabled, onClick }) {
 const USERNAME_RE = /^[a-zA-Z0-9_.]{3,20}$/;
 
 export default function Login() {
-  const { login, signUpWithDetails, checkUsernameAvailable, signInWithGoogle, signInWithGithub } = useAuth();
+  const { login, signUpWithDetails, checkUsernameAvailable, signInWithGoogle, signInWithGithub, linkError } = useAuth();
 
   const [loadingProvider, setLoadingProvider] = useState(null); // null|'google'|'github'|'signin'|'signup'
   const [error, setError] = useState(null);
@@ -84,6 +85,13 @@ export default function Login() {
   const [phone, setPhone] = useState("");
   const [suPassword, setSuPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+
+  /* Android app: the browser came back without a sign-in */
+  const [shownLinkError, setShownLinkError] = useState(null);
+  if (linkError !== shownLinkError) {
+    setShownLinkError(linkError);
+    setError(linkError);
+  }
 
   /* Parse OAuth redirect errors */
   useEffect(() => {
@@ -138,6 +146,8 @@ export default function Login() {
     try {
       if (provider === "google") await signInWithGoogle();
       else await signInWithGithub();
+      // The app stays open behind the browser, so its buttons must work again
+      if (Capacitor.isNativePlatform()) setLoadingProvider(null);
     } catch (err) {
       setError(err.message || `Couldn't sign in with ${provider}.`);
       setLoadingProvider(null);
