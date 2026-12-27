@@ -44,7 +44,6 @@ const C = {
   elevated: 'var(--bg-elevated)',
   borderSubtle: 'var(--border-subtle)',
 }
-const MONO = "'JetBrains Mono', ui-monospace, monospace"
 
 const SEGMENTS    = ['Options', 'Futures', 'Equity']
 const STATUSES     = ['Open', 'Closed', 'Stopped Out']
@@ -91,6 +90,8 @@ const fmt = (n) => {
     : `₹${abs.toFixed(2)}`
   return n < 0 ? `-${formatted}` : formatted
 }
+// Whole rupees, so chart axis labels fit
+const fmtTick = (n) => fmt(n).replace('.00', '')
 // Signed variant for P&L displays — "+₹1.2K" / "-₹850"
 const sfmt = (n) => (n > 0 ? `+${fmt(n)}` : fmt(n))
 const pct = (n) => (n === null || n === undefined || isNaN(n)) ? '—' : `${n >= 0 ? '+' : ''}${n.toFixed(2)}%`
@@ -134,7 +135,7 @@ function Input({ style = {}, className = '', ...props }) {
   return (
     <input
       className={`glass-input ${className}`}
-      style={{ height: 38, fontFamily: MONO, fontSize: 12.5, ...style }}
+      style={{ height: 44, fontSize: 15, ...style }}
       {...props}
     />
   )
@@ -145,7 +146,7 @@ function Select({ children, style = {}, className = '', active = false, ...props
     <select
       className={className}
       style={{
-        height: 38, fontFamily: MONO, fontSize: 12.5,
+        height: 44, fontSize: 15,
         background: 'var(--bg-elevated)',
         border: `1px solid ${active ? C.cyan : 'var(--border-subtle)'}`,
         borderRadius: 10, color: 'var(--text-primary)',
@@ -169,7 +170,7 @@ function StatCard({ label, value, sub, color = 'var(--text-primary)', icon: Icon
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <span className="section-label" style={{ whiteSpace: 'nowrap' }}>{label}</span>
         {ring
-          ? <ProgressRing pct={ring.pct} size={26} stroke={3} from={ring.color} to={ring.color} mini animate={false} trackColor={C.borderSubtle} />
+          ? <ProgressRing pct={ring.pct} size={26} stroke={3} from={ring.color} mini animate={false} trackColor={C.borderSubtle} />
           : Icon && <Icon size={13} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />}
       </div>
       {/* Fluid font-size (inline beats .stat-number's fixed sizes) + nowrap so
@@ -183,7 +184,7 @@ function StatCard({ label, value, sub, color = 'var(--text-primary)', icon: Icon
       </p>
       {sub && (
         <p style={{
-          fontSize: 11, color: 'var(--text-muted)', fontFamily: MONO, margin: 0,
+          fontSize: 13, color: 'var(--text-muted)', margin: 0,
           whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
         }}>
           {sub}
@@ -196,7 +197,7 @@ function StatCard({ label, value, sub, color = 'var(--text-primary)', icon: Icon
 function Badge({ children, color = 'var(--border-glass)', textColor = 'var(--text-primary)', style = {} }) {
   return (
     <span style={{
-      fontSize: 10, fontWeight: 700, fontFamily: MONO,
+      fontSize: 13, fontWeight: 700,
       padding: '2px 8px', borderRadius: 20,
       background: color, color: textColor,
       border: `1px solid ${color}`,
@@ -242,8 +243,7 @@ function SymbolInput({ value, onChange }) {
               onMouseDown={() => { onChange(s); setOpen(false) }}
               style={{
                 display: 'block', width: '100%', textAlign: 'left',
-                padding: '7px 12px', fontSize: 12,
-                fontFamily: MONO,
+                padding: '7px 12px', fontSize: 13,
                 color: 'var(--text-secondary)',
                 background: 'none', border: 'none', cursor: 'pointer',
                 borderBottom: `1px solid ${C.borderSubtle}`,
@@ -253,7 +253,7 @@ function SymbolInput({ value, onChange }) {
             >
               {s}
               {LOT_SIZES[s] && (
-                <span style={{ fontSize: 10, color: 'var(--text-muted)', marginLeft: 8 }}>
+                <span style={{ fontSize: 13, color: 'var(--text-muted)', marginLeft: 8 }}>
                   lot: {LOT_SIZES[s]}
                 </span>
               )}
@@ -273,7 +273,7 @@ function SegmentedControl({ options, value, onChange }) {
     <div style={{
       display: 'flex', background: 'var(--bg-elevated)',
       border: '1px solid var(--border-subtle)', borderRadius: 10, padding: 3, gap: 3,
-      height: 38,
+      height: 46,
     }}>
       {options.map(opt => {
         const active = value === opt.value
@@ -285,12 +285,11 @@ function SegmentedControl({ options, value, onChange }) {
             style={{
               flex: 1, padding: '4px 10px',
               borderRadius: 8, cursor: 'pointer',
-              fontSize: 11.5, fontWeight: 700,
-              fontFamily: MONO,
+              fontSize: 13, fontWeight: 700,
               transition: 'all 0.15s',
               background: active ? `color-mix(in srgb, ${opt.color} 15%, transparent)` : 'transparent',
               border: active ? `1px solid color-mix(in srgb, ${opt.color} 40%, transparent)` : '1px solid transparent',
-              color: active ? opt.color : 'var(--text-muted)',
+              color: active ? opt.color : 'var(--text-secondary)',
             }}
           >
             {opt.label}
@@ -312,11 +311,11 @@ function ExpiryInput({ value, onChange, picks }) {
           return (
             <button key={d} type="button" onClick={() => onChange(active ? '' : d)}
               style={{
-                padding: '4px 9px', borderRadius: 8, cursor: 'pointer',
-                fontSize: 11, fontWeight: 600, fontFamily: MONO,
+                padding: '4px 12px', minHeight: 40, borderRadius: 10, cursor: 'pointer',
+                fontSize: 13, fontWeight: 600,
                 background: active ? 'rgb(var(--accent-rgb)/0.15)' : 'var(--bg-glass)',
                 border: `1px solid ${active ? C.cyan : 'var(--border-subtle)'}`,
-                color: active ? C.cyan : 'var(--text-muted)',
+                color: active ? C.cyan : 'var(--text-secondary)',
               }}>
               {format(parseISO(d), 'dd MMM')}
             </button>
@@ -359,7 +358,7 @@ function CloseTradeForm({ trade, onClose, onSave }) {
       border: `1px solid ${C.borderSubtle}`, padding: '0.85rem',
       display: 'flex', flexDirection: 'column', gap: 10,
     }}>
-      <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', margin: 0, fontFamily: MONO }}>
+      <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', margin: 0 }}>
         Close Trade
       </p>
 
@@ -382,7 +381,7 @@ function CloseTradeForm({ trade, onClose, onSave }) {
           padding: '6px 10px', borderRadius: 8,
           background: preview.pnl >= 0 ? 'rgb(var(--success-rgb)/0.12)' : 'rgb(var(--danger-rgb)/0.12)',
           border: `1px solid color-mix(in srgb, ${pnlColor(preview.pnl)} 27%, transparent)`,
-          fontSize: 12, fontFamily: MONO,
+          fontSize: 13,
           color: pnlColor(preview.pnl),
           display: 'flex', justifyContent: 'space-between',
         }}>
@@ -394,23 +393,23 @@ function CloseTradeForm({ trade, onClose, onSave }) {
       <div>
         <Label>Exit Reason</Label>
         <textarea rows={2} placeholder="Why did you exit?" value={exitReason} onChange={e => setExitReason(e.target.value)}
-          className="glass-input resize-none" style={{ fontFamily: MONO, width: '100%' }} />
+          className="glass-input resize-none" style={{ width: '100%' }} />
       </div>
       <div>
         <Label>Lessons Learned</Label>
         <textarea rows={2} placeholder="What did you learn?" value={lessons} onChange={e => setLessons(e.target.value)}
-          className="glass-input resize-none" style={{ fontFamily: MONO, width: '100%' }} />
+          className="glass-input resize-none" style={{ width: '100%' }} />
       </div>
 
       <div style={{ display: 'flex', gap: 8 }}>
         <button type="button" onClick={onClose}
           className="glass-btn"
-          style={{ flex: 1, padding: '8px', fontSize: 12.5, fontWeight: 600, color: 'var(--text-secondary)' }}>
+          style={{ flex: 1, padding: '8px', fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>
           Cancel
         </button>
         <button type="button" onClick={handleSubmit} disabled={!exitPrice || saving}
           className="glass-btn glass-btn-accent"
-          style={{ flex: 1, padding: '8px', fontSize: 12.5, fontWeight: 700 }}>
+          style={{ flex: 1, padding: '8px', fontSize: 13, fontWeight: 700 }}>
           {saving ? '...' : 'Confirm Close'}
         </button>
       </div>
@@ -458,7 +457,7 @@ function TradeRow({ trade, onDelete, onUpdate }) {
         {/* Line 1: Symbol + segment/option badges + strike ... Long/Short pill + chevron */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 5, flex: 1, minWidth: 0 }}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', fontFamily: MONO, flexShrink: 0 }}>
+            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', flexShrink: 0 }}>
               {trade.symbol}
             </span>
             <Badge color="var(--bg-glass)" textColor="var(--text-secondary)">
@@ -473,7 +472,7 @@ function TradeRow({ trade, onDelete, onUpdate }) {
               </Badge>
             )}
             {trade.strike_price && (
-              <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: MONO, whiteSpace: 'nowrap' }}>
+              <span style={{ fontSize: 13, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                 {trade.strike_price}
               </span>
             )}
@@ -494,14 +493,14 @@ function TradeRow({ trade, onDelete, onUpdate }) {
 
         {/* Line 2: date · entry→exit · P&L · status — wraps gracefully, never overflows */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 10.5, color: 'var(--text-muted)', fontFamily: MONO, flexShrink: 0 }}>
+          <span style={{ fontSize: 13, color: 'var(--text-muted)', flexShrink: 0 }}>
             {dateLabel}
           </span>
-          <span style={{ fontSize: 11, fontFamily: MONO, color: 'var(--text-secondary)', flexShrink: 0 }}>
+          <span style={{ fontSize: 13, color: 'var(--text-secondary)', flexShrink: 0 }}>
             ₹{trade.entry_price}
             {trade.exit_price != null ? ` → ₹${trade.exit_price}` : ''}
           </span>
-          <span style={{ fontSize: 12.5, fontWeight: 700, fontFamily: MONO, color: rowPnlColor, flexShrink: 0, marginLeft: 'auto' }}>
+          <span style={{ fontSize: 13, fontWeight: 700, color: rowPnlColor, flexShrink: 0, marginLeft: 'auto' }}>
             {trade.exit_price != null ? sfmt(trade.pnl) : '—'}
           </span>
           <Badge
@@ -527,7 +526,7 @@ function TradeRow({ trade, onDelete, onUpdate }) {
               borderTop: `1px solid ${C.borderSubtle}`,
               padding: '0.75rem 0.85rem',
               background: 'color-mix(in srgb, var(--bg-base) 40%, transparent)',
-              fontSize: 11.5, fontFamily: MONO,
+              fontSize: 13,
               color: 'var(--text-secondary)',
             }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 8, marginBottom: 10 }}>
@@ -554,19 +553,19 @@ function TradeRow({ trade, onDelete, onUpdate }) {
 
               {trade.entry_reason && (
                 <div style={{ marginBottom: 6 }}>
-                  <p style={{ fontSize: 10, color: `color-mix(in srgb, ${C.cyan} 60%, transparent)`, textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 3 }}>Entry Reason</p>
+                  <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 3 }}>Entry Reason</p>
                   <p style={{ paddingLeft: 8, borderLeft: `2px solid color-mix(in srgb, ${C.cyan} 20%, transparent)`, lineHeight: 1.5, margin: 0 }}>{trade.entry_reason}</p>
                 </div>
               )}
               {trade.exit_reason && (
                 <div style={{ marginBottom: 6 }}>
-                  <p style={{ fontSize: 10, color: `color-mix(in srgb, ${C.violet} 60%, transparent)`, textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 3 }}>Exit Reason</p>
+                  <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 3 }}>Exit Reason</p>
                   <p style={{ paddingLeft: 8, borderLeft: `2px solid color-mix(in srgb, ${C.violet} 20%, transparent)`, lineHeight: 1.5, margin: 0 }}>{trade.exit_reason}</p>
                 </div>
               )}
               {trade.lessons_learned && (
                 <div style={{ marginBottom: 8 }}>
-                  <p style={{ fontSize: 10, color: `color-mix(in srgb, ${C.lime} 60%, transparent)`, textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 3 }}>Lessons Learned</p>
+                  <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 3 }}>Lessons Learned</p>
                   <p style={{ paddingLeft: 8, borderLeft: `2px solid color-mix(in srgb, ${C.lime} 20%, transparent)`, lineHeight: 1.5, margin: 0 }}>{trade.lessons_learned}</p>
                 </div>
               )}
@@ -578,7 +577,7 @@ function TradeRow({ trade, onDelete, onUpdate }) {
                     style={{
                       padding: '8px 14px', minHeight: 40, borderRadius: 8, border: `1px solid color-mix(in srgb, ${C.lime} 33%, transparent)`,
                       background: 'rgb(var(--success-rgb)/0.12)', color: C.lime, cursor: 'pointer',
-                      fontSize: 11.5, fontWeight: 700, fontFamily: MONO,
+                      fontSize: 13, fontWeight: 700,
                     }}>
                     <CheckCircle size={11} style={{ display: 'inline', marginRight: 4 }} />
                     Close Trade
@@ -588,7 +587,7 @@ function TradeRow({ trade, onDelete, onUpdate }) {
                   style={{
                     padding: '8px 12px', minHeight: 40, borderRadius: 8, border: `1px solid color-mix(in srgb, ${C.coral} 27%, transparent)`,
                     background: 'rgb(var(--danger-rgb)/0.10)', color: C.coral, cursor: 'pointer',
-                    fontSize: 11.5, fontWeight: 700, fontFamily: MONO,
+                    fontSize: 13, fontWeight: 700,
                   }}>
                   <Trash2 size={11} style={{ display: 'inline', marginRight: 4 }} />
                   Delete
@@ -614,8 +613,8 @@ function TradeRow({ trade, onDelete, onUpdate }) {
 function DetailField({ label, value, color }) {
   return (
     <div>
-      <p style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', margin: '0 0 2px' }}>{label}</p>
-      <p style={{ fontSize: 11.5, fontWeight: 600, color: color || 'var(--text-secondary)', margin: 0 }}>{value}</p>
+      <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '0 0 2px' }}>{label}</p>
+      <p style={{ fontSize: 13, fontWeight: 600, color: color || 'var(--text-secondary)', margin: 0 }}>{value}</p>
     </div>
   )
 }
@@ -629,7 +628,7 @@ function ChartTooltip({ active, payload, label }) {
     <div style={{
       background: C.elevated, border: `1px solid ${C.borderSubtle}`,
       borderRadius: 10, padding: '0.55rem 0.85rem',
-      fontSize: 11.5, fontFamily: MONO,
+      fontSize: 13,
       color: 'var(--text-secondary)',
     }}>
       <p style={{ margin: '0 0 4px', fontWeight: 700, color: 'var(--text-primary)' }}>{label}</p>
@@ -748,7 +747,7 @@ export default function TradingJournal() {
     setTrades(prev => [data, ...prev])
     setForm(emptyForm())
     setFormOpen(false)
-    addToast('Trade added! 📊', 'success')
+    addToast('Trade added!', 'success')
     setSaving(false)
   }
 
@@ -757,7 +756,7 @@ export default function TradingJournal() {
     const { data, error } = await supabase.from('trades').update(updates).eq('id', id).eq('user_id', uid).select().single()
     if (error) { addToast(error.message, 'error'); return }
     setTrades(prev => prev.map(t => t.id === id ? data : t))
-    addToast('Trade updated ✓', 'success')
+    addToast('Trade updated', 'success')
   }, [uid, addToast])
 
   // ── Delete trade ───────────────────────────────────────────────────────────
@@ -864,24 +863,17 @@ export default function TradingJournal() {
 
   /* ── RENDER ─────────────────────────────────────────────────────────────── */
   return (
-    <div className="space-y-5 page-enter">
-      <Toast toasts={toasts} removeToast={removeToast} />
-
+    <div className="space-y-5">
       {/* ── Page Header ──────────────────────────────────────────── */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
         <div>
-          <h1 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <TrendingUp size={18} style={{ color: C.cyan }} />
-            Trading Journal
-          </h1>
-          <p style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: MONO, marginTop: 4 }}>
-            NSE F&O Options & Futures trade log
-          </p>
+          <h1 className="page-title">Trades</h1>
+          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>NSE futures, options and equity</p>
         </div>
         <button
           onClick={() => setFormOpen(o => !o)}
           className="glass-btn glass-btn-accent touch-manipulation"
-          style={{ padding: '0.6rem 1.1rem', fontSize: 13, fontWeight: 700, fontFamily: MONO }}
+          style={{ padding: '0.6rem 1.1rem', fontSize: 13, fontWeight: 700 }}
         >
           <Plus size={14} />
           Add Trade
@@ -901,7 +893,7 @@ export default function TradingJournal() {
           label="Win Rate"
           value={`${monthlyStats.winRate.toFixed(1)}%`}
           sub="This month"
-          color={monthlyStats.winRate >= 50 ? C.lime : C.coral}
+          color={!monthlyStats.closedCount ? undefined : monthlyStats.winRate >= 50 ? C.lime : C.coral}
           ring={{ pct: monthlyStats.winRate, color: monthlyStats.winRate >= 50 ? C.lime : C.coral }}
         />
         <StatCard
@@ -939,7 +931,7 @@ export default function TradingJournal() {
           >
             <form onSubmit={handleAddTrade} className="glass-card" style={{ padding: '1.1rem 1.2rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-                <h3 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', margin: 0, fontFamily: MONO }}>
+                <h3 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
                   New Trade
                 </h3>
                 <button type="button" onClick={() => setFormOpen(false)}
@@ -1061,7 +1053,7 @@ export default function TradingJournal() {
                     <label className="section-label" style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 5 }}>
                       Quantity
                       <span style={{
-                        fontSize: 9, fontWeight: 700, padding: '1px 6px', borderRadius: 8,
+                        fontSize: 13, fontWeight: 700, padding: '1px 6px', borderRadius: 8,
                         background: 'rgb(var(--accent-rgb)/0.12)', color: C.cyan, letterSpacing: '0.05em',
                       }}>
                         AUTO
@@ -1100,13 +1092,13 @@ export default function TradingJournal() {
               <div style={{ marginBottom: '1rem' }}>
                 <Label>Entry Reason</Label>
                 <textarea rows={2} placeholder="Why did you take this trade? Setup, confluence..." value={form.entry_reason} onChange={e => setForm(p => ({ ...p, entry_reason: e.target.value }))}
-                  className="glass-input resize-none" style={{ fontFamily: MONO, width: '100%' }} />
+                  className="glass-input resize-none" style={{ width: '100%' }} />
               </div>
 
               {/* Submit */}
               <button type="submit" disabled={saving || !form.symbol || !form.entry_price}
                 className="glass-btn glass-btn-accent w-full touch-manipulation"
-                style={{ height: 48, fontWeight: 700, fontSize: 14, fontFamily: MONO }}>
+                style={{ height: 48, fontWeight: 700, fontSize: 14 }}>
                 {saving ? <Loader2 size={16} className="animate-spin" /> : <><Plus size={14} /> Add Trade</>}
               </button>
             </form>
@@ -1117,14 +1109,14 @@ export default function TradingJournal() {
       {/* ── C) TRADES LIST ───────────────────────────────────────── */}
       <div className="glass-card" style={{ padding: '1rem 1.1rem' }}>
         {/* Quick week stats strip */}
-        <p style={{ fontFamily: MONO, fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 12px' }}>
+        <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '0 0 12px' }}>
           This week: {weekStats.count} trades · <span style={{ color: pnlColor(weekStats.pnl), fontWeight: 700 }}>{sfmt(weekStats.pnl)}</span> P&L · {weekStats.winPct}% win
         </p>
 
         {/* Header + sort */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
           <span className="section-label">Trades ({filteredTrades.length})</span>
-          <Select value={sortBy} onChange={e => setSortBy(e.target.value)} style={{ height: 32, fontSize: 11, width: 'auto' }}>
+          <Select value={sortBy} onChange={e => setSortBy(e.target.value)} style={{ height: 32, fontSize: 13, width: 'auto' }}>
             <option value="date_desc">Date ↓</option>
             <option value="date_asc">Date ↑</option>
             <option value="pnl_desc">P&L ↓</option>
@@ -1143,7 +1135,7 @@ export default function TradingJournal() {
                 value={filterSymbol}
                 onChange={e => setFilterSymbol(e.target.value)}
                 style={{
-                  width: '100%', height: 38, fontFamily: MONO, fontSize: 12,
+                  width: '100%', height: 44, fontSize: 15,
                   background: 'var(--bg-elevated)',
                   border: `1px solid ${filterSymbol ? C.cyan : 'var(--border-subtle)'}`,
                   borderRadius: 10, color: 'var(--text-primary)',
@@ -1171,7 +1163,7 @@ export default function TradingJournal() {
               onClick={clearFilters}
               style={{
                 marginTop: 6, background: 'none', border: 'none', cursor: 'pointer',
-                fontSize: 11, fontWeight: 600, color: C.cyan, fontFamily: MONO, padding: '2px 0',
+                fontSize: 13, fontWeight: 600, color: C.cyan, padding: '2px 0',
               }}
             >
               ✕ Clear filters
@@ -1191,20 +1183,19 @@ export default function TradingJournal() {
               width: 64, height: 64, borderRadius: '50%', margin: '0 auto 14px',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               background: 'rgb(var(--accent-rgb)/0.10)',
-              boxShadow: '0 0 30px var(--accent-glow)',
             }}>
               <TrendingUp size={28} style={{ color: C.cyan }} />
             </div>
             <p style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-secondary)', margin: 0 }}>
               {trades.length === 0 ? 'No trades logged yet' : 'No trades match your filters'}
             </p>
-            <p style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 6 }}>
-              {trades.length === 0 ? 'Click "Add Trade" above to log your first trade!' : 'Try clearing your filters.'}
+            <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 6 }}>
+              {trades.length === 0 ? 'Your trades and results will show up here.' : 'Try clearing your filters.'}
             </p>
             {trades.length === 0 && (
               <button onClick={() => setFormOpen(true)}
                 className="glass-btn glass-btn-accent"
-                style={{ marginTop: 14, padding: '0.65rem 1.25rem', fontSize: 12.5, fontWeight: 700, fontFamily: MONO }}>
+                style={{ marginTop: 14, padding: '0.65rem 1.25rem', fontSize: 13, fontWeight: 700 }}>
                 <Plus size={14} /> Add First Trade
               </button>
             )}
@@ -1225,7 +1216,7 @@ export default function TradingJournal() {
 
           {/* Cumulative P&L chart */}
           <div className="glass-card" style={{ padding: '1rem' }}>
-            <p style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-secondary)', fontFamily: MONO, marginBottom: 10 }}>Cumulative P&L</p>
+            <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 10 }}>Cumulative P&L</p>
             <ResponsiveContainer width="100%" height={140}>
               <AreaChart data={analyticsData.cumulativePnl}>
                 <defs>
@@ -1235,8 +1226,8 @@ export default function TradingJournal() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} stroke="var(--border-subtle)" />
-                <XAxis dataKey="date" tick={{ fill: 'var(--text-muted)', fontSize: 9, fontFamily: MONO }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: 'var(--text-muted)', fontSize: 9, fontFamily: MONO }} axisLine={false} tickLine={false} tickFormatter={v => fmt(v)} width={55} />
+                <XAxis dataKey="date" tick={{ fill: 'var(--text-muted)', fontSize: 13 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: 'var(--text-muted)', fontSize: 13 }} axisLine={false} tickLine={false} tickFormatter={fmtTick} width={55} />
                 <Tooltip content={<ChartTooltip />} formatter={v => [fmt(v), 'Cum. P&L']} />
                 <Area type="monotone" dataKey="cumPnl" name="Cum. P&L" stroke={C.lime} strokeWidth={2.5} fill="url(#cumGrad)" dot={false} activeDot={{ r: 4, fill: C.lime }} />
               </AreaChart>
@@ -1248,14 +1239,14 @@ export default function TradingJournal() {
             {/* Win/Loss Pie */}
             {analyticsData.winLoss.length > 0 && (
               <div className="glass-card" style={{ padding: '1rem' }}>
-                <p style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-secondary)', fontFamily: MONO, marginBottom: 8 }}>Win / Loss</p>
+                <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 8 }}>Win / Loss</p>
                 <ResponsiveContainer width="100%" height={140}>
                   <PieChart>
                     <Pie data={analyticsData.winLoss} cx="50%" cy="50%" innerRadius={40} outerRadius={60} paddingAngle={3} dataKey="value">
                       {analyticsData.winLoss.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
                     </Pie>
                     <Tooltip content={<ChartTooltip />} />
-                    <Legend formatter={(v) => <span style={{ fontSize: 11, color: 'var(--text-secondary)', fontFamily: MONO }}>{v}</span>} />
+                    <Legend formatter={(v) => <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{v}</span>} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
@@ -1264,12 +1255,12 @@ export default function TradingJournal() {
             {/* P&L by Strategy */}
             {analyticsData.byStrategy.length > 0 && (
               <div className="glass-card" style={{ padding: '1rem' }}>
-                <p style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-secondary)', fontFamily: MONO, marginBottom: 8 }}>P&L by Strategy</p>
+                <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 8 }}>P&L by Strategy</p>
                 <ResponsiveContainer width="100%" height={140}>
                   <BarChart data={analyticsData.byStrategy} barSize={18}>
                     <CartesianGrid vertical={false} stroke="var(--border-subtle)" />
-                    <XAxis dataKey="name" tick={{ fill: 'var(--text-muted)', fontSize: 8, fontFamily: MONO }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: 'var(--text-muted)', fontSize: 9 }} axisLine={false} tickLine={false} tickFormatter={v => fmt(v)} width={48} />
+                    <XAxis dataKey="name" tick={{ fill: 'var(--text-muted)', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fill: 'var(--text-muted)', fontSize: 13 }} axisLine={false} tickLine={false} tickFormatter={fmtTick} width={48} />
                     <Tooltip content={<ChartTooltip />} formatter={(v) => [fmt(v), 'P&L']} />
                     <Bar dataKey="pnl" name="P&L" radius={[4, 4, 0, 0]}>
                       {analyticsData.byStrategy.map((entry, i) => (
@@ -1284,12 +1275,12 @@ export default function TradingJournal() {
             {/* P&L by Symbol */}
             {analyticsData.bySymbol.length > 0 && (
               <div className="glass-card" style={{ padding: '1rem' }}>
-                <p style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-secondary)', fontFamily: MONO, marginBottom: 8 }}>P&L by Symbol</p>
+                <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 8 }}>P&L by Symbol</p>
                 <ResponsiveContainer width="100%" height={140}>
                   <BarChart data={analyticsData.bySymbol} barSize={18}>
                     <CartesianGrid vertical={false} stroke="var(--border-subtle)" />
-                    <XAxis dataKey="name" tick={{ fill: 'var(--text-muted)', fontSize: 8, fontFamily: MONO }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: 'var(--text-muted)', fontSize: 9 }} axisLine={false} tickLine={false} tickFormatter={v => fmt(v)} width={48} />
+                    <XAxis dataKey="name" tick={{ fill: 'var(--text-muted)', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fill: 'var(--text-muted)', fontSize: 13 }} axisLine={false} tickLine={false} tickFormatter={fmtTick} width={48} />
                     <Tooltip content={<ChartTooltip />} formatter={(v) => [fmt(v), 'P&L']} />
                     <Bar dataKey="pnl" name="P&L" radius={[4, 4, 0, 0]}>
                       {analyticsData.bySymbol.map((entry, i) => (
@@ -1307,6 +1298,7 @@ export default function TradingJournal() {
       {/* Bottom spacing */}
       <style>{`@keyframes dash-pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }`}</style>
       <div style={{ height: '1rem' }} />
+      <Toast toasts={toasts} removeToast={removeToast} />
     </div>
   )
 }

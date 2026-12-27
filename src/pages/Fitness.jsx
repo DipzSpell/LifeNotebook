@@ -1,27 +1,16 @@
 /**
- * Fitness.jsx — Fitness & Health page (design-system restyle).
- *
- * Logic preserved: MET calorie estimation, cardio/strength type buckets,
- * SAVE_FITNESS_LOG + SAVE_DAILY_LOG sync, recalcPoints, module-disabled guard.
- * Steps section gets the cyan→lime intensity ring; sections are glass-cards
- * with section-label headers. Accents: steps/water=cyan, strength=lime,
- * vitals=coral, weight=violet.
+ * Fitness.jsx — steps, workout, body numbers and water for today.
+ * Steps and water are shared with the daily log.
  */
 import { useState, useEffect, useRef } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { Navigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { todayKey, getLast7Days } from '../lib/storage'
 import Toast, { useToast } from '../components/ui/Toast'
 import ProgressRing from '../components/bevel/ProgressRing'
-import { Save, Dumbbell, Droplets, Scale, Map, Flame, Ruler } from 'lucide-react'
-
-/* CSS-var strings, not hex, so they re-resolve live on theme switch */
-const CYAN = 'var(--accent)'
-const LIME = 'var(--success)'
-const VIOLET = 'var(--special)'
-const CORAL = 'var(--danger)'
-const MONO = "'JetBrains Mono', ui-monospace, monospace"
+import Section from '../components/ui/Section'
+import WaterGlasses from '../components/ui/WaterGlasses'
+import { Save, Dumbbell, Droplets, Scale, Footprints, HeartPulse } from 'lucide-react'
 
 // ── Metabolic Equivalent of Task (MET) Matrix ──────────────────────────────────
 const MET_MATRIX = {
@@ -43,32 +32,15 @@ const DEFAULT_WORKOUT_TYPES = [
   'Full Body', 'HIIT', 'Yoga', 'Push', 'Pull', 'Mix',
 ]
 
-const Section = ({ icon: Icon, accent, title, children }) => (
-  <div className="glass-card p-4">
-    <div className="flex items-center gap-2 mb-4">
-      <div style={{ padding: 6, borderRadius: 8, background: `color-mix(in srgb, ${accent} 10%, transparent)`, display: 'flex' }}>
-        <Icon size={14} style={{ color: accent }} />
-      </div>
-      <span className="section-label">{title}</span>
-    </div>
-    {children}
-  </div>
-)
-
-/* Workout-type chip */
-function TypeChip({ id, label, active, color, onClick }) {
+function NumberField({ id, label, hint, ...input }) {
   return (
-    <motion.button
-      id={id}
-      whileTap={{ scale: 0.92 }}
-      onClick={onClick}
-      className="px-4 py-2.5 min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl text-xs font-semibold transition-all"
-      style={active
-        ? { border: `1px solid color-mix(in srgb, ${color} 40%, transparent)`, background: `color-mix(in srgb, ${color} 12%, transparent)`, color }
-        : { border: '1px solid var(--border-subtle)', background: 'var(--bg-glass)', color: 'var(--text-muted)' }}
-    >
-      {label}
-    </motion.button>
+    <div>
+      <div className="flex items-center justify-between gap-2 mb-1.5">
+        <label htmlFor={id} className="section-label">{label}</label>
+        {hint}
+      </div>
+      <input id={id} type="number" inputMode="decimal" className="glass-input" {...input} />
+    </div>
   )
 }
 
@@ -113,6 +85,12 @@ export default function Fitness() {
   useEffect(() => {
     setForm(f => (savedSteps > (parseInt(f.steps) || 0) ? { ...f, steps: savedSteps } : f))
   }, [savedSteps])
+
+  // And for water added from the quick log
+  const savedWater = fitnessLogs[today]?.waterGlasses ?? dailyLogs[today]?.waterGlasses
+  useEffect(() => {
+    if (savedWater !== undefined) setForm(f => ({ ...f, waterGlasses: savedWater }))
+  }, [savedWater])
 
   // ── Derived: is the selected workout type a cardio type? ─────────────────────
   const isCardio = CARDIO_TYPES.has(form.workoutType)
@@ -167,7 +145,7 @@ export default function Fitness() {
       },
     })
     setTimeout(recalcPoints, 100)
-    addToast('Fitness data saved! 💪', 'success')
+    addToast('Fitness data saved!', 'success')
   }
 
   // Last 7 days weight history
@@ -184,217 +162,76 @@ export default function Fitness() {
   const cardioList   = workoutTypes.filter(t => CARDIO_TYPES.has(t))
   const strengthList = workoutTypes.filter(t => !CARDIO_TYPES.has(t))
 
+  const typeGroups = [['Cardio', cardioList], ['Strength and other', strengthList]]
+  const field = (key) => ({ value: form[key], onChange: e => setForm(f => ({ ...f, [key]: e.target.value })) })
+
   return (
-    <div className="space-y-4 page-enter">
-      <Toast toasts={toasts} removeToast={removeToast} />
+    <div className="space-y-4">
+      <h1 className="page-title">Fitness</h1>
 
-      {/* Header */}
-      <div>
-        <h1 className="text-xl font-display font-bold" style={{ color: 'var(--text-primary)' }}>Fitness & Health</h1>
-        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Track your physical progress</p>
-      </div>
-
-      {/* ── Steps Progress — cyan→lime intensity ring ── */}
-      <Section icon={Map} accent={CYAN} title="Steps Today">
-        <div className="flex items-center gap-4 mb-3">
-          <ProgressRing pct={stepPct} size={72} stroke={7} from={CYAN} to={LIME} mini
-            trackColor="var(--border-subtle)"
-            center={<span style={{ fontSize: 13, fontWeight: 700, fontFamily: MONO, color: 'var(--text-primary)' }}>{stepPct}%</span>} />
-          <div className="flex-1">
-            <span className="stat-number" style={{ fontSize: 26, color: 'var(--text-primary)', lineHeight: 1.1 }}>
-              {stepsToday.toLocaleString()}
-            </span>
-            <p className="text-xs" style={{ color: 'var(--text-muted)', fontFamily: MONO, margin: '2px 0 0' }}>
-              Goal: {stepGoal.toLocaleString()}
-            </p>
+      <Section icon={Footprints} title="Steps">
+        <div className="flex items-center gap-4 mb-4">
+          <ProgressRing
+            pct={stepPct} size={84} stroke={9} from="var(--accent)" mini trackColor="var(--border-subtle)"
+            center={<span className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>{stepPct}%</span>}
+          />
+          <div>
+            <p className="stat-number leading-tight" style={{ color: 'var(--text-primary)' }}>{stepsToday.toLocaleString()}</p>
+            <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Goal {stepGoal.toLocaleString()}</p>
           </div>
         </div>
-        <input id="fitness-steps" type="number" placeholder="Enter steps"
-          value={form.steps} onChange={e => setForm(f => ({ ...f, steps: e.target.value }))}
-          className="glass-input" />
+        <NumberField id="fitness-steps" label="Steps today" placeholder="e.g. 8000" {...field('steps')} />
       </Section>
 
-      {/* ── Workout Log ── */}
-      <Section icon={Dumbbell} accent={LIME} title="Workout Log">
-
-        {/* Type picker — grouped into Cardio + Strength rows */}
-        {cardioList.length > 0 && (
-          <div className="mb-3">
-            <p className="section-label mb-2" style={{ color: `color-mix(in srgb, ${CYAN} 60%, transparent)` }}>
-              🏃 Cardio
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {cardioList.map(t => (
-                <TypeChip
-                  key={t}
-                  id={`fitness-workout-${t.toLowerCase().replace(/\s+/g, '-')}`}
-                  label={t}
-                  color={CYAN}
-                  active={form.workoutType === t}
-                  onClick={() => setForm(f => withCalories({ ...f, workoutType: t }))}
-                />
-              ))}
+      <Section icon={Dumbbell} title="Workout">
+        <div className="space-y-4">
+          {typeGroups.filter(([, list]) => list.length > 0).map(([title, list]) => (
+            <div key={title}>
+              <h3 className="section-label mb-2">{title}</h3>
+              <div className="flex flex-wrap gap-2">
+                {list.map(t => (
+                  <button
+                    key={t} id={`fitness-workout-${t.toLowerCase().replace(/\s+/g, '-')}`}
+                    aria-pressed={form.workoutType === t} className="choice"
+                    onClick={() => setForm(f => withCalories({
+                      ...f, workoutType: t, ...(!CARDIO_TYPES.has(t) && { distance: '' }),
+                    }))}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
-
-        {strengthList.length > 0 && (
-          <div className="mb-4">
-            <p className="section-label mb-2" style={{ color: `color-mix(in srgb, ${LIME} 60%, transparent)` }}>
-              🏋️ Strength / Gym
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {strengthList.map(t => (
-                <TypeChip
-                  key={t}
-                  id={`fitness-workout-${t.toLowerCase().replace(/\s+/g, '-')}`}
-                  label={t}
-                  color={LIME}
-                  active={form.workoutType === t}
-                  onClick={() => setForm(f => withCalories({
-                    ...f,
-                    workoutType: t,
-                    distance: '',  // clear distance when switching to strength
-                  }))}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* ── Metric inputs — Distance shown ONLY for cardio ─────────────────── */}
-        <div className="space-y-3">
-
-          {/* Distance — conditionally rendered with animated slide */}
-          <AnimatePresence initial={false}>
-            {isCardio && (
-              <motion.div
-                key="distance-field"
-                initial={{ opacity: 0, height: 0, y: -8 }}
-                animate={{ opacity: 1, height: 'auto', y: 0 }}
-                exit={{ opacity: 0, height: 0, y: -8 }}
-                transition={{ duration: 0.22, ease: 'easeInOut' }}
-                className="overflow-hidden"
-              >
-                <div className="pt-1">
-                  <label className="text-xs mb-1 flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
-                    <Ruler size={11} style={{ color: CYAN }} />
-                    Distance (km)
-                  </label>
-                  <input
-                    id="fitness-distance"
-                    type="number"
-                    step="0.1"
-                    placeholder="0.0"
-                    value={form.distance}
-                    onChange={e => setForm(f => ({ ...f, distance: e.target.value }))}
-                    className="glass-input"
-                  />
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Duration — always visible */}
-          <div>
-            <label className="text-xs block mb-1" style={{ color: 'var(--text-muted)' }}>Duration (mins)</label>
-            <input id="fitness-duration" type="number" placeholder="0"
-              value={form.duration} onChange={e => setForm(f => withCalories({ ...f, duration: e.target.value }))}
-              className="glass-input" />
-          </div>
-
-          {/* Calories */}
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Estimated Calories</label>
-              <button
-                type="button"
-                onClick={() => setForm(withCalories)}
-                className="text-[10px] hover:underline"
-                style={{ color: CYAN, background: 'none', border: 'none', cursor: 'pointer' }}
-              >
-                Auto-estimate
-              </button>
-            </div>
-            <div className="relative">
-              <Flame size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: CORAL }} />
-              <input id="fitness-calories" type="number" placeholder="0"
-                value={form.calories} onChange={e => setForm(f => ({ ...f, calories: e.target.value }))}
-                className="glass-input pl-10" />
-            </div>
-          </div>
-        </div>
-      </Section>
-
-      {/* ── Vitals ── */}
-      <Section icon={Flame} accent={CORAL} title="Vitals">
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="text-xs block mb-1" style={{ color: 'var(--text-muted)' }}>Heart Rate (bpm)</label>
-            <input id="fitness-hr" type="number" placeholder="72"
-              value={form.heartRate} onChange={e => setForm(f => ({ ...f, heartRate: e.target.value }))}
-              className="glass-input" />
-          </div>
-          <div>
-            <label className="text-xs block mb-1" style={{ color: 'var(--text-muted)' }}>Active Minutes</label>
-            <input id="fitness-active" type="number" placeholder="30"
-              value={form.activeMinutes} onChange={e => setForm(f => ({ ...f, activeMinutes: e.target.value }))}
-              className="glass-input" />
-          </div>
-        </div>
-      </Section>
-
-      {/* ── Water ── */}
-      <Section icon={Droplets} accent={CYAN} title="Water Intake">
-        <div className="flex items-center gap-2 flex-wrap mb-2">
-          {Array.from({ length: Math.max(10, waterGoal) }).map((_, i) => (
-            <button key={i} id={`fitness-water-${i + 1}`}
-              onClick={() => setForm(f => ({ ...f, waterGlasses: f.waterGlasses === i + 1 ? i : i + 1 }))}
-              className="w-9 h-9 rounded-xl text-base transition-all"
-              style={i < form.waterGlasses
-                ? { background: 'rgb(var(--accent-rgb)/0.20)', border: '1px solid rgb(var(--accent-rgb)/0.5)' }
-                : { background: 'var(--bg-glass)', border: '1px solid var(--border-subtle)', opacity: 0.4 }}>
-              💧
-            </button>
           ))}
-        </div>
-        <p className="text-sm font-bold" style={{ color: CYAN, fontFamily: MONO }}>{form.waterGlasses} / {waterGoal} glasses</p>
-      </Section>
-
-      {/* ── Weight Log ── */}
-      <Section icon={Scale} accent={VIOLET} title="Weight Log">
-        <div className="flex items-center gap-3">
-          <div className="flex-1">
-            <label className="text-xs block mb-1" style={{ color: 'var(--text-muted)' }}>Today's Weight (kg)</label>
-            <input id="fitness-weight" type="number" step="0.1" placeholder="e.g. 72.5"
-              value={form.weight} onChange={e => setForm(f => ({ ...f, weight: e.target.value }))}
-              className="glass-input" />
+          <div className="grid grid-cols-2 gap-3">
+            <NumberField id="fitness-duration" label="Minutes" placeholder="0" value={form.duration}
+              onChange={e => setForm(f => withCalories({ ...f, duration: e.target.value }))} />
+            <NumberField id="fitness-calories" label="Calories" placeholder="0" {...field('calories')}
+              hint={<button type="button" onClick={() => setForm(withCalories)} className="text-sm font-semibold px-2 min-h-[36px] -my-2" style={{ color: 'var(--accent)' }}>Estimate</button>} />
+            {isCardio && <NumberField id="fitness-distance" label="Distance (km)" step="0.1" placeholder="0.0" {...field('distance')} />}
           </div>
-          {latestWeight && (
-            <div className="text-right">
-              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Last logged</p>
-              <p className="text-lg font-bold" style={{ color: VIOLET, fontFamily: MONO }}>{latestWeight} kg</p>
-            </div>
-          )}
         </div>
       </Section>
 
-      {/* Google Fit note */}
-      <div className="glass-card p-4" style={{ borderColor: 'rgb(var(--accent-rgb)/0.2)' }}>
-        <p className="text-xs font-semibold mb-1" style={{ color: CYAN }}>📱 Smartwatch / Google Fit Sync</p>
-        <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-          To auto-sync steps, heart rate, and calories from your Fastrack or any Google Fit-compatible watch:
-          <br />1. Open Google Fit app on your phone
-          <br />2. Ensure your watch is paired and syncing
-          <br />3. Data will be available via Google Fit API (setup required in settings)
-        </p>
-      </div>
+      <Section icon={HeartPulse} title="Heart and activity">
+        <div className="grid grid-cols-2 gap-3">
+          <NumberField id="fitness-hr" label="Heart rate (bpm)" placeholder="72" {...field('heartRate')} />
+          <NumberField id="fitness-active" label="Active minutes" placeholder="30" {...field('activeMinutes')} />
+        </div>
+      </Section>
 
-      <button id="fitness-save" onClick={handleSave}
-        className="glass-btn glass-btn-accent w-full mb-4"
-        style={{ padding: '0.75rem', fontSize: 14, fontWeight: 700 }}>
-        <Save size={16} /> Save Fitness Log
+      <Section icon={Droplets} title="Water">
+        <WaterGlasses idPrefix="fitness-water" value={form.waterGlasses} goal={waterGoal} onChange={waterGlasses => setForm(f => ({ ...f, waterGlasses }))} />
+      </Section>
+
+      <Section icon={Scale} title="Weight" note={latestWeight && `Last: ${latestWeight} kg`}>
+        <NumberField id="fitness-weight" label="Today (kg)" step="0.1" placeholder="e.g. 72.5" {...field('weight')} />
+      </Section>
+
+      <button id="fitness-save" onClick={handleSave} className="glass-btn glass-btn-accent w-full min-h-[52px] text-base font-bold">
+        <Save size={18} /> Save
       </button>
+      <Toast toasts={toasts} removeToast={removeToast} />
     </div>
   )
 }

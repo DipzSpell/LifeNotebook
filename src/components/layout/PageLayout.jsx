@@ -1,53 +1,48 @@
 /**
- * PageLayout.jsx — Root app shell
+ * PageLayout.jsx — root app shell.
  *
- * Desktop (lg+): Sidebar (fixed 220px left) + TopBar hidden + content offset.
- * Mobile:        TopBar (sticky top) + BottomNav (fixed bottom) — unchanged.
+ * Desktop (lg+): fixed 240px sidebar, content beside it.
+ * Mobile:        TopBar on top, BottomNav below. Today brings its own header.
+ * The quick log opened from either menu lives here, so it works on any page.
  */
+import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import TopBar from './TopBar'
 import BottomNav from './BottomNav'
 import Sidebar from './Sidebar'
+import QuickLogModal from '../QuickLogModal'
 
 export default function PageLayout({ children }) {
-  const location = useLocation()
-  // Dashboard renders its own consolidated mobile header (avatar, date,
-  // points, bell, greeting all in one block) — showing TopBar as well
-  // there duplicated the greeting/points. Every other page still gets it.
-  const isDashboard = location.pathname === '/dashboard'
+  const { pathname } = useLocation()
+  const [quickLogOpen, setQuickLogOpen] = useState(false)
+
+  const openQuickLog = () => {
+    // The Daily Log page is the same form in full. Opening both would let the
+    // page save its older values over the quick log.
+    if (pathname === '/log') window.scrollTo({ top: 0, behavior: 'smooth' })
+    else setQuickLogOpen(true)
+  }
 
   return (
-    <div className="min-h-dvh bg-background flex flex-col text-text transition-colors duration-300">
-      {/* Background blobs come from the global .theme-bg-blobs element in
-          App.jsx (cyan top-right + violet bottom-left) — no local orbs. */}
+    <div className="min-h-dvh bg-background flex flex-col text-text">
+      <Sidebar onQuickLog={openQuickLog} />
 
-      {/* Desktop: fixed sidebar */}
-      <Sidebar />
-
-      {/* Mobile-only: sticky TopBar (not on Dashboard — see above) */}
-      {!isDashboard && (
-        <div className="lg:hidden">
+      {pathname !== '/dashboard' && (
+        <div className="lg:hidden sticky top-0 z-30">
           <TopBar />
         </div>
       )}
 
-      {/* Main content
-          - Mobile:  full width, standard padding
-          - Desktop: offset by sidebar width (220px) */}
-      <main
-        className="flex-1 relative z-10 pb-28 lg:pb-6 lg:ml-[220px]"
-        style={{ touchAction: 'manipulation' }}
-      >
-        <div className="max-w-3xl mx-auto px-4 py-4 lg:py-6">
+      <main className="flex-1 relative z-10 pb-28 lg:pb-10 lg:ml-[240px]">
+        <div className="max-w-3xl mx-auto px-4 py-4 lg:px-8 lg:py-8">
           <AnimatePresence mode="wait">
             <motion.div
-              key={location.pathname}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-              className="transform-gpu"
+              key={pathname}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.12 }}
             >
               {children}
             </motion.div>
@@ -55,10 +50,11 @@ export default function PageLayout({ children }) {
         </div>
       </main>
 
-      {/* Mobile-only: bottom nav */}
       <div className="lg:hidden">
-        <BottomNav />
+        <BottomNav onQuickLog={openQuickLog} />
       </div>
+
+      <QuickLogModal isOpen={quickLogOpen} onClose={() => setQuickLogOpen(false)} />
     </div>
   )
 }

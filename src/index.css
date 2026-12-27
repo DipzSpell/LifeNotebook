@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap');
 @import './theme.css';
 @import './styles/theme.css';
 
@@ -8,18 +8,7 @@
 
 @layer base {
   :root, [data-theme="dark"] {
-    /* --background/--card/--text/--primary alias the design-system tokens
-       (single source of truth — src/styles/theme.css) so Tailwind's
-       bg-background / bg-card / text-text classes, plus anything still
-       reading --primary (scrollbar hover, .aura-card border), stay in sync
-       with every theme automatically. Neither --accent nor --primary is
-       redefined with its own literal here anymore — --primary used to be a
-       hardcoded hex per theme block that quietly disagreed with
-       styles/theme.css's --accent (e.g. synthwave's --primary was yellow
-       while --accent was pink) — same "some panels keep the old theme's
-       color" bug as the old --accent collision, just a second variable.
-       styles/theme.css is now the only place a hex literal for the accent
-       hue is ever written. */
+    /* Older names for the tokens in styles/theme.css */
     --background: var(--bg-base);
     --card: var(--bg-elevated);
     --text: var(--text-primary);
@@ -52,13 +41,13 @@
     --shadow-glass: 0 4px 30px rgba(0,0,0,0.3);
   }
 
-  [data-theme="light"], [data-theme="frost"] {
+  :root:not([data-theme]), [data-theme="light"], [data-theme="frost"] {
     --background: var(--bg-base);
     --card: var(--bg-elevated);
     --text: var(--text-primary);
     --primary: var(--accent);
 
-    --color-white: 15 23 42; /* slate-900 */
+    --color-white: 30 27 58; /* text colour: "white" classes mean "foreground" */
     --color-navy-50: 241 245 249;
     --color-navy-100: 148 163 184;
     --color-navy-200: 100 116 139;
@@ -205,6 +194,7 @@
     background-color: var(--background);
     color: var(--text);
     @apply font-sans antialiased;
+    font-variant-numeric: tabular-nums;
     min-height: 100vh;
     min-height: 100dvh;
     overflow-x: hidden;
@@ -257,29 +247,6 @@
     margin: 0;
   }
 
-  /* Native <select> dropdown — the popup option list ignores the parent
-     theme (translucent/dark card backgrounds) and defaults to the OS's
-     white-background native rendering. Force dark option styling
-     globally so every current and future <select> in the app is
-     readable, instead of fixing it per-component. Chromium/Edge/Brave
-     respect option background+color; Firefox/Safari support is partial. */
-  select {
-    background-color: #1A2138;
-    color: #FFFFFF;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-  }
-
-  select option {
-    background-color: #1A2138;
-    color: #FFFFFF;
-    padding: 10px;
-  }
-
-  select option:checked,
-  select option:hover {
-    background-color: #2A3352;
-  }
-
   /* ── Mobile touch targets ─────────────────────────────────────────────────
      iOS Safari auto-zooms the viewport when focusing an input with a
      computed font-size below 16px — force 16px on every text-like control
@@ -301,117 +268,17 @@
 }
 
 @layer components {
-  /* .glass-card now lives in src/styles/theme.css (single source of truth). */
-
-  /* Cyber glow effects */
-  .glow-cyan {
-    box-shadow: 0 0 20px rgba(34,211,238,0.4), 0 0 40px rgba(34,211,238,0.1);
-  }
-
-  .glow-green {
-    box-shadow: 0 0 20px rgba(16,185,129,0.4), 0 0 40px rgba(16,185,129,0.1);
-  }
-
-  /* Gradient text */
-  .gradient-text {
-    @apply bg-gradient-to-r from-cyber-400 to-emerald-400 bg-clip-text text-transparent;
-  }
-
-  .gradient-text-purple {
-    @apply bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent;
-  }
-
-  /* Gradient border */
-  .gradient-border {
-    position: relative;
-    background: linear-gradient(135deg, rgba(34,211,238,0.1), rgba(16,185,129,0.1));
-    border-radius: 1rem;
-  }
-
-  .gradient-border::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 1rem;
-    padding: 1px;
-    background: linear-gradient(135deg, rgba(34,211,238,0.4), rgba(16,185,129,0.4));
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
-  }
-
   /* Bottom nav safe area */
   .pb-safe {
-    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    padding-bottom: max(1rem, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  }
+
+  .pb-inset {
+    padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   }
 
   .mb-nav {
     margin-bottom: 5rem;
-  }
-
-  /* Input styles */
-  .input-cyber {
-    @apply w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/30
-           focus:border-cyber-400/60 focus:bg-white/[0.08] transition-all duration-200;
-  }
-
-  /* Button styles */
-  .btn-primary {
-    @apply bg-gradient-to-r from-cyber-500 to-cyber-600 hover:from-cyber-400 hover:to-cyber-500
-           text-white font-semibold px-6 py-3 rounded-xl transition-all duration-200
-           active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed;
-  }
-
-  .btn-ghost {
-    @apply bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20
-           text-white font-medium px-6 py-3 rounded-xl transition-all duration-200 active:scale-95;
-  }
-
-  .btn-success {
-    @apply bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500
-           text-white font-semibold px-6 py-3 rounded-xl transition-all duration-200 active:scale-95;
-  }
-
-  .btn-danger {
-    @apply bg-gradient-to-r from-red-500 to-red-600 hover:from-red-400 hover:to-red-500
-           text-white font-semibold px-6 py-3 rounded-xl transition-all duration-200 active:scale-95;
-  }
-
-  /* Badge styles */
-  .badge {
-    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold;
-  }
-
-  .badge-cyan {
-    @apply badge bg-cyber-500/20 text-cyber-300 border border-cyber-500/30;
-  }
-
-  .badge-green {
-    @apply badge bg-emerald-500/20 text-emerald-300 border border-emerald-500/30;
-  }
-
-  .badge-red {
-    @apply badge bg-red-500/20 text-red-300 border border-red-500/30;
-  }
-
-  .badge-yellow {
-    @apply badge bg-yellow-500/20 text-yellow-300 border border-yellow-500/30;
-  }
-
-  .badge-purple {
-    @apply badge bg-purple-500/20 text-purple-300 border border-purple-500/30;
-  }
-
-  /* Streak flame */
-  .streak-fire {
-    animation: flicker 1.5s ease-in-out infinite alternate;
-  }
-
-  @keyframes flicker {
-    0% { filter: drop-shadow(0 0 4px #f97316); }
-    100% { filter: drop-shadow(0 0 12px #ef4444) drop-shadow(0 0 20px #f97316); }
   }
 
   /* Progress bar */
@@ -421,90 +288,9 @@
 
   .progress-fill {
     @apply h-full rounded-full transition-all duration-700 ease-out;
-    /* Design-system hero gradient: cyan → lime */
-    background: linear-gradient(90deg, #22D3EE, #A3E635);
+    background: var(--accent);
   }
 
-  /* Mood emoji scale */
-  .mood-btn {
-    @apply w-10 h-10 rounded-full flex items-center justify-center text-xl cursor-pointer
-           transition-all duration-200 hover:scale-125 active:scale-90;
-  }
-
-  .mood-btn.selected {
-    @apply ring-2 ring-cyber-400 ring-offset-2 ring-offset-navy-950 scale-125;
-  }
-
-  /* Heatmap cell */
-  .heatmap-cell {
-    @apply w-4 h-4 rounded-sm transition-all duration-200;
-  }
-
-
-
-  /* ── New Design System ────────────────────────────────────────────────── */
-
-  /* Sidebar nav item */
-  .sidebar-item {
-    @apply flex items-center gap-3 px-3 py-2.5 rounded-xl
-           text-sm font-medium font-mono transition-all duration-150
-           text-white/50 hover:text-white hover:bg-white/[0.06] active:scale-[0.98];
-  }
-
-  .sidebar-item.active {
-    @apply text-white bg-white/10 border border-white/10;
-  }
-
-  /* Quick pill action button */
-  .quick-pill {
-    @apply flex items-center gap-2 px-4 py-2.5 rounded-full
-           text-xs font-semibold font-mono whitespace-nowrap
-           border border-white/10 bg-white/5
-           hover:bg-white/10 hover:border-white/20
-           active:scale-95 transition-all duration-150 cursor-pointer;
-  }
-
-  /* Data table — container */
-  .data-table {
-    @apply w-full text-xs font-mono border-collapse;
-  }
-
-  .data-table thead tr {
-    @apply border-b border-white/10;
-  }
-
-  .data-table thead th {
-    @apply py-2 px-3 text-left text-[10px] font-semibold uppercase tracking-wider
-           text-white/30 font-mono;
-  }
-
-  .data-table tbody tr {
-    @apply border-b border-white/5 last:border-0
-           transition-colors duration-100 hover:bg-white/[0.03];
-  }
-
-  .data-table tbody tr:nth-child(even) {
-    @apply bg-white/[0.02];
-  }
-
-  .data-table tbody td {
-    @apply py-2.5 px-3 text-white/70 font-mono text-xs;
-  }
-
-  /* Auth tile (login page) */
-  .auth-tile {
-    @apply flex items-center gap-3 px-5 py-3.5 rounded-2xl
-           text-sm font-semibold
-           transition-all duration-150
-           hover:-translate-y-0.5 hover:brightness-105
-           active:scale-[0.97];
-  }
-
-  /* Module summary sub-tile */
-  .summary-tile {
-    @apply flex flex-col items-center gap-2 p-3 rounded-xl
-           bg-white/5 border border-white/[0.08];
-  }
 }
 
 @layer utilities {
@@ -526,7 +312,7 @@
   }
 
   .pt-safe {
-    padding-top: env(safe-area-inset-top);
+    padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   }
 
   .mb-safe {
@@ -537,22 +323,6 @@
     margin-top: env(safe-area-inset-top);
   }
 
-  /* Animated Aura Gradient Border Card */
-  @keyframes aura-flow {
-    0% { background-position: 0% 50%; }
-    50% { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
-  }
-
-  .aura-card {
-    position: relative;
-    border-radius: 1.25rem;
-    padding: 1px;
-    background: linear-gradient(270deg, var(--primary), var(--accent), #ec4899, #facc15, var(--primary));
-    background-size: 800% 800%;
-    animation: aura-flow 8s ease infinite;
-    overflow: hidden;
-  }
 
 }
 

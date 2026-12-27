@@ -21,7 +21,7 @@ export default function DataTable({ columns = [], rows = [], emptyMessage = 'No 
         <tbody>
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} className="py-6 text-center text-white/30 font-mono text-xs">
+              <td colSpan={columns.length} className="py-6 text-center text-muted font-mono text-xs">
                 {emptyMessage}
               </td>
             </tr>

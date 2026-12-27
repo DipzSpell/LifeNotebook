@@ -35,7 +35,6 @@ const C = {
   coral: 'var(--danger)',
   muted: 'var(--text-muted)',
 }
-const MONO = "'JetBrains Mono', ui-monospace, monospace"
 
 const GF_CONNECTED_KEY = 'healthsync_gf_connected'
 const GF_LAST_SYNCED_KEY = 'healthsync_gf_last_synced'
@@ -49,7 +48,16 @@ function daysAgoKey(days) {
 /* ─────────────────────────────────────────────────────────────────────────
    HERO CARD — overall connection status (dark glass + cyan glow when live)
 ───────────────────────────────────────────────────────────────────────── */
-function HeroCard({ watchConnected, bleConnected, gfConnected }) {
+function ConnectionPill({ icon: Icon, label, on }) {
+  return (
+    <span className="flex items-center gap-1.5 px-3 h-8 rounded-full text-xs font-semibold"
+      style={{ background: on ? 'var(--accent)' : 'var(--border-subtle)', color: on ? 'var(--on-accent)' : 'var(--text-secondary)' }}>
+      <Icon size={14} /> {label} {on ? 'Connected' : 'Off'}
+    </span>
+  )
+}
+
+function HeroCard({ watchConnected, bleConnected, gfConnected, gfConfigured }) {
   const anyConnected = watchConnected || bleConnected || gfConnected
   return (
     <motion.div
@@ -60,7 +68,6 @@ function HeroCard({ watchConnected, bleConnected, gfConnected }) {
       style={{
         padding: '1.4rem 1.3rem',
         overflow: 'hidden',
-        ...(anyConnected ? { boxShadow: '0 0 32px var(--accent-glow)', borderColor: 'rgb(var(--accent-rgb)/0.35)' } : {}),
       }}
     >
       <div className="flex items-center gap-4 relative">
@@ -71,43 +78,15 @@ function HeroCard({ watchConnected, bleConnected, gfConnected }) {
           <Watch size={26} style={{ color: anyConnected ? C.cyan : 'var(--text-muted)' }} />
         </div>
         <div>
-          <span className="section-label">Health Sync</span>
           <p style={{ fontSize: 17, fontWeight: 800, color: 'var(--text-primary)', margin: '2px 0 0' }}>
-            {anyConnected ? 'Connected & Syncing' : 'No Devices Connected'}
+            {anyConnected ? 'Connected and syncing' : 'No device connected'}
           </p>
         </div>
       </div>
-      <div className="flex items-center gap-2 mt-4 relative flex-wrap">
-        <span className="flex items-center gap-1.5" style={{
-          fontSize: 11, fontWeight: 700, fontFamily: MONO,
-          color: watchConnected ? C.cyan : 'var(--text-muted)',
-          background: watchConnected ? 'rgb(var(--accent-rgb)/0.12)' : 'var(--bg-glass)',
-          border: `1px solid ${watchConnected ? 'rgb(var(--accent-rgb)/0.35)' : 'var(--border-subtle)'}`,
-          padding: '4px 10px', borderRadius: 20,
-        }}>
-          <Watch size={12} />
-          Watch {watchConnected ? 'Connected' : 'Off'}
-        </span>
-        <span className="flex items-center gap-1.5" style={{
-          fontSize: 11, fontWeight: 700, fontFamily: MONO,
-          color: bleConnected ? C.cyan : 'var(--text-muted)',
-          background: bleConnected ? 'rgb(var(--accent-rgb)/0.12)' : 'var(--bg-glass)',
-          border: `1px solid ${bleConnected ? 'rgb(var(--accent-rgb)/0.35)' : 'var(--border-subtle)'}`,
-          padding: '4px 10px', borderRadius: 20,
-        }}>
-          {bleConnected ? <BluetoothConnected size={12} /> : <Bluetooth size={12} />}
-          Bluetooth {bleConnected ? 'Connected' : 'Off'}
-        </span>
-        <span className="flex items-center gap-1.5" style={{
-          fontSize: 11, fontWeight: 700, fontFamily: MONO,
-          color: gfConnected ? C.cyan : 'var(--text-muted)',
-          background: gfConnected ? 'rgb(var(--accent-rgb)/0.12)' : 'var(--bg-glass)',
-          border: `1px solid ${gfConnected ? 'rgb(var(--accent-rgb)/0.35)' : 'var(--border-subtle)'}`,
-          padding: '4px 10px', borderRadius: 20,
-        }}>
-          <Zap size={12} />
-          Google Fit {gfConnected ? 'Connected' : 'Off'}
-        </span>
+      <div className="flex gap-2 mt-4 flex-wrap">
+        <ConnectionPill icon={Watch} label="Watch" on={watchConnected} />
+        <ConnectionPill icon={bleConnected ? BluetoothConnected : Bluetooth} label="Bluetooth" on={bleConnected} />
+        {gfConfigured && <ConnectionPill icon={Zap} label="Google Fit" on={gfConnected} />}
       </div>
     </motion.div>
   )
@@ -124,7 +103,7 @@ const WATCH_STEPS = [
 
 function WatchCard({ watch, onConnect, onSync, onDisconnect, onOpenSettings }) {
   const { connected, syncing, lastSynced, sources = [] } = watch
-  const button = { padding: '0.65rem', fontSize: 12.5, fontWeight: 700 }
+  const button = { padding: '0.65rem', fontSize: 13, fontWeight: 700 }
   return (
     <div className="glass-card" style={{ padding: '1.2rem' }}>
       <div className="flex items-center justify-between mb-3">
@@ -137,13 +116,13 @@ function WatchCard({ watch, onConnect, onSync, onDisconnect, onOpenSettings }) {
 
       {connected ? (
         <div className="space-y-3">
-          <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0, lineHeight: 1.6 }}>
+          <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0, lineHeight: 1.6 }}>
             Last synced: <strong style={{ color: 'var(--text-primary)' }}>{lastSynced ? formatDistanceToNow(lastSynced, { addSuffix: true }) : 'never'}</strong>
             <br />
             Data from: <strong style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{sources.length ? sources.map(sourceLabel).join(', ') : 'no app yet'}</strong>
           </p>
           {!sources.includes(FASTRACK_ID) && (
-            <p style={{ fontSize: 12, color: 'var(--warning)', margin: 0, lineHeight: 1.5 }}>
+            <p style={{ fontSize: 13, color: 'var(--warning)', margin: 0, lineHeight: 1.5 }}>
               Nothing from Fastrack yet. Sync the watch in Fastrack Smart World and check that Health Connect is turned on there.
             </p>
           )}
@@ -164,7 +143,7 @@ function WatchCard({ watch, onConnect, onSync, onDisconnect, onOpenSettings }) {
         </div>
       ) : (
         <>
-          <ol style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6, margin: '0 0 12px', paddingLeft: 18, listStyle: 'decimal' }}>
+          <ol style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6, margin: '0 0 12px', paddingLeft: 18, listStyle: 'decimal' }}>
             {WATCH_STEPS.map(step => <li key={step}>{step}</li>)}
           </ol>
           {isWatchSyncSupported ? (
@@ -174,7 +153,7 @@ function WatchCard({ watch, onConnect, onSync, onDisconnect, onOpenSettings }) {
               {syncing ? 'Connecting…' : 'Connect Watch'}
             </button>
           ) : (
-            <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
               Do this in the LifeNotebook Android app. Your watch data then shows up here too.
             </p>
           )}
@@ -200,8 +179,8 @@ function BluetoothCard({
           </div>
           <span className="section-label">Bluetooth Device</span>
         </div>
-        <p style={{ fontSize: 12.5, color: 'var(--text-muted)', lineHeight: 1.5 }}>
-          Web Bluetooth is not supported in this browser. Chrome ya Edge use karo is feature ke liye.
+        <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5 }}>
+          Web Bluetooth is not supported in this browser. Use Chrome or Edge for this.
         </p>
       </div>
     )
@@ -231,7 +210,7 @@ function BluetoothCard({
                 </span>
                 <div>
                   <p className="stat-number" style={{ fontSize: 16, color: 'var(--text-primary)', margin: 0, lineHeight: 1 }}>{heartRate}</p>
-                  <p style={{ fontSize: 9.5, color: 'var(--text-muted)', margin: 0 }}>BPM</p>
+                  <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>BPM</p>
                 </div>
               </div>
             )}
@@ -242,7 +221,7 @@ function BluetoothCard({
                 </span>
                 <div>
                   <p className="stat-number" style={{ fontSize: 16, color: 'var(--text-primary)', margin: 0, lineHeight: 1 }}>{battery}%</p>
-                  <p style={{ fontSize: 9.5, color: 'var(--text-muted)', margin: 0 }}>Battery</p>
+                  <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>Battery</p>
                 </div>
               </div>
             )}
@@ -252,14 +231,14 @@ function BluetoothCard({
             id="ble-disconnect-btn"
             onClick={onDisconnect}
             className="glass-btn w-full"
-            style={{ padding: '0.6rem', color: C.coral, fontSize: 12.5, fontWeight: 700 }}
+            style={{ padding: '0.6rem', color: C.coral, fontSize: 13, fontWeight: 700 }}
           >
             <Link2Off size={14} /> Disconnect
           </button>
         </div>
       ) : (
         <>
-          <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, marginBottom: 12 }}>
+          <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5, marginBottom: 12 }}>
             For heart rate monitors that use standard Bluetooth. Fastrack and most smartwatches don’t — use the watch card above.
           </p>
           <button
@@ -267,7 +246,7 @@ function BluetoothCard({
             onClick={onConnect}
             disabled={connecting}
             className="glass-btn glass-btn-accent w-full disabled:opacity-60"
-            style={{ padding: '0.65rem', fontSize: 12.5, fontWeight: 700 }}
+            style={{ padding: '0.65rem', fontSize: 13, fontWeight: 700 }}
           >
             {connecting ? <RefreshCw size={14} className="animate-spin" /> : <Bluetooth size={14} />}
             {connecting ? 'Connecting…' : 'Connect Device'}
@@ -282,7 +261,7 @@ function BluetoothCard({
    GOOGLE FIT CONNECT CARD
 ───────────────────────────────────────────────────────────────────────── */
 function GoogleFitCard({
-  configured, connecting, connected, syncing, lastSynced, onConnect, onDisconnect, onSyncNow,
+  connecting, connected, syncing, lastSynced, onConnect, onDisconnect, onSyncNow,
 }) {
   return (
     <div className="glass-card" style={{ padding: '1.2rem' }}>
@@ -296,13 +275,9 @@ function GoogleFitCard({
         {connected && <CheckCircle2 size={16} style={{ color: C.lime }} />}
       </div>
 
-      {!configured ? (
-        <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>
-          Set <code style={{ background: 'var(--bg-glass)', padding: '1px 5px', borderRadius: 5, fontFamily: MONO }}>VITE_GOOGLE_FIT_CLIENT_ID</code> in your .env file to enable Google Fit sync.
-        </p>
-      ) : connected ? (
+      {connected ? (
         <div className="space-y-3">
-          <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
+          <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
             Last synced: <strong style={{ color: 'var(--text-primary)' }}>{lastSynced ? formatDistanceToNow(lastSynced, { addSuffix: true }) : 'never'}</strong>
           </p>
           <div className="flex gap-2">
@@ -311,7 +286,7 @@ function GoogleFitCard({
               onClick={onSyncNow}
               disabled={syncing}
               className="glass-btn glass-btn-accent flex-1 disabled:opacity-60"
-              style={{ padding: '0.6rem', fontSize: 12.5, fontWeight: 700 }}
+              style={{ padding: '0.6rem', fontSize: 13, fontWeight: 700 }}
             >
               <RefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
               {syncing ? 'Syncing…' : 'Sync Now'}
@@ -328,7 +303,7 @@ function GoogleFitCard({
         </div>
       ) : (
         <>
-          <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, marginBottom: 12 }}>
+          <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5, marginBottom: 12 }}>
             Sync steps, heart rate, and sleep from Google Fit — last 7 days, refreshed on demand.
           </p>
           <button
@@ -336,7 +311,7 @@ function GoogleFitCard({
             onClick={onConnect}
             disabled={connecting}
             className="glass-btn glass-btn-accent w-full disabled:opacity-60"
-            style={{ padding: '0.65rem', fontSize: 12.5, fontWeight: 700 }}
+            style={{ padding: '0.65rem', fontSize: 13, fontWeight: 700 }}
           >
             {connecting ? <RefreshCw size={14} className="animate-spin" /> : <Zap size={14} />}
             {connecting ? 'Connecting…' : 'Connect Google Fit'}
@@ -356,27 +331,27 @@ function SyncedPreview({ steps, stepGoal, heartRate, sleepHours }) {
   // just frame the icon; step ring is the one with a real percentage.
   return (
     <div className="glass-card" style={{ padding: '1.2rem' }}>
-      <span className="section-label block" style={{ marginBottom: 12 }}>Today's Synced Data</span>
+      <span className="section-label block" style={{ marginBottom: 12 }}>Synced today</span>
       <div className="grid grid-cols-3 gap-3">
         <div className="flex flex-col items-center gap-2">
-          <ProgressRing pct={stepPct} size={64} stroke={6} from={C.cyan} to={C.cyan} mini
+          <ProgressRing pct={stepPct} size={64} stroke={6} from={C.cyan} mini
             center={<Footprints size={16} style={{ color: C.cyan }} />} trackColor="var(--border-subtle)" />
           <p className="stat-number" style={{ fontSize: 14, color: 'var(--text-primary)', margin: 0 }}>{steps.toLocaleString()}</p>
           <span className="section-label">Steps</span>
         </div>
         <div className="flex flex-col items-center gap-2">
-          <div className="flex items-center justify-center" style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgb(var(--danger-rgb)/0.10)' }}>
+          <div className="flex items-center justify-center" style={{ width: 64, height: 64, borderRadius: '50%', background: 'var(--tint-sleep)' }}>
             <HeartPulse size={22} className={heartRate != null ? 'bevel-heartbeat' : ''} style={{ color: C.coral }} />
           </div>
           <p className="stat-number" style={{ fontSize: 14, color: 'var(--text-primary)', margin: 0 }}>{heartRate != null ? `${heartRate} bpm` : '—'}</p>
-          <span className="section-label">Latest HR</span>
+          <span className="section-label">Heart rate</span>
         </div>
         <div className="flex flex-col items-center gap-2">
-          <div className="flex items-center justify-center" style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgb(var(--special-rgb)/0.10)' }}>
+          <div className="flex items-center justify-center" style={{ width: 64, height: 64, borderRadius: '50%', background: 'var(--tint-water)' }}>
             <Moon size={20} style={{ color: C.violet }} />
           </div>
           <p className="stat-number" style={{ fontSize: 14, color: 'var(--text-primary)', margin: 0 }}>{sleepHours != null ? `${sleepHours}h` : '—'}</p>
-          <span className="section-label">Last Sleep</span>
+          <span className="section-label">Sleep</span>
         </div>
       </div>
     </div>
@@ -397,7 +372,7 @@ const SOURCE_LABEL = { google_fit: 'Google Fit', bluetooth: 'Bluetooth', manual:
 function SyncHistory({ rows }) {
   return (
     <div className="glass-card" style={{ padding: '1.2rem' }}>
-      <span className="section-label block" style={{ marginBottom: 12 }}>Sync History</span>
+      <span className="section-label block" style={{ marginBottom: 12 }}>Sync history</span>
       {rows.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '1.25rem 0', color: 'var(--text-muted)', fontSize: 13 }}>
           <div style={{ fontSize: '1.6rem', marginBottom: 6 }}>📡</div>
@@ -414,13 +389,13 @@ function SyncHistory({ rows }) {
                 <span className="flex items-center justify-center flex-shrink-0" style={{ width: 28, height: 28, borderRadius: 9, background: `color-mix(in srgb, ${meta.color} 12%, transparent)` }}>
                   <Icon size={13} style={{ color: meta.color }} />
                 </span>
-                <span style={{ fontSize: 12, fontWeight: 700, fontFamily: MONO, color: 'var(--text-primary)', flexShrink: 0 }}>
+                <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', flexShrink: 0 }}>
                   {meta.label}
                 </span>
-                <span style={{ fontSize: 12.5, fontWeight: 700, fontFamily: MONO, color: meta.color, flexShrink: 0 }}>
+                <span style={{ fontSize: 13, fontWeight: 700, color: meta.color, flexShrink: 0 }}>
                   {row.value}{row.unit === 'bpm' ? ' bpm' : row.unit === 'hours' ? 'h' : ''}
                 </span>
-                <span style={{ fontSize: 10.5, color: 'var(--text-muted)', fontFamily: MONO, marginLeft: 'auto', textAlign: 'right', minWidth: 0 }}>
+                <span style={{ fontSize: 13, color: 'var(--text-muted)', marginLeft: 'auto', textAlign: 'right', minWidth: 0 }}>
                   {SOURCE_LABEL[row.source] || row.source} · {row.reading_date === todayKey()
                     ? formatDistanceToNow(new Date(row.created_at), { addSuffix: true })
                     : format(new Date(`${row.reading_date}T12:00`), 'd MMM')}
@@ -658,12 +633,9 @@ export default function HealthSync() {
       <Toast toasts={toasts} removeToast={removeToast} />
 
       <div className="relative space-y-4" style={{ zIndex: 1 }}>
-        <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="px-1">
-          <span className="section-label">Devices & Integrations</span>
-          <h1 style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-primary)', marginTop: 4 }}>Health Sync</h1>
-        </motion.div>
+        <h1 className="page-title">Health Sync</h1>
 
-        <HeroCard watchConnected={!!watch.connected} bleConnected={bleConnected} gfConnected={gfConnected} />
+        <HeroCard watchConnected={!!watch.connected} bleConnected={bleConnected} gfConnected={gfConnected} gfConfigured={gfConfigured} />
 
         <WatchCard
           watch={watch}
@@ -673,7 +645,7 @@ export default function HealthSync() {
           onOpenSettings={() => openHealthConnect().catch(err => addToast(err.message, 'error'))}
         />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className={`grid grid-cols-1 gap-3 ${gfConfigured ? 'sm:grid-cols-2' : ''}`}>
           <BluetoothCard
             supported={bleSupported}
             connecting={bleConnecting}
@@ -684,8 +656,7 @@ export default function HealthSync() {
             onConnect={handleConnectBluetooth}
             onDisconnect={handleDisconnectBluetooth}
           />
-          <GoogleFitCard
-            configured={gfConfigured}
+          {gfConfigured && <GoogleFitCard
             connecting={gfConnecting}
             connected={gfConnected}
             syncing={gfSyncing}
@@ -693,7 +664,7 @@ export default function HealthSync() {
             onConnect={handleConnectGoogleFit}
             onDisconnect={handleDisconnectGoogleFit}
             onSyncNow={handleSyncNow}
-          />
+          />}
         </div>
 
         <SyncedPreview

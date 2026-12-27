@@ -56,10 +56,10 @@ export default function ModuleSummaryCard({ title, accentRgb, icon, tiles = [], 
                 label={`${Math.round(tile.pct ?? 0)}%`}
               />
               <div className="text-center">
-                <p className="text-xs font-bold font-mono text-white/80 leading-tight tabular-nums">
+                <p className="text-xs font-bold font-mono text-soft leading-tight tabular-nums">
                   {tile.value}
                 </p>
-                <p className="text-[10px] text-white/40 mt-0.5 font-mono leading-tight">
+                <p className="text-xs text-muted mt-0.5 font-mono leading-tight">
                   {tile.label}
                 </p>
               </div>

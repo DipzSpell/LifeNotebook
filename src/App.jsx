@@ -21,7 +21,8 @@
  *    the token is lost. We guard against this by blocking ALL navigation
  *    (returning the global spinner) while loading=true.
  */
-import { HashRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { useLayoutEffect } from 'react'
+import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { AppProvider } from './context/AppContext'
 import { ThemeProvider } from './context/ThemeContext'
@@ -45,6 +46,13 @@ import HealthSync from './pages/HealthSync'
 import PageLayout from './components/layout/PageLayout'
 
 
+// The window scrolls, so a new page would otherwise open part-way down.
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useLayoutEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  return null
+}
+
 // ── Global loading screen ─────────────────────────────────────────────────────
 // Shown while Supabase resolves the initial session / OAuth token.
 // MUST render before any <Navigate> to prevent the redirect loop.
@@ -59,7 +67,7 @@ function GlobalLoader() {
                           border-r-transparent border-b-transparent border-l-transparent
                           animate-spin" />
         </div>
-        <p className="text-white/40 text-sm font-medium tracking-wide">
+        <p className="text-muted text-sm font-medium tracking-wide">
           Loading your life...
         </p>
       </div>
@@ -148,15 +156,13 @@ function AppRoutes() {
 // ── Root ──────────────────────────────────────────────────────────────────────
 export default function App() {
   return (
-    <>
-      <div className="theme-bg-blobs" />
-      <HashRouter>
-        <ThemeProvider>
-          <AuthProvider>
-            <AppRoutes />
-          </AuthProvider>
-        </ThemeProvider>
-      </HashRouter>
-    </>
+    <HashRouter>
+      <ScrollToTop />
+      <ThemeProvider>
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </ThemeProvider>
+    </HashRouter>
   )
 }

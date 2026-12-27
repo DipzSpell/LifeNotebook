@@ -9,7 +9,7 @@ import { supabase } from '../lib/supabase'
 import { hashPin, verifyPin, lockedUntil, recordFailure, clearFailures, signedInRecently } from '../lib/pinLock'
 import Modal from '../components/ui/Modal'
 import EmojiMoodPicker from '../components/ui/EmojiMoodPicker'
-import { Heart, KeyRound, Lock, Plus, Calendar, BookOpen, Trash2 } from 'lucide-react'
+import { Heart, KeyRound, Lock, Plus, Trash2 } from 'lucide-react'
 
 const HEADINGS = {
   enter:   ['Private Space', 'Enter your 4-digit PIN'],
@@ -91,12 +91,11 @@ function PinLock({ mode, savedPin, onUnlock, onSave, onForgot, onCancel }) {
   return (
     <div className="min-h-[calc(100vh-8rem)] flex flex-col items-center justify-center text-center">
       <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="mb-6">
-        <div className="w-16 h-16 rounded-2xl bg-red-400/15 border border-red-400/30 mx-auto mb-3
-                        flex items-center justify-center shadow-lg">
+        <div className="w-16 h-16 rounded-2xl bg-[var(--tint-sleep)] mx-auto mb-3 flex items-center justify-center">
           <Lock size={28} className="text-white" />
         </div>
-        <h2 className="text-xl font-display font-bold text-white">{title}</h2>
-        <p className="text-sm text-white/40 mt-1">{subtitle}</p>
+        <h2 className="page-title text-white">{title}</h2>
+        <p className="text-sm text-muted mt-1">{subtitle}</p>
         <p role="alert" className="text-xs text-red-400 mt-1 min-h-[1rem]">{message}</p>
       </motion.div>
 
@@ -109,7 +108,7 @@ function PinLock({ mode, savedPin, onUnlock, onSave, onForgot, onCancel }) {
             className={`w-4 h-4 rounded-full border-2 transition-all ${
               i < pin.length
                 ? (error ? 'bg-red-500 border-red-500' : 'bg-cyan-400 border-cyan-400')
-                : 'bg-transparent border-white/30'
+                : 'bg-transparent border-white/50'
             }`} />
         ))}
       </div>
@@ -122,8 +121,8 @@ function PinLock({ mode, savedPin, onUnlock, onSave, onForgot, onCancel }) {
             disabled={d === '' || waitSeconds > 0}
             className={`h-14 rounded-2xl text-lg font-bold transition-all active:scale-90 disabled:opacity-40 ${
               d === '' ? 'invisible' :
-              d === '⌫' ? 'bg-white/10 text-white/60 hover:bg-white/15' :
-              'bg-white/8 text-white border border-white/10 hover:bg-white/15'
+              d === '⌫' ? 'bg-[var(--bg-card)] text-soft' :
+              'bg-[var(--bg-card)] text-white'
             }`}>
             {d}
           </button>
@@ -131,12 +130,12 @@ function PinLock({ mode, savedPin, onUnlock, onSave, onForgot, onCancel }) {
       </div>
 
       {onForgot && (
-        <button type="button" onClick={onForgot} className="mt-6 text-xs text-white/40 hover:text-white/70 underline">
+        <button type="button" onClick={onForgot} className="mt-6 text-xs text-muted hover:text-soft underline">
           Forgot PIN?
         </button>
       )}
       {onCancel && (
-        <button type="button" onClick={onCancel} className="mt-6 text-xs text-white/40 hover:text-white/70 underline">
+        <button type="button" onClick={onCancel} className="mt-6 text-xs text-muted hover:text-soft underline">
           Cancel
         </button>
       )}
@@ -163,7 +162,7 @@ function AddEntryModal({ isOpen, onClose }) {
       <button
         type="button"
         onClick={onClose}
-        className="w-1/2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium py-2.5 px-4 rounded-xl transition-all"
+        className="glass-btn w-1/2 text-sm font-semibold"
       >
         Cancel
       </button>
@@ -179,26 +178,26 @@ function AddEntryModal({ isOpen, onClose }) {
   )
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="💕 New Journal Entry" footer={footer}>
+    <Modal isOpen={isOpen} onClose={onClose} title="New entry" footer={footer}>
       <div>
-        <label className="text-xs text-white/40 block mb-1">Date</label>
+        <label className="text-xs text-muted block mb-1">Date</label>
         <input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
           className="glass-input text-sm" />
       </div>
       <div>
-        <label className="text-xs text-white/40 block mb-1">Title (optional)</label>
+        <label className="text-xs text-muted block mb-1">Title (optional)</label>
         <input type="text" placeholder="e.g. A wonderful evening"
           value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
           className="glass-input text-sm" />
       </div>
       <div>
-        <label className="text-xs text-white/40 block mb-1">Journal</label>
+        <label className="text-xs text-muted block mb-1">Journal</label>
         <textarea rows={5} placeholder="Write your thoughts..."
           value={form.body} onChange={e => setForm(f => ({ ...f, body: e.target.value }))}
           className="glass-input resize-none text-sm" />
       </div>
       <div>
-        <label className="text-xs text-white/40 block mb-2">Relationship Mood</label>
+        <label className="text-xs text-muted block mb-2">Mood</label>
         <EmojiMoodPicker value={form.mood} onChange={v => setForm(f => ({ ...f, mood: v }))} />
       </div>
     </Modal>
@@ -225,7 +224,7 @@ function AddSpecialDateModal({ isOpen, onClose }) {
       <button
         type="button"
         onClick={onClose}
-        className="w-1/2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium py-2.5 px-4 rounded-xl transition-all"
+        className="glass-btn w-1/2 text-sm font-semibold"
       >
         Cancel
       </button>
@@ -243,24 +242,24 @@ function AddSpecialDateModal({ isOpen, onClose }) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Add Special Date" footer={footer}>
       <div>
-        <label className="text-xs text-white/40 block mb-2">Pick an Emoji</label>
+        <label className="text-xs text-muted block mb-2">Pick an emoji</label>
         <div className="flex flex-wrap gap-2">
           {EMOJIS.map(e => (
             <button key={e} onClick={() => setForm(f => ({ ...f, emoji: e }))}
-              className={`w-10 h-10 rounded-xl text-xl transition-all ${form.emoji === e ? 'bg-red-400/30 border border-red-400' : 'bg-white/5 border border-white/10'}`}>
+              className={`w-11 h-11 rounded-xl text-xl transition-all ${form.emoji === e ? 'bg-[var(--bg-base)] border-2 border-cyan-400' : 'bg-white/5'}`}>
               {e}
             </button>
           ))}
         </div>
       </div>
       <div>
-        <label className="text-xs text-white/40 block mb-1">Date Name</label>
+        <label className="text-xs text-muted block mb-1">Date Name</label>
         <input type="text" placeholder="e.g. Anniversary"
           value={form.label} onChange={e => setForm(f => ({ ...f, label: e.target.value }))}
           className="glass-input text-sm" />
       </div>
       <div>
-        <label className="text-xs text-white/40 block mb-1">Date</label>
+        <label className="text-xs text-muted block mb-1">Date</label>
         <input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
           className="glass-input text-sm" />
       </div>
@@ -294,7 +293,7 @@ export default function LoveTracker() {
           dispatch({ type: 'SET_LOVE_PIN', payload: pin })
           setSettingPin(false)
           setUnlocked(true)
-          addToast('PIN saved 🔐', 'success')
+          addToast('PIN saved', 'success')
         }}
         onCancel={savedPin ? () => setSettingPin(false) : undefined} />
     )
@@ -316,11 +315,11 @@ export default function LoveTracker() {
         <Modal isOpen={forgot} onClose={() => setForgot(false)} title="Forgot PIN?" footer={
           <button type="button"
             onClick={() => logout().catch(err => addToast(err.message || 'Could not log out', 'error'))}
-            className="w-full bg-red-400/25 border border-red-400/30 text-pink-300 font-medium py-2.5 px-4 rounded-xl">
+            className="glass-btn glass-btn-accent w-full text-sm font-bold">
             Log out
           </button>
         }>
-          <p className="text-sm text-white/70 leading-relaxed">
+          <p className="text-sm text-soft leading-relaxed">
             Log out and sign in again, then open Love Tracker and tap “Forgot PIN?” within
             10 minutes to set a new one. Your entries are kept.
           </p>
@@ -338,36 +337,31 @@ export default function LoveTracker() {
   }
 
   return (
-    <div className="space-y-4 page-enter">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-display font-bold text-white flex items-center gap-2">
+          <h1 className="page-title text-white flex items-center gap-2">
             <Heart size={18} className="text-red-400" fill="currentColor" />Love Tracker
           </h1>
-          <p className="text-xs text-white/40">Your private space 🔐</p>
+          <p className="text-xs text-muted">Your private space</p>
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={() => setSettingPin(true)} aria-label="Change PIN" title="Change PIN"
-            className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-all active:scale-90">
-            <KeyRound size={16} className="text-white/60" />
+            className="w-11 h-11 rounded-full bg-white/5 flex items-center justify-center">
+            <KeyRound size={16} className="text-soft" />
           </button>
           <button onClick={() => tab === 'journal' ? setAddEntry(true) : setAddDate(true)}
-            className="w-9 h-9 rounded-xl bg-red-400/20 border border-red-400/30 flex items-center justify-center hover:bg-red-400/30 transition-all active:scale-90">
-            <Plus size={18} className="text-red-400" />
+            aria-label={tab === 'journal' ? 'New entry' : 'Add special date'}
+            className="w-11 h-11 rounded-full bg-cyan-400 text-on-accent flex items-center justify-center">
+            <Plus size={20} />
           </button>
         </div>
       </div>
 
       {/* Tab toggle */}
-      <div className="flex bg-white/5 rounded-xl p-1">
-        {[
-          { val: 'journal', label: '📔 Journal', icon: BookOpen },
-          { val: 'dates', label: '📅 Special Dates', icon: Calendar },
-        ].map(t => (
-          <button key={t.val} id={`love-tab-${t.val}`} onClick={() => setTab(t.val)}
-            className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-all ${tab === t.val ? 'bg-red-400/25 text-pink-300 border border-red-400/30' : 'text-white/40'}`}>
-            {t.label}
-          </button>
+      <div className="segmented">
+        {[['journal', 'Journal'], ['dates', 'Special dates']].map(([val, label]) => (
+          <button key={val} id={`love-tab-${val}`} aria-pressed={tab === val} onClick={() => setTab(val)}>{label}</button>
         ))}
       </div>
 
@@ -377,16 +371,16 @@ export default function LoveTracker() {
           {loveTracker.entries.length === 0 ? (
             <div className="glass-card p-10 text-center">
               <p className="text-4xl mb-2">💕</p>
-              <p className="text-white/60 text-sm">No journal entries yet</p>
-              <p className="text-white/30 text-xs mt-1">Tap + to add your first entry</p>
+              <p className="text-soft text-sm">No journal entries yet</p>
+              <p className="text-muted text-xs mt-1">Tap + to add your first entry</p>
             </div>
           ) : (
             loveTracker.entries.map(entry => (
               <motion.div key={entry.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-                className="glass-card p-4 border-red-400/20">
+                className="glass-card p-4">
                 <div className="flex items-start justify-between mb-2">
                   <div>
-                    <p className="text-xs text-red-400/60">{format(new Date(entry.date), 'MMMM d, yyyy')}</p>
+                    <p className="text-xs text-muted">{format(new Date(entry.date), 'MMMM d, yyyy')}</p>
                     {entry.title && <p className="text-sm font-bold text-white mt-0.5">{entry.title}</p>}
                   </div>
                   <div className="flex items-center gap-2">
@@ -396,12 +390,12 @@ export default function LoveTracker() {
                       </span>
                     )}
                     <button onClick={() => dispatch({ type: 'DELETE_LOVE_ENTRY', payload: entry.id })}
-                    className="text-white/20 hover:text-red-400 transition-colors">
-                    <Trash2 size={13} />
+                    className="w-10 h-10 flex items-center justify-center text-muted hover:text-red-400" aria-label="Delete">
+                    <Trash2 size={18} />
                   </button>
                   </div>
                 </div>
-                <p className="text-sm text-white/70 leading-relaxed whitespace-pre-wrap">{entry.body}</p>
+                <p className="text-sm text-soft leading-relaxed whitespace-pre-wrap">{entry.body}</p>
               </motion.div>
             ))
           )}
@@ -414,26 +408,26 @@ export default function LoveTracker() {
           {loveTracker.specialDates.length === 0 ? (
             <div className="glass-card p-10 text-center">
               <p className="text-4xl mb-2">📅</p>
-              <p className="text-white/60 text-sm">No special dates added yet</p>
+              <p className="text-soft text-sm">No special dates added yet</p>
             </div>
           ) : (
             loveTracker.specialDates.map(d => {
               const days = daysUntil(d.date)
               return (
                 <motion.div key={d.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-                  className="glass-card p-4 border-red-400/20 flex items-center gap-4">
+                  className="glass-card p-4 flex items-center gap-4">
                   <span className="text-3xl">{d.emoji}</span>
                   <div className="flex-1">
                     <p className="text-sm font-bold text-white">{d.label}</p>
-                    <p className="text-xs text-white/40">{format(new Date(d.date), 'MMM d')}</p>
+                    <p className="text-xs text-muted">{format(new Date(d.date), 'MMM d')}</p>
                   </div>
                   <div className="text-right">
                     <p className="text-lg font-bold text-red-400">{days}d</p>
-                    <p className="text-[10px] text-white/30">away</p>
+                    <p className="text-xs text-muted">away</p>
                   </div>
                   <button onClick={() => dispatch({ type: 'DELETE_SPECIAL_DATE', payload: d.id })}
-                    className="text-white/20 hover:text-red-400 transition-colors">
-                    <Trash2 size={13} />
+                    className="w-10 h-10 flex items-center justify-center text-muted hover:text-red-400" aria-label="Delete">
+                    <Trash2 size={18} />
                   </button>
                 </motion.div>
               )

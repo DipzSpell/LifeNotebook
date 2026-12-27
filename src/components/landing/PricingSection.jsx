@@ -35,12 +35,12 @@ function ChainBar({ rotate }) {
   return (
     <div
       aria-hidden="true"
-      className="absolute left-1/2 top-1/2 h-3 sm:h-3.5 w-[140%] rounded-full shadow-lg"
+      className="absolute left-1/2 top-1/2 h-3 sm:h-3.5 w-[140%] rounded-full"
       style={{
         transform: `translate(-50%, -50%) rotate(${rotate}deg)`,
         background:
           "repeating-linear-gradient(90deg, #cbd2db 0px, #f4f6f8 5px, #8b93a1 10px, #cbd2db 15px)",
-        boxShadow: "0 2px 6px rgba(0,0,0,0.4), inset 0 1px 1px rgba(255,255,255,0.5)",
+        boxShadow: "0 2px 6px rgba(0,0,0,0.2), inset 0 1px 1px rgba(255,255,255,0.5)",
       }}
     />
   );
@@ -50,12 +50,12 @@ function PricingCard({ plan, reduced }) {
   return (
     <div
       className={`relative rounded-3xl overflow-hidden glass-card ${plan.highlight ? "sm:-translate-y-3 sm:scale-105" : ""}`}
-      style={plan.highlight ? { border: "1px solid rgb(var(--accent-rgb)/0.5)", boxShadow: "0 0 0 1px rgb(var(--accent-rgb)/0.2), 0 20px 40px rgba(0,0,0,0.35)" } : {}}
+      style={plan.highlight ? { border: "2px solid var(--accent)" } : {}}
     >
       {/* ── Blurred plan content ── */}
       <div className="p-6 sm:p-7 pointer-events-none select-none" style={{ filter: "blur(6px)", opacity: 0.75 }}>
         {plan.highlight && (
-          <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full mb-3"
+          <span className="inline-block text-xs font-bold px-2.5 py-1 rounded-full mb-3"
             style={{ background: "rgb(var(--accent-rgb)/0.15)", color: "var(--accent)" }}>
             Best choice
           </span>
@@ -85,9 +85,9 @@ function PricingCard({ plan, reduced }) {
         <ChainBar rotate={-40} />
         <div
           className="relative z-10 w-12 h-12 rounded-full flex items-center justify-center"
-          style={{ background: "rgba(11,14,20,0.85)", border: "1px solid var(--border-glass)", boxShadow: "0 4px 16px rgba(0,0,0,0.5)" }}
+          style={{ background: "var(--accent)" }}
         >
-          <Lock size={20} style={{ color: "var(--text-primary)" }} />
+          <Lock size={20} style={{ color: "var(--on-accent)" }} />
         </div>
       </motion.div>
     </div>
@@ -100,35 +100,25 @@ export default function PricingSection() {
   return (
     <section id="pricing" className="py-20 sm:py-28 px-4">
       <div className="max-w-2xl mx-auto text-center mb-4">
-        <motion.span
-          initial={{ opacity: 0, y: reduced ? 0 : 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.6 }}
-          transition={{ duration: 0.4 }}
-          className="inline-block text-[11px] font-semibold uppercase tracking-wider px-3 py-1 rounded-full mb-4"
-          style={{ background: "var(--bg-glass)", color: "var(--text-muted)", border: "1px solid var(--border-subtle)" }}
-        >
-          Pricing
-        </motion.span>
         <motion.p
           initial={{ opacity: 0, y: reduced ? 0 : 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.5 }}
           transition={{ duration: 0.5, delay: 0.05 }}
-          className="text-2xl sm:text-3xl italic font-display font-semibold"
-          style={{ color: "var(--text-secondary)" }}
+          className="text-3xl sm:text-4xl font-bold"
+          style={{ color: "var(--text-primary)" }}
         >
-          "Everything is free for everyone — for now."
+          Everything is free for now
         </motion.p>
         <motion.p
           initial={{ opacity: 0, y: reduced ? 0 : 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.5 }}
           transition={{ duration: 0.5, delay: 0.12 }}
-          className="mt-3 text-sm"
-          style={{ color: "var(--text-muted)" }}
+          className="mt-3 text-base"
+          style={{ color: "var(--text-secondary)" }}
         >
-          Premium plans coming soon. Early users lock in free access.
+          Paid plans are coming later. Early users keep free access.
         </motion.p>
       </div>
 

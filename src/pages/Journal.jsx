@@ -7,7 +7,7 @@
  *  - Auto-save draft to localStorage every 10 s (with fade-in "Draft saved" indicator)
  *  - Save Entry button with loading + success states
  *  - Success + error toasts
- *  - Past Entries section — last 7 days, collapsible glass-card rows, mood emoji badge
+ *  - Past entries section — last 7 days, collapsible glass-card rows, mood emoji badge
  *
  * Section accent coding (per design system): Top 3 = lime, Dev Notes = cyan,
  * Gym = cyan, Mood = violet, Tomorrow = lime.
@@ -17,10 +17,11 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { format, parseISO, isValid } from 'date-fns'
 import {
   Code2, Dumbbell, Smile, Target, Plus,
-  Save, ChevronDown, ChevronUp, Loader2, BookOpen,
-  Calendar, CheckCircle, CloudOff, LineChart,
+  Save, ChevronDown, ChevronUp, Loader2, 
+  ChevronRight, CheckCircle, CloudOff, LineChart,
 } from 'lucide-react'
 import { todayKey } from '../lib/storage'
+import Section from '../components/ui/Section'
 import { useJournal } from '../hooks/useJournal'
 import Toast, { useToast } from '../components/ui/Toast'
 import { useNavigate } from 'react-router-dom'
@@ -31,7 +32,6 @@ const LIME = 'var(--success)'
 const CYAN = 'var(--accent)'
 const VIOLET = 'var(--special)'
 const CORAL = 'var(--danger)'
-const MONO = "'JetBrains Mono', ui-monospace, monospace"
 
 /* ─────────────────────────────────────────────────────────────────────────────
    CHAR COUNT LIMITS
@@ -66,20 +66,6 @@ function getMoodEmoji(moodText) {
 /* ─────────────────────────────────────────────────────────────────────────────
    SECTION CARD wrapper — glass-card with accent-tinted icon chip
 ───────────────────────────────────────────────────────────────────────────── */
-function Section({ icon: Icon, label, accent, children }) {
-  return (
-    <div className="glass-card" style={{ padding: '0.9rem 1rem' }}>
-      <div className="flex items-center gap-2" style={{ marginBottom: '0.65rem' }}>
-        <div style={{ padding: 6, borderRadius: 8, background: `color-mix(in srgb, ${accent} 10%, transparent)`, display: 'flex' }}>
-          <Icon size={13} style={{ color: accent }} />
-        </div>
-        <span className="section-label">{label}</span>
-      </div>
-      {children}
-    </div>
-  )
-}
-
 /* Character counter — 11px mono, muted; cyan near limit, coral over */
 function CharCount({ current, max }) {
   const pct     = current / max
@@ -88,9 +74,8 @@ function CharCount({ current, max }) {
   return (
     <p style={{
       textAlign: 'right',
-      fontSize: 11,
+      fontSize: 13,
       marginTop: 4,
-      fontFamily: MONO,
       color: over ? CORAL : nearMax ? CYAN : 'var(--text-muted)',
       transition: 'color 0.2s',
     }}>
@@ -121,9 +106,8 @@ function DraftBadge({ savedAt }) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
           style={{
-            fontSize: 11,
+            fontSize: 13,
             color: `color-mix(in srgb, ${LIME} 85%, transparent)`,
-            fontFamily: MONO,
             display: 'flex', alignItems: 'center', gap: 4,
           }}
         >
@@ -171,9 +155,8 @@ function PastEntryCard({ entry, isOpen, onToggle }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
           {/* Date badge */}
           <span style={{
-            fontSize: 11,
+            fontSize: 13,
             fontWeight: 700,
-            fontFamily: MONO,
             color: CYAN,
             flexShrink: 0,
           }}>
@@ -185,12 +168,11 @@ function PastEntryCard({ entry, isOpen, onToggle }) {
             <>
               <span style={{ color: 'var(--text-muted)', flexShrink: 0 }}>·</span>
               <span style={{
-                fontSize: 11.5,
+                fontSize: 13,
                 color: 'var(--text-secondary)',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
-                fontFamily: MONO,
               }}>
                 {firstTop}
               </span>
@@ -225,14 +207,13 @@ function PastEntryCard({ entry, isOpen, onToggle }) {
               display: 'flex',
               flexDirection: 'column',
               gap: 10,
-              fontSize: 11.5,
-              fontFamily: MONO,
+              fontSize: 13,
               color: 'var(--text-secondary)',
             }}>
               {/* Top 3 */}
               {entry.top_things?.some(t => t?.trim()) && (
                 <div>
-                  <p style={{ fontSize: 10, fontWeight: 700, color: `color-mix(in srgb, ${LIME} 73%, transparent)`, textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 6 }}>
+                  <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 6 }}>
                     Top things today
                   </p>
                   {entry.top_things.filter(t => t?.trim()).map((t, i) => (
@@ -251,13 +232,13 @@ function PastEntryCard({ entry, isOpen, onToggle }) {
                 <Field label="Trading" color={CYAN}>{entry.trading_notes}</Field>
               )}
               {entry.gym_notes?.trim() && (
-                <Field label="Gym & Training" color={CYAN}>{entry.gym_notes}</Field>
+                <Field label="Gym and training" color={CYAN}>{entry.gym_notes}</Field>
               )}
               {entry.mood_notes?.trim() && (
-                <Field label="Mood & Mindset" color={VIOLET}>{entry.mood_notes}</Field>
+                <Field label="Mood" color={VIOLET}>{entry.mood_notes}</Field>
               )}
               {entry.tomorrow_focus?.trim() && (
-                <Field label="Tomorrow's Focus" color={LIME}>{entry.tomorrow_focus}</Field>
+                <Field label="Tomorrow’s focus" color={LIME}>{entry.tomorrow_focus}</Field>
               )}
             </div>
           </motion.div>
@@ -271,8 +252,8 @@ function Field({ label, color, children }) {
   return (
     <div>
       <p style={{
-        fontSize: 10, fontWeight: 700, color: `color-mix(in srgb, ${color} 67%, transparent)`,
-        textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 3,
+        fontSize: 13, fontWeight: 700, color: `color-mix(in srgb, ${color} 67%, transparent)`,
+        marginBottom: 3,
       }}>
         {label}
       </p>
@@ -369,7 +350,7 @@ export default function Journal() {
     try {
       await saveEntry(form)
       setJustSaved(true)
-      addToast('Journal entry saved! ✨', 'success')
+      addToast('Journal entry saved!', 'success')
       setTimeout(() => setJustSaved(false), 2500)
     } catch (err) {
       addToast(err.message || 'Failed to save journal entry', 'error')
@@ -389,7 +370,7 @@ export default function Journal() {
     return (
       <div style={{ minHeight: '50vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
         <Loader2 className="animate-spin" size={30} style={{ color: CYAN }} />
-        <p style={{ color: 'var(--text-muted)', fontSize: 12, fontFamily: MONO }}>
+        <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>
           Loading journal...
         </p>
       </div>
@@ -397,70 +378,41 @@ export default function Journal() {
   }
 
   return (
-    <div className="space-y-6 page-enter">
-      <Toast toasts={toasts} removeToast={removeToast} />
-
+    <div className="space-y-6">
       {/* ── Header ──────────────────────────────────────────────── */}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
         <div>
-          <h1 style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
-            <BookOpen size={18} style={{ color: CYAN }} />
-            Daily Journal
-          </h1>
-          <p style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: MONO, marginTop: 4 }}>
-            Log your achievements, work, and metrics.
+          <h1 className="page-title">Journal</h1>
+          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+            {format(new Date(), 'EEEE, d MMMM')}{isEditMode && ' · editing today’s entry'}
           </p>
         </div>
-
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 6,
-          background: 'var(--bg-glass)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: 10, padding: '5px 10px',
-          fontSize: 11.5, color: 'var(--text-secondary)',
-          fontFamily: MONO,
-        }}>
-          <Calendar size={12} style={{ color: CYAN }} />
-          {format(new Date(), 'EEEE, MMM d, yyyy')}
-          {isEditMode && (
-            <span style={{ fontSize: 10, color: LIME, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginLeft: 4 }}>
-              · Edit
-            </span>
-          )}
-        </div>
+        <DraftBadge savedAt={draftSavedAt} />
       </div>
 
       {/* ── Form ────────────────────────────────────────────────── */}
       <form onSubmit={handleSave}>
-        {/* Form title row */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem' }}>
-          <h2 style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', fontFamily: MONO, margin: 0 }}>
-            {isEditMode ? "✏️  Today's Log Entry" : "📝  Create Today's Entry"}
-          </h2>
-          <DraftBadge savedAt={draftSavedAt} />
-        </div>
-
         {/* 2-col grid on desktop, 1-col on mobile */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 12 }}>
           {/* ── LEFT COLUMN ── */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
 
             {/* Top 3 Things — lime */}
-            <Section icon={Target} label="Top 3 Things Today" accent={LIME}>
+            <Section icon={Target} title="Top 3 things today">
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {form.topThings.map((val, i) => (
                   <div key={i}>
                     <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                       <span style={{
-                        position: 'absolute', left: 11, fontSize: 11.5,
-                        fontFamily: MONO, color: 'var(--text-muted)',
+                        position: 'absolute', left: 11, fontSize: 13, color: 'var(--text-muted)',
                         pointerEvents: 'none',
                       }}>
                         {i + 1}.
                       </span>
                       <input
                         type="text"
-                        placeholder={`Thing #${i + 1}...`}
+                        aria-label={`Thing ${i + 1}`}
+                        placeholder={['Something you did', 'Another one', 'And one more'][i]}
                         maxLength={LIMITS.topThing}
                         value={val}
                         onChange={e => updateTopThing(i, e.target.value)}
@@ -474,8 +426,8 @@ export default function Journal() {
               </div>
             </Section>
 
-            {/* Work / Dev Notes — cyan */}
-            <Section icon={Code2} label="Work / Dev Notes" accent={CYAN}>
+            {/* Work notes — cyan */}
+            <Section icon={Code2} title="Work notes">
               <textarea
                 rows={4}
                 placeholder="What did you build, fix, or learn today?"
@@ -488,40 +440,24 @@ export default function Journal() {
             </Section>
 
             {/* Trading Journal Link Card */}
-            <div
-              onClick={() => navigate('/trading-journal')}
-              className="glass-card"
-              style={{
-                padding: '0.8rem 1rem',
-                cursor: 'pointer', transition: 'border-color 0.2s, background 0.2s',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                gap: 10,
-              }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = `color-mix(in srgb, ${CYAN} 40%, transparent)`; e.currentTarget.style.background = `color-mix(in srgb, ${CYAN} 6%, transparent)` }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = ''; e.currentTarget.style.background = '' }}
+            <button
+              type="button" onClick={() => navigate('/trading-journal')}
+              className="glass-card p-4 sm:p-5 w-full flex items-center gap-2 text-left"
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ padding: 7, borderRadius: 9, background: `color-mix(in srgb, ${CYAN} 12%, transparent)`, display: 'flex' }}>
-                  <LineChart size={14} style={{ color: CYAN }} />
-                </div>
-                <div>
-                  <p style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)', margin: 0, fontFamily: MONO }}>
-                    📈 Trading Journal
-                  </p>
-                  <p style={{ fontSize: 10.5, color: 'var(--text-muted)', margin: '2px 0 0', fontFamily: MONO }}>
-                    Log today's F&O trades →
-                  </p>
-                </div>
-              </div>
-              <span style={{ fontSize: 11, color: `color-mix(in srgb, ${CYAN} 60%, transparent)`, fontFamily: MONO, flexShrink: 0 }}>open →</span>
-            </div>
+              <LineChart size={20} style={{ color: CYAN }} />
+              <span className="flex-1">
+                <span className="block text-lg font-bold leading-tight" style={{ color: 'var(--text-primary)' }}>Trading journal</span>
+                <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>Log today’s F&O trades</span>
+              </span>
+              <ChevronRight size={20} style={{ color: 'var(--text-secondary)' }} />
+            </button>
           </div>
 
           {/* ── RIGHT COLUMN ── */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
 
-            {/* Gym & Training — cyan */}
-            <Section icon={Dumbbell} label="Gym & Training" accent={CYAN}>
+            {/* Gym and training — cyan */}
+            <Section icon={Dumbbell} title="Gym and training">
               <input
                 type="text"
                 placeholder="Workout split, sets, reps, energy level..."
@@ -533,8 +469,8 @@ export default function Journal() {
               <CharCount current={form.gym.length} max={LIMITS.gym} />
             </Section>
 
-            {/* Mood & Mindset — violet */}
-            <Section icon={Smile} label="Mood & Mindset" accent={VIOLET}>
+            {/* Mood — violet */}
+            <Section icon={Smile} title="Mood">
               <textarea
                 rows={4}
                 placeholder="How did you feel? Any mental blocks or breakthroughs?"
@@ -546,8 +482,8 @@ export default function Journal() {
               <CharCount current={form.mood.length} max={LIMITS.mood} />
             </Section>
 
-            {/* Tomorrow's Focus — lime */}
-            <Section icon={Plus} label="Tomorrow's Focus" accent={LIME}>
+            {/* Tomorrow’s focus — lime */}
+            <Section icon={Plus} title="Tomorrow’s focus">
               <input
                 type="text"
                 placeholder="The single most important objective for tomorrow"
@@ -568,27 +504,27 @@ export default function Journal() {
             id="journal-save-btn"
             disabled={isEmpty || saving}
             className="glass-btn glass-btn-accent w-full"
-            style={{ height: 46, fontWeight: 700, fontSize: 14, position: 'relative' }}
+            style={{ height: 52, fontWeight: 700, fontSize: 16, position: 'relative' }}
           >
             <span style={{
               display: 'flex', alignItems: 'center', gap: 7,
               opacity: saving ? 0 : 1, transition: 'opacity 0.15s',
             }}>
               {justSaved
-                ? <><CheckCircle size={16} style={{ color: LIME }} /> Saved!</>
-                : <><Save size={15} /> {isEditMode ? 'Update Entry' : 'Save Entry'}</>
+                ? <><CheckCircle size={16} /> Saved!</>
+                : <><Save size={15} /> {isEditMode ? 'Update entry' : 'Save entry'}</>
               }
             </span>
             {saving && (
               <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Loader2 size={17} className="animate-spin" style={{ color: CYAN }} />
+                <Loader2 size={17} className="animate-spin" />
               </span>
             )}
           </button>
 
           {/* Hint text */}
           {!isEmpty && !isEditMode && (
-            <p style={{ textAlign: 'center', marginTop: 6, fontSize: 11, color: 'var(--text-muted)', fontFamily: MONO }}>
+            <p style={{ textAlign: 'center', marginTop: 6, fontSize: 13, color: 'var(--text-muted)' }}>
               Auto-drafts saved locally · Won't count as submitted until you press Save
             </p>
           )}
@@ -600,10 +536,10 @@ export default function Journal() {
         {/* Section header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
           <h3 className="section-label" style={{ margin: 0 }}>
-            Past Entries ({pastEntries.length})
+            Past entries ({pastEntries.length})
           </h3>
           {pastEntries.length > 0 && (
-            <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: MONO }}>
+            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
               Last 7 days
             </span>
           )}
@@ -616,11 +552,10 @@ export default function Journal() {
             padding: '2.5rem 1rem',
             textAlign: 'center',
           }}>
-            <div style={{ fontSize: '2.2rem', marginBottom: 10 }}>📖</div>
             <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', margin: 0 }}>
               No past entries yet
             </p>
-            <p style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 6 }}>
+            <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 6 }}>
               Write your first entry above — it'll appear here tomorrow!
             </p>
           </div>
@@ -643,6 +578,7 @@ export default function Journal() {
           </div>
         )}
       </div>
+      <Toast toasts={toasts} removeToast={removeToast} />
     </div>
   )
 }

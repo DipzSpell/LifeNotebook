@@ -61,7 +61,7 @@ export default function SplineEmbed({ className = "" }) {
             // The .spline file is the stock "Interactive AI Website"
             // template — nav text, buttons, and a light backdrop are scene
             // objects. Hide everything except the cube cluster so only the
-            // cubes float over our own dark page.
+            // cubes float over our own page.
             try {
               for (const obj of app.getAllObjects()) {
                 if (HIDDEN_OBJECTS.some((m) => (typeof m === "string" ? obj.name === m : m.test(obj.name)))) {
@@ -75,7 +75,7 @@ export default function SplineEmbed({ className = "" }) {
               // Template ships a light background and frames the cluster
               // at x≈552 (right of a full-width hero) while the camera
               // looks at x≈88 — recenter it for our half-width column and
-              // let our dark page show through the canvas.
+              // let our page show through the canvas.
               app.setBackgroundColor("rgba(0,0,0,0)");
               const clones = app.findObjectByName("Cube Clones");
               if (clones) clones.position.x = 100;

@@ -1,62 +1,72 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { X } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useId, useRef } from 'react'
+import { createPortal } from 'react-dom'
 
+const SIZES = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg', xl: 'max-w-xl', full: 'max-w-full mx-4' }
+
+/** Bottom sheet on phones, centred dialog from `sm` up. */
 export default function Modal({ isOpen, onClose, title, children, footer, size = 'md' }) {
+  const titleId = useId()
+  const onCloseRef = useRef(onClose)
+  useEffect(() => { onCloseRef.current = onClose })
+
   useEffect(() => {
-    if (isOpen) document.body.style.overflow = 'hidden'
-    else document.body.style.overflow = ''
-    return () => { document.body.style.overflow = '' }
+    if (!isOpen) return
+    document.body.style.overflow = 'hidden'
+    const onKey = (e) => { if (e.key === 'Escape') onCloseRef.current() }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = ''
+      document.removeEventListener('keydown', onKey)
+    }
   }, [isOpen])
 
-  const sizeMap = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg', xl: 'max-w-xl', full: 'max-w-full mx-4' }
-
-  return (
+  // Portalled so the page's own stacking context can't put it under the bottom nav
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <>
-          {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-50"
+            style={{ background: 'rgba(20, 16, 40, 0.5)' }}
           />
-          {/* Modal wrapper — bottom sheet on mobile, centered card on sm+ */}
-          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 pointer-events-none">
             <motion.div
-              initial={{ opacity: 0, y: 50, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 40, scale: 0.98 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-              className={`relative flex flex-col max-h-[88vh] sm:max-h-[85vh] w-full ${sizeMap[size] || 'max-w-md'}
-                          bg-card border border-white/10 rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden window-safe`}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={titleId}
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 40 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              className={`pointer-events-auto relative flex flex-col max-h-[88vh] sm:max-h-[85vh] w-full ${SIZES[size] || SIZES.md}
+                          rounded-t-3xl sm:rounded-3xl overflow-hidden`}
+              style={{ background: 'var(--bg-elevated)', boxShadow: 'var(--shadow-pop)' }}
             >
-              {/* Drag handle — mobile bottom-sheet only */}
-              <div className="sm:hidden flex justify-center pt-2.5 pb-0.5 flex-shrink-0">
-                <div className="w-10 h-1.5 rounded-full bg-white/20" />
+              <div className="flex-shrink-0 flex items-center justify-between gap-3 px-5 pt-5 pb-3">
+                <h2 id={titleId} className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>{title}</h2>
+                <button
+                  onClick={onClose}
+                  aria-label="Close"
+                  className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
+                  style={{ background: 'var(--bg-glass)', color: 'var(--text-secondary)' }}
+                >
+                  <X size={18} />
+                </button>
               </div>
-              {/* Header */}
-              <div className="flex-shrink-0 px-6 pt-3 sm:pt-5 pb-3 border-b border-white/5">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-bold text-white">{title}</h2>
-                  <button
-                    onClick={onClose}
-                    className="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-white/5 flex items-center justify-center
-                               hover:bg-white/10 transition-all duration-200 active:scale-90"
-                  >
-                    <X size={16} className="text-white/60" />
-                  </button>
-                </div>
-              </div>
-              {/* Content */}
-              <div className="flex-1 overflow-y-auto p-6 space-y-4 scrollbar-thin">
+              <div className={`flex-1 overflow-y-auto px-5 pt-1 space-y-5 ${footer ? 'pb-5' : 'pb-safe sm:pb-5'}`}>
                 {children}
               </div>
-              {/* Footer */}
               {footer && (
-                <div className="flex-shrink-0 p-4 pb-safe border-t border-white/5 bg-card flex items-center justify-between gap-3 sticky bottom-0">
+                <div
+                  className="flex-shrink-0 px-5 pt-3 pb-safe flex items-center gap-3"
+                  style={{ borderTop: '1px solid var(--border-subtle)' }}
+                >
                   {footer}
                 </div>
               )}
@@ -64,6 +74,7 @@ export default function Modal({ isOpen, onClose, title, children, footer, size =
           </div>
         </>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   )
 }

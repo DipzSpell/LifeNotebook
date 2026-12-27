@@ -6,11 +6,12 @@ import { todayKey } from '../lib/storage'
 import { deriveSleepFlags } from '../lib/dayRules'
 import { playVictorySound } from '../lib/sounds'
 import Toast, { useToast } from './ui/Toast'
-import { CheckCircle2, Clock, Droplets, BookOpen } from 'lucide-react'
+import CheckCircle from './ui/CheckCircle'
+import WaterGlasses from './ui/WaterGlasses'
 
 // This is a standalone modal for the Quick Log flow
 export default function QuickLogModal({ isOpen, onClose }) {
-  const { dispatch, dailyLogs, settings, recalcPoints } = useApp()
+  const { dispatch, dailyLogs, fitnessLogs, settings, recalcPoints } = useApp()
   const today = todayKey()
   const existing = dailyLogs[today] || {}
   const waterGoal = settings?.waterGoal || 8
@@ -41,7 +42,7 @@ export default function QuickLogModal({ isOpen, onClose }) {
         sleepTime: existing.sleepTime || '',
         mood: existing.mood || 0,
         notes: existing.notes || '',
-        waterGlasses: existing.waterGlasses || 0,
+        waterGlasses: fitnessLogs[today]?.waterGlasses || existing.waterGlasses || 0,
       })
     }
     // Only on opening: a watch sync meanwhile must not reset what's being typed
@@ -79,7 +80,7 @@ export default function QuickLogModal({ isOpen, onClose }) {
         playVictorySound()
       }
 
-      addToast("Log saved successfully! ⚡", "success")
+      addToast("Day logged", "success")
 
       setTimeout(() => {
         onClose()
@@ -92,157 +93,74 @@ export default function QuickLogModal({ isOpen, onClose }) {
 
   const footer = (
     <>
-      <button
-        type="button"
-        onClick={onClose}
-        className="w-1/2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium py-2.5 px-4 rounded-xl transition-all"
-      >
-        Cancel
-      </button>
-      <button
-        id="quicklog-save-button"
-        onClick={handleSave}
-        className="w-1/2 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl transition-all active:scale-[0.98] text-center flex items-center justify-center gap-2"
-      >
-        Log Today's Vibe ⚡
-      </button>
+      <button type="button" onClick={onClose} className="glass-btn flex-1 font-semibold">Cancel</button>
+      <button type="button" id="quicklog-save" onClick={handleSave} className="glass-btn glass-btn-accent flex-1 font-bold">Save</button>
     </>
   )
 
+  const set = (patch) => setForm(f => ({ ...f, ...patch }))
+
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="⚡ Quick Log — Today" footer={footer}>
+    <Modal isOpen={isOpen} onClose={onClose} title="Quick log" footer={footer}>
       <Toast toasts={toasts} removeToast={removeToast} />
-      <div className="space-y-5 pb-4">
-        {/* Gym */}
-        <section>
-          <p className="text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">Gym Today?</p>
-          <div className="flex gap-2">
-            {[
-              { val: 'done', label: '💪 Yes!', color: 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300' },
-              { val: 'skipped', label: '❌ Skipped', color: 'border-red-500/50 bg-red-500/15 text-red-300' },
-              { val: 'rest', label: '🛋️ Rest Day', color: 'border-yellow-500/50 bg-yellow-500/15 text-yellow-300' },
-            ].map(({ val, label, color }) => (
-              <button
-                key={val}
-                id={`quicklog-gym-${val}`}
-                onClick={() => setForm(f => ({ ...f, gymStatus: val }))}
-                className={`flex-1 py-2.5 rounded-xl text-sm font-semibold border transition-all duration-200 ${
-                  form.gymStatus === val ? color : 'border-white/10 bg-white/5 text-white/40'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </section>
 
-        {/* Morning Routine Toggles */}
-        <section>
-          <p className="text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">Morning Routine</p>
-          <div className="space-y-2">
-            {[
-              { key: 'brushed', label: 'Brushed Teeth', icon: '🦷' },
-              { key: 'bathed', label: 'Bathed / Showered', icon: '🚿' },
-              { key: 'meditated', label: 'Meditated', icon: '🧘' },
-            ].map(({ key, label, icon }) => (
-              <button
-                key={key}
-                id={`quicklog-${key}`}
-                onClick={() => setForm(f => ({ ...f, [key]: !f[key] }))}
-                className={`w-full flex items-center gap-3 p-3 rounded-xl border transition-all duration-200 ${
-                  form[key]
-                    ? 'border-emerald-500/40 bg-emerald-500/10'
-                    : 'border-white/10 bg-white/5'
-                }`}
-              >
-                <span className="text-lg">{icon}</span>
-                <span className="flex-1 text-sm font-medium text-white text-left">{label}</span>
-                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
-                  form[key] ? 'border-emerald-400 bg-emerald-400' : 'border-white/20'
-                }`}>
-                  {form[key] && <CheckCircle2 size={14} className="text-white" />}
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
+      <section>
+        <h3 className="section-label mb-2">Mood</h3>
+        <EmojiMoodPicker value={form.mood} onChange={mood => set({ mood })} />
+      </section>
 
-        {/* Sleep + Steps */}
-        <section>
-          <p className="text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">
-            <Clock size={12} className="inline mr-1" />Sleep Schedule
-          </p>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs text-white/40 mb-1 block">Wake Time</label>
-              <input
-                id="quicklog-wake"
-                type="time"
-                value={form.wakeTime}
-                onChange={e => setForm(f => ({ ...f, wakeTime: e.target.value }))}
-                className="input-cyber text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-xs text-white/40 mb-1 block">Sleep Time</label>
-              <input
-                id="quicklog-sleep"
-                type="time"
-                value={form.sleepTime}
-                onChange={e => setForm(f => ({ ...f, sleepTime: e.target.value }))}
-                className="input-cyber text-sm"
-              />
-            </div>
-          </div>
-        </section>
+      <section>
+        <h3 className="section-label mb-2">Gym</h3>
+        <div className="segmented">
+          {[['done', 'Done'], ['skipped', 'Skipped'], ['rest', 'Rest day']].map(([val, label]) => (
+            <button
+              key={val} type="button" id={`quicklog-gym-${val}`} aria-pressed={form.gymStatus === val}
+              onClick={() => set({ gymStatus: form.gymStatus === val ? '' : val })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
 
-        {/* Water Intake */}
-        <section>
-          <p className="text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">
-            <Droplets size={12} className="inline mr-1 text-cyber-400" />Water Intake
-          </p>
-          <div className="flex items-center gap-3">
-            <div className="flex gap-1 flex-1 flex-wrap">
-              {Array.from({ length: Math.max(10, waterGoal) }).map((_, i) => (
-                <button
-                  key={i}
-                  id={`quicklog-water-${i + 1}`}
-                  onClick={() => setForm(f => ({ ...f, waterGlasses: i + 1 }))}
-                  className={`w-8 h-8 rounded-lg text-sm transition-all duration-150 ${
-                    i < form.waterGlasses
-                      ? 'bg-cyber-500/40 text-cyber-300 border border-cyber-500/50'
-                      : 'bg-white/5 text-white/20 border border-white/10'
-                  }`}
-                >
-                  💧
-                </button>
-              ))}
-            </div>
-            <span className="text-sm font-bold text-cyber-400">{form.waterGlasses}</span>
-          </div>
-        </section>
+      <section>
+        <h3 className="section-label mb-1">Routine</h3>
+        {[['brushed', 'Brushed teeth'], ['bathed', 'Bathed'], ['meditated', 'Meditated']].map(([key, label]) => (
+          <button
+            key={key} type="button" id={`quicklog-${key}`} role="checkbox" aria-checked={form[key]}
+            onClick={() => set({ [key]: !form[key] })}
+            className="w-full flex items-center justify-between min-h-[48px] text-base text-left"
+            style={{ color: 'var(--text-primary)' }}
+          >
+            {label} <CheckCircle checked={form[key]} size={28} />
+          </button>
+        ))}
+      </section>
 
-        {/* Mood */}
-        <section>
-          <p className="text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">How's Your Mood?</p>
-          <EmojiMoodPicker value={form.mood} onChange={v => setForm(f => ({ ...f, mood: v }))} />
-        </section>
+      <section className="grid grid-cols-2 gap-3">
+        <div>
+          <label htmlFor="quicklog-sleep" className="section-label block mb-1.5">Slept at</label>
+          <input id="quicklog-sleep" type="time" value={form.sleepTime} onChange={e => set({ sleepTime: e.target.value })} className="glass-input" />
+        </div>
+        <div>
+          <label htmlFor="quicklog-wake" className="section-label block mb-1.5">Woke up at</label>
+          <input id="quicklog-wake" type="time" value={form.wakeTime} onChange={e => set({ wakeTime: e.target.value })} className="glass-input" />
+        </div>
+      </section>
 
-        {/* Notes */}
-        <section>
-          <p className="text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">
-            <BookOpen size={12} className="inline mr-1" />Any Notes?
-          </p>
-          <textarea
-            id="quicklog-notes"
-            placeholder="How was your day? Any thoughts..."
-            value={form.notes}
-            onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
-            rows={3}
-            className="input-cyber resize-none text-sm"
-          />
-        </section>
-      </div>
+      <section>
+        <h3 className="section-label mb-2">Water</h3>
+        <WaterGlasses idPrefix="quicklog-water" value={form.waterGlasses} goal={waterGoal} onChange={waterGlasses => set({ waterGlasses })} />
+      </section>
+
+      <section>
+        <label htmlFor="quicklog-notes" className="section-label block mb-1.5">Notes</label>
+        <textarea
+          id="quicklog-notes" rows={3} placeholder="How was your day?"
+          value={form.notes} onChange={e => set({ notes: e.target.value })}
+          className="glass-input resize-none"
+        />
+      </section>
     </Modal>
   )
 }

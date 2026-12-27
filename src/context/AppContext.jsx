@@ -36,7 +36,8 @@ const getDefaultState = () => ({
     stepGoal: 8000,
     gymDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
     darkMode: true,
-    theme: 'dark',
+    theme: 'light',
+    look: 2,
     notificationsEnabled: false,
     sleepTrackerEnabled: true,
     loveTrackerEnabled: true,
@@ -93,10 +94,18 @@ function reduce(state, action) {
       // setting existed still get its default value.
       const base = getDefaultState()
       const p = action.payload
+      const settings = { ...base.settings, ...p.settings }
+      // The redesign arrives once for everyone, whatever theme was saved
+      // before it. `look` is then stored with the next edit, so a theme picked
+      // afterwards stays.
+      if (p.settings && p.settings.look !== base.settings.look) {
+        settings.look = base.settings.look
+        settings.theme = base.settings.theme
+      }
       return {
         ...base,
         ...p,
-        settings: { ...base.settings, ...p.settings },
+        settings,
         profile: { ...base.profile, ...p.profile },
         loveTracker: { ...base.loveTracker, ...p.loveTracker },
         updatedAt: p.updatedAt ?? null,
@@ -493,7 +502,7 @@ export function AppProvider({ children }) {
  
   // Hand the saved theme to ThemeProvider, which also resolves 'system'
   useEffect(() => {
-    if (state.initialized) setTheme(state.settings?.theme || 'dark')
+    if (state.initialized) setTheme(state.settings?.theme || 'light')
   }, [state.initialized, state.settings?.theme, setTheme])
 
   // Explicit Supabase and local data reset

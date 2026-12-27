@@ -45,7 +45,7 @@ export default function ChooseUsername() {
     try {
       await claimUsername(username)
     } catch (err) {
-      setError(err.message || 'Could not save that userid.')
+      setError(err.message || 'Could not save that username.')
     } finally {
       setSubmitting(false)
     }
@@ -56,9 +56,9 @@ export default function ChooseUsername() {
       <div className="glass-card p-6 w-full" style={{ maxWidth: 380 }}>
         <div className="flex flex-col items-center text-center mb-5">
           <Logo size={44} className="rounded-2xl mb-3" />
-          <h1 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>Choose your userid</h1>
-          <p className="text-xs mt-1.5" style={{ color: 'var(--text-muted)' }}>
-            Welcome, {user?.displayName || 'there'} — pick a userid so you can also sign in with it later.
+          <h1 className="text-2xl font-extrabold" style={{ color: 'var(--text-primary)' }}>Choose your username</h1>
+          <p className="text-[15px] mt-1.5" style={{ color: 'var(--text-secondary)' }}>
+            Welcome, {user?.displayName || 'there'} — pick a username so you can also sign in with it later.
           </p>
         </div>
 
@@ -88,9 +88,9 @@ export default function ChooseUsername() {
               {status === 'idle' && '3-20 characters: letters, numbers, dot or underscore.'}
               {status === 'checking' && 'Checking availability...'}
               {status === 'available' && 'Available!'}
-              {status === 'taken' && 'That userid is already taken.'}
+              {status === 'taken' && 'That username is already taken.'}
               {status === 'invalid' && '3-20 characters: letters, numbers, dot or underscore.'}
-              {status === 'error' && 'Could not check availability — the database setup (profiles_migration.sql) may not have been run yet.'}
+              {status === 'error' && 'Could not check availability — please try again in a moment.'}
             </p>
           </div>
 
@@ -103,7 +103,7 @@ export default function ChooseUsername() {
             type="submit"
             disabled={status !== 'available' || submitting}
             className="glass-btn glass-btn-accent w-full"
-            style={{ padding: '0.65rem 1rem', fontSize: 13, fontWeight: 700 }}
+            style={{ minHeight: 52, fontSize: 16, fontWeight: 700 }}
           >
             {submitting ? 'Saving...' : 'Continue'}
           </button>

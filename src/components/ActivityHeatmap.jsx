@@ -22,7 +22,6 @@ import { format } from 'date-fns'
 import { dateKey } from '../lib/storage'
 import { useThemeColors } from '../hooks/useThemeColors'
 
-const MONO = "'JetBrains Mono', ui-monospace, monospace"
 
 const DAY_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', '']
 const CELL_CLS = 'w-3 h-3 sm:w-3.5 sm:h-3.5'   // 12px mobile / 14px desktop
@@ -62,7 +61,7 @@ function TooltipBox({ tip }) {
       border: '1px solid var(--border-subtle)',
       borderRadius: 8,
       padding: '0.4rem 0.65rem',
-      fontSize: 11.5,
+      fontSize: 13,
       fontWeight: 600,
       color: 'var(--text-primary)',
       boxShadow: '0 16px 40px rgba(0,0,0,0.45)',
@@ -134,7 +133,7 @@ export default function ActivityHeatmap({ data = [], days = 35 }) {
   return (
     <div onMouseLeave={() => setTip(null)}>
       {/* Summary line */}
-      <p style={{ fontFamily: MONO, fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 12px' }}>
+      <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '0 0 12px' }}>
         {activeDays} active days · {totalPts} total points this month
       </p>
 
@@ -143,7 +142,7 @@ export default function ActivityHeatmap({ data = [], days = 35 }) {
         <div className="flex flex-col gap-[3px] flex-shrink-0" style={{ paddingTop: 17, marginRight: 3 }}>
           {DAY_LABELS.map((label, i) => (
             <div key={i} className={`${CELL_CLS} !w-[26px] flex items-center`}>
-              <span style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1 }}>{label}</span>
+              <span style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1 }}>{label}</span>
             </div>
           ))}
         </div>
@@ -154,7 +153,7 @@ export default function ActivityHeatmap({ data = [], days = 35 }) {
             {weeks.map((w, wi) => (
               <div key={wi} className={`${CELL_CLS} !h-auto relative`}>
                 {w.monthLabel && (
-                  <span style={{ position: 'absolute', left: 0, top: 0, fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap', lineHeight: 1 }}>
+                  <span style={{ position: 'absolute', left: 0, top: 0, fontSize: 13, color: 'var(--text-muted)', whiteSpace: 'nowrap', lineHeight: 1 }}>
                     {w.monthLabel}
                   </span>
                 )}
@@ -183,11 +182,11 @@ export default function ActivityHeatmap({ data = [], days = 35 }) {
 
       {/* Legend — bottom-right */}
       <div className="flex items-center justify-end gap-[3px]" style={{ marginTop: 12 }}>
-        <span style={{ fontSize: 11, color: 'var(--text-muted)', marginRight: 3 }}>Less</span>
+        <span style={{ fontSize: 13, color: 'var(--text-muted)', marginRight: 3 }}>Less</span>
         {legendStyles.map((s, i) => (
           <div key={i} className={CELL_CLS} style={s} />
         ))}
-        <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 3 }}>More</span>
+        <span style={{ fontSize: 13, color: 'var(--text-muted)', marginLeft: 3 }}>More</span>
       </div>
 
       <TooltipBox tip={tip} />

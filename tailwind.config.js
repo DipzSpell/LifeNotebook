@@ -13,6 +13,9 @@ export default {
         primary: 'var(--primary)',
         accent: 'var(--accent)',
         text: 'var(--text)',
+        soft: 'var(--text-secondary)',
+        muted: 'var(--text-muted)',
+        'on-accent': 'var(--on-accent)',
         white: 'rgb(var(--color-white) / <alpha-value>)',
         // Module accent colours (from theme.css tokens)
         sage:    { DEFAULT: 'rgb(var(--accent-habits) / <alpha-value>)',   50: '#f2f7f3', 100: '#d6e8da', 200: '#b0d1b8', 300: '#87a68c', 400: '#6e9175', 500: '#567560' },
@@ -83,11 +86,13 @@ export default {
           500: 'rgb(var(--success-rgb) / <alpha-value>)', 600: 'rgb(var(--success-rgb) / <alpha-value>)',
         },
       },
+      // One typeface everywhere; display/mono stay as names for older markup
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
-        mono: ['IBM Plex Mono', 'JetBrains Mono', 'Fira Code', 'ui-monospace', 'monospace'],
+        sans: ['Figtree', 'system-ui', 'sans-serif'],
+        display: ['Figtree', 'system-ui', 'sans-serif'],
+        mono: ['Figtree', 'system-ui', 'sans-serif'],
       },
+      fontSize: { xs: ['0.8125rem', '1.15rem'] },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
         'glass': 'linear-gradient(135deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02))',

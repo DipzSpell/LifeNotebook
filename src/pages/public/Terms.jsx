@@ -5,27 +5,7 @@
  * per-user isolation, Google/GitHub OAuth, no ad/tracking network) rather
  * than boilerplate legal claims the codebase can't back up.
  */
-import PublicPageCard from "../../components/PublicPageCard";
-
-const SECTION_STYLE = { marginBottom: "1.5rem" };
-const H2_STYLE = {
-  fontSize: "0.7rem",
-  textTransform: "uppercase",
-  letterSpacing: "0.08em",
-  fontWeight: 700,
-  color: "rgba(20,184,166,0.9)",
-  margin: "0 0 0.5rem",
-};
-const P_STYLE = { fontSize: "0.85rem", lineHeight: 1.7, color: "rgba(228,228,231,0.85)", margin: 0 };
-
-function Section({ title, children }) {
-  return (
-    <div style={SECTION_STYLE}>
-      <h2 style={H2_STYLE}>{title}</h2>
-      <p style={P_STYLE}>{children}</p>
-    </div>
-  );
-}
+import PublicPageCard, { TextSection as Section } from "../../components/PublicPageCard";
 
 export default function Terms() {
   return (

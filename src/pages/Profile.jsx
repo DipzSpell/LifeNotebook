@@ -7,6 +7,7 @@ import { BADGES, checkBadges, currentRun, metWaterGoal } from '../lib/points'
 import Toast, { useToast } from '../components/ui/Toast'
 import { useNotificationSetup } from '../hooks/useNotificationSetup'
 import { isNative, openExactAlarmSettings, showNow } from '../lib/notifications'
+import Modal from '../components/ui/Modal'
 import Logo from '../components/Logo'
 import { todayKey, getLast7Days } from '../lib/storage'
 import {
@@ -25,62 +26,54 @@ function BadgeCard({ badge, earned, progress }) {
       animate={{ opacity: 1, scale: 1 }}
       className={`p-3.5 rounded-xl border flex flex-col gap-3 transition-all duration-300 ${
         earned
-          ? 'bg-[rgb(var(--warning-rgb)/0.1)] border-[rgb(var(--warning-rgb)/0.35)] shadow-[0_0_20px_rgb(var(--warning-rgb)/0.08)]'
+          ? 'bg-[var(--tint-mood)] border-transparent'
           : 'border-white/5 bg-white/3'
       }`}
     >
       <div className="flex items-center gap-3">
         {/* Badge Icon */}
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl flex-shrink-0 transition-colors ${
-          earned ? 'bg-amber-400/20' : 'bg-white/5'
+          earned ? 'bg-[var(--tint-mood)]' : 'bg-white/5'
         }`}>
           {badge.icon}
         </div>
         
         {/* Name and Description */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-bold text-white truncate">{badge.name}</p>
+          <div className="flex items-center flex-wrap gap-x-2 gap-y-1">
+            <p className="text-sm font-bold text-white">{badge.name}</p>
             {progress?.today && !earned && (
-              <span className="text-[9px] font-bold text-lime-400 bg-lime-400/10 border border-lime-400/20 rounded-full px-1.5 py-0.5 whitespace-nowrap animate-pulse">
+              <span className="text-xs font-semibold text-white bg-[var(--tint-tasks)] rounded-full px-2 py-0.5 whitespace-nowrap">
                 {progress.today}
               </span>
             )}
           </div>
-          <p className="text-[10px] text-white/45 leading-snug mt-0.5">{badge.desc}</p>
+          <p className="text-xs text-soft leading-snug mt-0.5">{badge.desc}</p>
         </div>
         
         {/* Earned Status Star / Target text */}
         {earned ? (
-          <div className="w-5 h-5 rounded-full bg-amber-400/20 flex items-center justify-center flex-shrink-0">
-            <Star size={10} className="text-amber-400" fill="currentColor" />
+          <div className="w-5 h-5 rounded-full bg-[var(--tint-mood)] flex items-center justify-center flex-shrink-0">
+            <Star size={10} className="text-soft" fill="currentColor" />
           </div>
-        ) : (
-          <span className="text-[9px] font-semibold text-white/30 whitespace-nowrap">
-            {progress?.text}
-          </span>
-        )}
+        ) : null}
       </div>
 
       {/* Dynamic Progress Line */}
       <div className="w-full">
-        <div className="flex items-center justify-between text-[9px] text-white/35 mb-1.5">
-          <span>Completion Tracker</span>
-          <span className={earned ? 'text-amber-400 font-medium' : 'text-white/60 font-medium'}>
+        <div className="flex items-center justify-between text-xs text-soft mb-1.5">
+          <span>Progress</span>
+          <span className={earned ? 'text-soft font-medium' : 'text-soft font-medium'}>
             {earned ? 'Completed' : progress?.text}
           </span>
         </div>
         
-        <div className="w-full bg-slate-800/80 h-1.5 rounded-full overflow-hidden">
+        <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
           <motion.div
             initial={{ width: 0 }}
             animate={{ width: `${progress?.percentage || 0}%` }}
             transition={{ duration: 0.8, ease: 'easeOut' }}
-            className={`h-full rounded-full bg-gradient-to-r ${
-              earned 
-                ? 'from-amber-400 to-amber-300' 
-                : 'from-cyan-400 to-lime-400'
-            }`}
+            className={`h-full rounded-full bg-cyan-400`}
           />
         </div>
       </div>
@@ -90,8 +83,8 @@ function BadgeCard({ badge, earned, progress }) {
 
 function SectionHeader({ icon: Icon, color, title }) {
   return (
-    <h3 className="text-sm font-semibold text-white flex items-center gap-2 mb-3">
-      <Icon size={15} className={color} />
+    <h3 className="text-base font-bold text-white flex items-center gap-2 mb-3">
+      <Icon size={20} className={color} />
       {title}
     </h3>
   )
@@ -106,11 +99,11 @@ function SettingRow({ icon: Icon, label, sublabel, children, danger }) {
         <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${
           danger ? 'bg-red-400/15' : 'bg-white/5'
         }`}>
-          <Icon size={14} className={danger ? 'text-red-400' : 'text-white/40'} />
+          <Icon size={14} className={danger ? 'text-red-400' : 'text-muted'} />
         </div>
         <div>
-          <span className={`text-sm ${danger ? 'text-red-300' : 'text-white'}`}>{label}</span>
-          {sublabel && <p className="text-[10px] text-white/30">{sublabel}</p>}
+          <span className={`text-sm ${danger ? 'text-red-400' : 'text-white'}`}>{label}</span>
+          {sublabel && <p className="text-xs text-muted">{sublabel}</p>}
         </div>
       </div>
       {children}
@@ -118,18 +111,20 @@ function SettingRow({ icon: Icon, label, sublabel, children, danger }) {
   )
 }
 
-function Toggle({ value, onChange, color = 'bg-cyan-400' }) {
+function Toggle({ value, onChange }) {
   return (
     <button
+      role="switch"
+      aria-checked={value}
       onClick={() => onChange(!value)}
-      className={`relative w-11 h-6 rounded-full transition-all duration-300 ${
-        value ? color : 'bg-white/15'
-      }`}
+      className={`relative w-11 h-6 flex-shrink-0 rounded-full transition-colors duration-200 ${value ? 'bg-cyan-400' : 'bg-white/25'}`}
     >
-      <motion.div
-        animate={{ x: value ? 20 : 2 }}
+      <motion.span
+        initial={false}
+        animate={{ x: value ? 22 : 4 }}
         transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-        className="absolute top-1 w-4 h-4 rounded-full bg-white shadow-md"
+        className="absolute left-0 top-1 w-4 h-4 rounded-full"
+        style={{ background: value ? 'var(--on-accent)' : 'var(--bg-base)' }}
       />
     </button>
   )
@@ -138,7 +133,7 @@ function Toggle({ value, onChange, color = 'bg-cyan-400' }) {
 function NotifNote({ text, action, onAction }) {
   return (
     <div className="flex items-center justify-between gap-3 mt-3 p-3 rounded-xl bg-white/5 border border-white/10">
-      <p className="text-xs text-white/50 leading-relaxed">{text}</p>
+      <p className="text-xs text-muted leading-relaxed">{text}</p>
       {action && (
         <button type="button" onClick={onAction}
           className="flex-shrink-0 px-3 py-2 rounded-lg text-xs font-semibold text-cyan-400 bg-cyan-400/10 border border-cyan-400/30">
@@ -149,16 +144,23 @@ function NotifNote({ text, action, onAction }) {
   )
 }
 
-function StatBox({ icon, value, label, color }) {
+function StatBox({ value, label, tint }) {
   return (
-    <div className="text-center bg-white/5 rounded-2xl p-3">
-      <p className="text-lg mb-0.5">{icon}</p>
-      <p className={`text-xl font-bold ${color}`}>{value}</p>
-      <p className="text-[10px] text-white/35 leading-tight">{label}</p>
+    <div className="p-3" style={{ background: tint, borderRadius: 16, color: 'var(--text-primary)' }}>
+      <p className="text-xl font-extrabold leading-tight">{value}</p>
+      <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>{label}</p>
     </div>
   )
 }
 
+const THEMES = [
+  { val: 'light', label: 'Light', colors: ['#5B45E0', '#F3F1FF'] },
+  { val: 'dark', label: 'Dark', colors: ['#A799FF', '#14121C'] },
+  { val: 'system', label: 'Same as device', colors: ['#F3F1FF', '#14121C'] },
+  { val: 'midnight', label: 'Midnight gold', colors: ['#F0B429', '#0B0F19'] },
+  { val: 'matrix', label: 'Matrix green', colors: ['#22C55E', '#000000'] },
+  { val: 'cyberpunk', label: 'Synthwave', colors: ['#EC4899', '#1E0B36'] },
+]
 
 // ─── Canonical cardio set — mirrors the one in Fitness.jsx ───────────────────
 const CARDIO_TYPES = new Set(['Cardio', 'Running', 'Swimming', 'Cycling'])
@@ -183,7 +185,7 @@ function WorkoutTypeManager({ settings, updateSetting, addToast }) {
     }
     updateSetting('workoutTypes', [...types, capitalized])
     setNewType('')
-    addToast(`"${capitalized}" added! 🏋️`, 'success')
+    addToast(`"${capitalized}" added!`, 'success')
   }
 
   const handleRemove = (type) => {
@@ -199,9 +201,9 @@ function WorkoutTypeManager({ settings, updateSetting, addToast }) {
     <div className="pt-2 border-t border-white/5 mt-2">
       {/* Section label */}
       <div className="flex items-center gap-2 mb-3">
-        <Dumbbell size={13} className="text-lime-400" />
-        <span className="text-xs font-semibold text-white">Manage Workout Types</span>
-        <span className="text-[9px] bg-white/8 text-white/40 rounded-full px-1.5 py-0.5 font-medium">
+        <Dumbbell size={13} className="text-white" />
+        <span className="text-xs font-semibold text-white">Workout types</span>
+        <span className="text-xs bg-white/8 text-muted rounded-full px-1.5 py-0.5 font-medium">
           {types.length} types
         </span>
       </div>
@@ -223,11 +225,7 @@ function WorkoutTypeManager({ settings, updateSetting, addToast }) {
           whileTap={{ scale: 0.93 }}
           onClick={handleAdd}
           disabled={!newType.trim()}
-          className="flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[48px] min-w-[48px] rounded-xl text-xs font-semibold
-                     bg-lime-400/20 border border-lime-400/30 text-lime-300
-                     hover:bg-lime-400/30 hover:border-lime-400/50
-                     disabled:opacity-40 disabled:cursor-not-allowed
-                     transition-all duration-150"
+          className="glass-btn glass-btn-accent px-4 min-h-[48px] text-sm font-bold"
         >
           <Plus size={13} />
           Add
@@ -236,8 +234,8 @@ function WorkoutTypeManager({ settings, updateSetting, addToast }) {
 
       {/* Cardio types */}
       <div className="mb-3">
-        <p className="text-[10px] uppercase tracking-wider text-cyan-400/60 font-semibold mb-1.5">
-          🏃 Cardio
+        <p className="section-label mb-1.5">
+          Cardio
         </p>
         <div className="flex flex-wrap gap-1.5">
           <AnimatePresence>
@@ -249,17 +247,16 @@ function WorkoutTypeManager({ settings, updateSetting, addToast }) {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.7 }}
                 transition={{ duration: 0.18 }}
-                className="flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-medium
-                           border border-cyan-500/30 bg-cyan-500/10 text-cyan-300"
+                className="flex items-center gap-1 pl-3 pr-1 min-h-[40px] rounded-xl text-sm font-medium bg-white/10 text-white"
               >
                 {type}
                 <button
                   id={`settings-remove-workout-${type.toLowerCase()}`}
                   onClick={() => handleRemove(type)}
-                  className="text-cyan-400/50 hover:text-red-400 transition-colors ml-1 p-2 -m-2 flex items-center justify-center min-w-[28px] min-h-[28px]"
+                  className="text-soft hover:text-red-400 flex items-center justify-center w-9 h-9"
                   aria-label={`Remove ${type}`}
                 >
-                  <X size={12} />
+                  <X size={16} />
                 </button>
               </motion.div>
             ))}
@@ -267,15 +264,15 @@ function WorkoutTypeManager({ settings, updateSetting, addToast }) {
                 they land in the Strength bucket below */}
           </AnimatePresence>
           {types.filter(t => CARDIO_TYPES.has(t)).length === 0 && (
-            <p className="text-[10px] text-white/25 italic">No cardio types</p>
+            <p className="text-xs text-muted italic">No cardio types</p>
           )}
         </div>
       </div>
 
       {/* Strength / Gym types */}
       <div>
-        <p className="text-[10px] uppercase tracking-wider text-lime-400/60 font-semibold mb-1.5">
-          🏋️ Strength / Gym
+        <p className="section-label mb-1.5">
+          Strength and other
         </p>
         <div className="flex flex-wrap gap-1.5">
           <AnimatePresence>
@@ -287,29 +284,28 @@ function WorkoutTypeManager({ settings, updateSetting, addToast }) {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.7 }}
                 transition={{ duration: 0.18 }}
-                className="flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-medium
-                           border border-lime-400/30 bg-lime-400/10 text-lime-300"
+                className="flex items-center gap-1 pl-3 pr-1 min-h-[40px] rounded-xl text-sm font-medium bg-white/10 text-white"
               >
                 {type}
                 <button
                   id={`settings-remove-workout-${type.toLowerCase()}`}
                   onClick={() => handleRemove(type)}
-                  className="text-lime-400/50 hover:text-red-400 transition-colors ml-1 p-2 -m-2 flex items-center justify-center min-w-[28px] min-h-[28px]"
+                  className="text-soft hover:text-red-400 flex items-center justify-center w-9 h-9"
                   aria-label={`Remove ${type}`}
                 >
-                  <X size={12} />
+                  <X size={16} />
                 </button>
               </motion.div>
             ))}
           </AnimatePresence>
           {types.filter(t => !CARDIO_TYPES.has(t)).length === 0 && (
-            <p className="text-[10px] text-white/25 italic">No strength types</p>
+            <p className="text-xs text-muted italic">No strength types</p>
           )}
         </div>
       </div>
 
-      <p className="text-[10px] text-white/25 mt-2 leading-relaxed">
-        New types added here appear instantly on the Fitness log screen. Custom types land in the Strength bucket.
+      <p className="text-xs text-muted mt-2 leading-relaxed">
+        New types show up on the Fitness page.
       </p>
     </div>
   )
@@ -321,7 +317,7 @@ export default function Profile() {
   const { user, logout, updateProfile } = useAuth()
   const { dispatch, settings, dailyLogs, habits, todos, totalPoints, pointsHistory, fitnessLogs, resetAppState, getHabitStreak, loveTracker, notifications } = useApp()
   const { toasts, addToast, removeToast } = useToast()
-  const theme = settings?.theme || 'dark'
+  const theme = settings?.theme || 'light'
 
   const [editProfile, setEditProfile] = useState(false)
   const [newName, setNewName] = useState(user?.displayName || '')
@@ -356,7 +352,7 @@ export default function Profile() {
           target: 7,
           percentage: pct,
           text: `${current} / 7 days`,
-          today: todayGym ? '🏋️ Gym done! +1' : null
+          today: todayGym ? 'Gym done! +1' : null
         }
       }
       case 'CLEAN_WEEK': {
@@ -371,7 +367,7 @@ export default function Profile() {
           target: 7,
           percentage: pct,
           text: `${current} / 7 days`,
-          today: todayAllDone ? '✨ All good habits done!' : null
+          today: todayAllDone ? 'All good habits done!' : null
         }
       }
       case 'EARLY_BIRD': {
@@ -382,7 +378,7 @@ export default function Profile() {
           target: 1,
           percentage: current * 100,
           text: `${current} / 1 times`,
-          today: wokeEarlyToday ? '🌅 Woke early today!' : null
+          today: wokeEarlyToday ? 'Woke early today!' : null
         }
       }
       case 'STEP_MASTER': {
@@ -393,7 +389,7 @@ export default function Profile() {
           target: 10000,
           percentage: pct,
           text: `${current.toLocaleString()} / 10,000 steps`,
-          today: todaySteps > 0 ? `👟 +${todaySteps.toLocaleString()} steps today` : null
+          today: todaySteps > 0 ? `+${todaySteps.toLocaleString()} steps today` : null
         }
       }
       case 'HYDRATION_HERO': {
@@ -405,7 +401,7 @@ export default function Profile() {
           target: 7,
           percentage: pct,
           text: `${current} / 7 days`,
-          today: todayWater > 0 ? `💧 +${todayWater} glasses today` : null
+          today: todayWater > 0 ? `+${todayWater} glasses today` : null
         }
       }
       case 'ZEN_MASTER': {
@@ -417,7 +413,7 @@ export default function Profile() {
           target: 7,
           percentage: pct,
           text: `${current} / 7 days`,
-          today: todayMeditate ? '🧘 Meditated today!' : null
+          today: todayMeditate ? 'Meditated today!' : null
         }
       }
       case 'CENTURION': {
@@ -428,7 +424,7 @@ export default function Profile() {
           target: 1000,
           percentage: pct,
           text: `${totalPoints.toLocaleString()} / 1,000 pts`,
-          today: todayPoints > 0 ? `🔥 +${todayPoints} pts today` : null
+          today: todayPoints > 0 ? `+${todayPoints} pts today` : null
         }
       }
       case 'DIAMOND': {
@@ -446,7 +442,7 @@ export default function Profile() {
           target: 30,
           percentage: pct,
           text: `${current} / 30 days`,
-          today: todayDoneAny ? '💎 Streak preserved' : null
+          today: todayDoneAny ? 'Streak preserved' : null
         }
       }
       case 'NIGHT_OWL_TAMED': {
@@ -458,7 +454,7 @@ export default function Profile() {
           target: 5,
           percentage: pct,
           text: `${current} / 5 days`,
-          today: todaySleepOnTime ? '🌙 Slept on time today!' : null
+          today: todaySleepOnTime ? 'Slept on time today!' : null
         }
       }
       case 'TASK_KING': {
@@ -470,7 +466,7 @@ export default function Profile() {
           target: 50,
           percentage: pct,
           text: `${completedCount} / 50 tasks`,
-          today: todayDoneCount > 0 ? `👑 +${todayDoneCount} done today` : null
+          today: todayDoneCount > 0 ? `+${todayDoneCount} done today` : null
         }
       }
       default:
@@ -534,7 +530,7 @@ export default function Profile() {
     a.click()
     document.body.removeChild(a)
     URL.revokeObjectURL(a.href)
-    addToast('Personal data exported — lifenotebook_backup.json 📦', 'success')
+    addToast('Personal data exported — lifenotebook_backup.json', 'success')
   }
 
   // Export CSV summary
@@ -558,25 +554,23 @@ export default function Profile() {
     a.href = URL.createObjectURL(blob)
     a.download = `lifetracker-data-${todayKey()}.csv`
     a.click()
-    addToast('CSV exported! 📊', 'success')
+    addToast('CSV exported!', 'success')
   }
 
   const sections = [
-    { id: 'goals', label: 'Personal Goals', icon: Target, color: 'text-cyan-400' },
-    { id: 'appearance', label: 'Appearance & Theme', icon: Moon, color: 'text-violet-400' },
-    { id: 'control-center', label: 'Control Center & Toggles', icon: Sliders, color: 'text-cyan-400' },
-    { id: 'notifications', label: 'Notifications', icon: Bell, color: 'text-amber-400' },
-    { id: 'privacy', label: 'Privacy & Security', icon: Shield, color: 'text-lime-400' },
-    { id: 'data', label: 'Data & Export', icon: Database, color: 'text-violet-400' },
-    { id: 'about', label: 'About', icon: Info, color: 'text-white/40' },
+    { id: 'goals', label: 'Goals', icon: Target, color: 'text-cyan-400' },
+    { id: 'appearance', label: 'Theme', icon: Moon, color: 'text-cyan-400' },
+    { id: 'control-center', label: 'Trackers and sounds', icon: Sliders, color: 'text-cyan-400' },
+    { id: 'notifications', label: 'Notifications', icon: Bell, color: 'text-cyan-400' },
+    { id: 'privacy', label: 'Privacy', icon: Shield, color: 'text-cyan-400' },
+    { id: 'data', label: 'Data', icon: Database, color: 'text-cyan-400' },
+    { id: 'about', label: 'About', icon: Info, color: 'text-cyan-400' },
   ]
 
   return (
-    <div className="space-y-4 page-enter pb-6">
-      <Toast toasts={toasts} removeToast={removeToast} />
-
+    <div className="space-y-4">
       {/* ── Profile Hero ── */}
-      <div className="gradient-border p-5">
+      <div className="glass-card p-4 sm:p-5">
         <div className="flex items-start gap-4 mb-4">
           {/* Avatar */}
           <div className="relative flex-shrink-0">
@@ -584,22 +578,17 @@ export default function Profile() {
               <img
                 src={user.avatar}
                 alt={user.displayName}
-                className="w-16 h-16 rounded-2xl object-cover border border-white/10 shadow-lg glow-cyan"
+                className="w-16 h-16 rounded-2xl object-cover"
                 onError={(e) => {
                   e.target.onerror = null
                   e.target.style.display = 'none'
                 }}
               />
             ) : (
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-400 to-lime-400
-                              flex items-center justify-center text-2xl font-bold text-white shadow-lg glow-cyan">
+              <div className="w-16 h-16 rounded-2xl bg-cyan-400 flex items-center justify-center text-2xl font-bold text-on-accent">
                 {user?.displayName?.[0]?.toUpperCase() || '?'}
               </div>
             )}
-            <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-lime-400
-                            border-2 border-navy-950 flex items-center justify-center">
-              <div className="w-2 h-2 rounded-full bg-white" />
-            </div>
           </div>
 
           {/* Name + Email */}
@@ -607,7 +596,7 @@ export default function Profile() {
             {editProfile ? (
               <div className="space-y-2 mt-1">
                 <div>
-                  <label className="text-[10px] text-white/40 block mb-0.5 font-medium">Display Name</label>
+                  <label className="section-label block mb-0.5 font-medium">Display Name</label>
                   <input
                     value={newName}
                     onChange={e => setNewName(e.target.value)}
@@ -616,7 +605,7 @@ export default function Profile() {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] text-white/40 block mb-0.5 font-medium">Avatar URL</label>
+                  <label className="section-label block mb-0.5 font-medium">Avatar URL</label>
                   <input
                     value={newAvatar}
                     onChange={e => setNewAvatar(e.target.value)}
@@ -630,7 +619,7 @@ export default function Profile() {
                       try {
                         await updateProfile({ displayName: newName, avatarUrl: newAvatar })
                         setEditProfile(false)
-                        addToast('Profile updated! ✅', 'success')
+                        addToast('Profile updated!', 'success')
                       } catch (err) {
                         addToast(err.message || 'Update failed', 'error')
                       }
@@ -645,7 +634,7 @@ export default function Profile() {
                       setNewAvatar(user?.avatar || '')
                       setEditProfile(false)
                     }}
-                    className="btn-secondary text-xs px-3 py-1.5 bg-white/5 text-white/60 hover:bg-white/10 flex-1 rounded-xl"
+                    className="glass-btn text-xs px-3 py-1.5 flex-1"
                   >
                     Cancel
                   </button>
@@ -656,34 +645,27 @@ export default function Profile() {
                 <h2 className="text-lg font-display font-bold text-white leading-tight">
                   {user?.displayName || 'Champion'}
                 </h2>
-                <p className="text-xs text-white/40 truncate">{user?.email}</p>
+                <p className="text-xs text-muted truncate">{user?.email}</p>
                 <button
                   onClick={() => {
                     setNewName(user?.displayName || '')
                     setNewAvatar(user?.avatar || '')
                     setEditProfile(true)
                   }}
-                  className="text-[10px] text-cyan-400 hover:underline mt-0.5"
+                  className="text-sm font-semibold text-cyan-400 min-h-[32px]"
                 >
-                  ✏️ Edit Profile
+                  Edit profile
                 </button>
               </>
             )}
           </div>
         </div>
 
-        {/* Stats Row */}
-        <div className="grid grid-cols-4 gap-2">
-          <StatBox icon="🔥" value={totalPoints.toLocaleString()} label="Total Points" color="text-lime-400" />
-          <StatBox icon="📅" value={thisWeekPts} label="This Week" color="text-cyan-400" />
-          <StatBox icon="🏋️" value={gymDaysTotal} label="Gym Days" color="text-lime-400" />
-          <StatBox icon="🏅" value={earned.length} label="Badges" color="text-amber-400" />
-        </div>
-
-        {/* Streak info */}
-        <div className="mt-3 flex items-center justify-between bg-white/5 rounded-xl px-3 py-2">
-          <span className="text-xs text-white/50">Days Logged</span>
-          <span className="text-sm font-bold text-white">{totalDaysLogged} days 📓</span>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <StatBox value={totalPoints.toLocaleString()} label="Total points" tint="var(--tint-steps)" />
+          <StatBox value={thisWeekPts} label="Points this week" tint="var(--tint-water)" />
+          <StatBox value={gymDaysTotal} label="Gym days" tint="var(--tint-tasks)" />
+          <StatBox value={totalDaysLogged} label="Days logged" tint="var(--tint-mood)" />
         </div>
       </div>
 
@@ -692,16 +674,17 @@ export default function Profile() {
         <button
           id="profile-badges-toggle"
           onClick={() => setShowBadges(!showBadges)}
-          className="w-full flex items-center justify-between"
+          aria-expanded={showBadges}
+          className="w-full flex items-center justify-between min-h-[32px]"
         >
-          <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-            <Award size={15} className="text-amber-400" />
+          <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <Award size={20} className="text-cyan-400" />
             Achievements
-            <span className="badge-yellow text-[10px]">{earned.length}/{Object.keys(BADGES).length}</span>
+            <span className="text-sm font-normal text-soft">{earned.length} of {Object.keys(BADGES).length}</span>
           </h3>
           <ChevronRight
-            size={15}
-            className={`text-white/40 transition-transform duration-200 ${showBadges ? 'rotate-90' : ''}`}
+            size={18}
+            className={`text-muted transition-transform duration-200 ${showBadges ? 'rotate-90' : ''}`}
           />
         </button>
 
@@ -723,24 +706,23 @@ export default function Profile() {
 
       {/* ── Quick Links ── */}
       <div className="glass-card p-4">
-        <SectionHeader icon={Zap} color="text-cyan-400" title="Quick Access" />
+        <SectionHeader icon={Zap} color="text-cyan-400" title="Go to" />
         <div className="grid grid-cols-3 gap-2">
           {[
-            { label: 'Daily Log', emoji: '📓', path: '/log' },
+            { label: 'Daily log', emoji: '📓', path: '/log' },
             { label: 'Fitness', emoji: '💪', path: '/fitness', enabled: settings?.fitnessTrackerEnabled !== false },
             { label: 'Habits', emoji: '🎯', path: '/habits' },
-            { label: 'Analytics', emoji: '📊', path: '/stats' },
+            { label: 'Stats', emoji: '📊', path: '/stats' },
             { label: 'Tasks', emoji: '✅', path: '/todo' },
-            { label: 'Love 🔐', emoji: '💕', path: '/love', enabled: settings?.loveTrackerEnabled !== false },
+            { label: 'Love', emoji: '💕', path: '/love', enabled: settings?.loveTrackerEnabled !== false },
           ].filter(item => item.enabled !== false).map(({ label, emoji, path }) => (
             <button
               key={path}
               onClick={() => navigate(path)}
-              className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-white/5 border border-white/10
-                         hover:bg-white/10 hover:border-white/20 transition-all active:scale-95"
+              className="flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-[var(--bg-base)]"
             >
               <span className="text-xl">{emoji}</span>
-              <span className="text-[10px] text-white/60 font-medium text-center leading-tight">{label}</span>
+              <span className="text-xs text-soft font-medium text-center leading-tight">{label}</span>
             </button>
           ))}
         </div>
@@ -751,15 +733,16 @@ export default function Profile() {
         <div key={id} className="glass-card overflow-hidden">
           <button
             onClick={() => setActiveSection(activeSection === id ? null : id)}
-            className="w-full flex items-center justify-between p-4"
+            aria-expanded={activeSection === id}
+            className="w-full flex items-center justify-between p-4 min-h-[56px]"
           >
-            <span className="text-sm font-semibold text-white flex items-center gap-2">
-              <Icon size={15} className={color} />
+            <span className="text-base font-bold text-white flex items-center gap-2">
+              <Icon size={20} className={color} />
               {label}
             </span>
             <ChevronRight
-              size={15}
-              className={`text-white/40 transition-transform duration-200 ${activeSection === id ? 'rotate-90' : ''}`}
+              size={18}
+              className={`text-muted transition-transform duration-200 ${activeSection === id ? 'rotate-90' : ''}`}
             />
           </button>
 
@@ -778,7 +761,7 @@ export default function Profile() {
                   {id === 'goals' && (
                     <div className="space-y-3">
                       <div>
-                        <label className="text-xs text-white/40 block mb-1">Daily Step Goal</label>
+                        <label className="section-label block mb-1">Daily steps</label>
                         <input
                           id="settings-stepgoal"
                           type="number"
@@ -791,7 +774,7 @@ export default function Profile() {
                         />
                       </div>
                       <div>
-                        <label className="text-xs text-white/40 block mb-1">Daily Water Goal (glasses)</label>
+                        <label className="section-label block mb-1">Daily water (glasses)</label>
                         <input
                           id="settings-watergoal"
                           type="number"
@@ -804,7 +787,7 @@ export default function Profile() {
                         />
                       </div>
                       <div>
-                        <label className="text-xs text-white/40 block mb-1">Target Wake Time</label>
+                        <label className="section-label block mb-1">Wake up at</label>
                         <input
                           id="settings-wake"
                           type="time"
@@ -817,7 +800,7 @@ export default function Profile() {
                         />
                       </div>
                       <div>
-                        <label className="text-xs text-white/40 block mb-1">Target Sleep Time</label>
+                        <label className="section-label block mb-1">Go to sleep at</label>
                         <input
                           id="settings-sleep"
                           type="time"
@@ -830,7 +813,7 @@ export default function Profile() {
                         />
                       </div>
                       <div>
-                        <label className="text-xs text-white/40 block mb-2">Gym Days (select all that apply)</label>
+                        <label className="section-label block mb-2">Gym days</label>
                         <div className="flex flex-wrap gap-2">
                           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => {
                             const isSelected = (settings.gymDays || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']).includes(day)
@@ -844,11 +827,8 @@ export default function Profile() {
                                     : [...current, day]
                                   updateSetting('gymDays', updated)
                                 }}
-                                className={`px-4 py-2.5 min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl text-xs font-semibold border transition-all ${
-                                  isSelected
-                                    ? 'border-lime-400/50 bg-lime-400/20 text-lime-300'
-                                    : 'border-white/10 bg-white/5 text-white/40'
-                                }`}
+                                aria-pressed={isSelected}
+                                className="choice"
                               >
                                 {day}
                               </button>
@@ -857,7 +837,7 @@ export default function Profile() {
                         </div>
                       </div>
 
-                      {/* ── Manage Workout Types ── */}
+                      {/* ── Workout types ── */}
                       <WorkoutTypeManager
                         settings={settings}
                         updateSetting={updateSetting}
@@ -869,74 +849,23 @@ export default function Profile() {
                   {/* ── APPEARANCE & THEME ── */}
                   {id === 'appearance' && (
                     <div className="space-y-3">
-                      <p className="text-xs text-white/40 mb-3">
-                        Choose your preferred layout color theme.
+                      <p className="text-xs text-muted mb-3">
+                        Pick the colours you like.
                       </p>
                       <div className="grid grid-cols-2 gap-3">
-                        {[
-                          { val: 'dark', label: '🌌 Dark Slate' },
-                          { val: 'midnight', label: '👑 Midnight Gold' },
-                          { val: 'matrix', label: '📟 Matrix Green' },
-                          { val: 'cyberpunk', label: '🔮 Cyberpunk Neon' },
-                          { val: 'frost', label: '❄️ Frost Ice' },
-                          { val: 'system', label: '💻 System Auto' },
-                        ].map(t => {
-                          const isSelected = theme === t.val
-                          return (
-                            <button
-                              key={t.val}
-                              onClick={() => {
-                                updateSetting('theme', t.val)
-                                addToast(`Theme updated successfully!`, 'success')
-                              }}
-                              className={`p-3 rounded-xl border-2 text-left flex flex-col justify-between h-20 transition-all active:scale-[0.98] ${
-                                isSelected
-                                  ? 'border-cyan-400 bg-cyan-400/10'
-                                  : 'border-white/5 bg-white/3 hover:border-white/10'
-                              }`}
-                            >
-                              <span className={`text-xs font-semibold ${isSelected ? 'text-cyan-300' : 'text-white/80'}`}>{t.label}</span>
-                              <div className="flex gap-1.5 mt-2">
-                                {t.val === 'dark' && (
-                                  <>
-                                    <div className="w-3.5 h-3.5 rounded-full bg-[#22d3ee]" />
-                                    <div className="w-3.5 h-3.5 rounded-full bg-[#0b0e14]" />
-                                  </>
-                                )}
-                                {t.val === 'midnight' && (
-                                  <>
-                                    <div className="w-3.5 h-3.5 rounded-full bg-[#f59e0b]" />
-                                    <div className="w-3.5 h-3.5 rounded-full bg-[#0b0f19]" />
-                                  </>
-                                )}
-                                {t.val === 'matrix' && (
-                                  <>
-                                    <div className="w-3.5 h-3.5 rounded-full bg-[#22c55e]" />
-                                    <div className="w-3.5 h-3.5 rounded-full bg-[#000000]" />
-                                  </>
-                                )}
-                                {t.val === 'cyberpunk' && (
-                                  <>
-                                    <div className="w-3.5 h-3.5 rounded-full bg-[#ec4899]" />
-                                    <div className="w-3.5 h-3.5 rounded-full bg-[#1e0b36]" />
-                                  </>
-                                )}
-                                {t.val === 'frost' && (
-                                  <>
-                                    <div className="w-3.5 h-3.5 rounded-full bg-[#0284c7]" />
-                                    <div className="w-3.5 h-3.5 rounded-full bg-[#f8fafc] border border-slate-300" />
-                                  </>
-                                )}
-                                {t.val === 'system' && (
-                                  <>
-                                    <div className="w-3.5 h-3.5 rounded-full bg-slate-400" />
-                                    <div className="w-3.5 h-3.5 rounded-full bg-slate-600" />
-                                  </>
-                                )}
-                              </div>
-                            </button>
-                          )
-                        })}
+                        {THEMES.map(({ val, label, colors }) => (
+                          <button
+                            key={val}
+                            aria-pressed={theme === val}
+                            onClick={() => updateSetting('theme', val)}
+                            className={`p-3 rounded-2xl border-2 text-left ${theme === val ? 'border-cyan-400' : 'border-white/10'}`}
+                          >
+                            <span className="flex h-8 rounded-lg overflow-hidden mb-2 border border-white/10">
+                              {colors.map(color => <span key={color} className="flex-1" style={{ background: color }} />)}
+                            </span>
+                            <span className="text-sm font-semibold text-white">{label}</span>
+                          </button>
+                        ))}
                       </div>
                     </div>
                   )}
@@ -953,7 +882,7 @@ export default function Profile() {
                           value={settings.sleepTrackerEnabled !== false}
                           onChange={v => {
                             updateSetting('sleepTrackerEnabled', v)
-                            addToast(v ? 'Sleep Tracker enabled! 😴' : 'Sleep Tracker disabled', 'info')
+                            addToast(v ? 'Sleep Tracker enabled!' : 'Sleep Tracker disabled', 'info')
                           }}
                         />
                       </SettingRow>
@@ -966,9 +895,8 @@ export default function Profile() {
                           value={settings.loveTrackerEnabled !== false}
                           onChange={v => {
                             updateSetting('loveTrackerEnabled', v)
-                            addToast(v ? 'Love Tracker enabled! 💕' : 'Love Tracker disabled', 'info')
+                            addToast(v ? 'Love Tracker enabled!' : 'Love Tracker disabled', 'info')
                           }}
-                          color="bg-violet-400"
                         />
                       </SettingRow>
                       <SettingRow
@@ -980,21 +908,20 @@ export default function Profile() {
                           value={settings.fitnessTrackerEnabled !== false}
                           onChange={v => {
                             updateSetting('fitnessTrackerEnabled', v)
-                            addToast(v ? 'Fitness Tracker enabled! 💪' : 'Fitness Tracker disabled', 'info')
+                            addToast(v ? 'Fitness Tracker enabled!' : 'Fitness Tracker disabled', 'info')
                           }}
-                          color="bg-lime-400"
                         />
                       </SettingRow>
                       <SettingRow
                         icon={Volume2}
-                        label="UI Sound Effects"
-                        sublabel="Play synthesized clicks on interactions"
+                        label="Sounds"
+                        sublabel="Small sounds when you tap"
                       >
                         <Toggle
                           value={settings.soundEffectsEnabled !== false}
                           onChange={v => {
                             updateSetting('soundEffectsEnabled', v)
-                            addToast(v ? 'UI Sounds enabled! 🔊' : 'UI Sounds disabled', 'info')
+                            addToast(v ? 'UI Sounds enabled!' : 'UI Sounds disabled', 'info')
                           }}
                         />
                       </SettingRow>
@@ -1012,7 +939,7 @@ export default function Profile() {
                         <Toggle
                           value={settings.notificationsEnabled || false}
                           onChange={v => {
-                            if (v) return notif.enable('Notifications enabled! 🔔')
+                            if (v) return notif.enable('Notifications enabled!')
                             updateSetting('notificationsEnabled', false)
                             addToast('All reminders are off', 'info')
                           }}
@@ -1021,19 +948,19 @@ export default function Profile() {
                       <SettingRow icon={Sun} label="Morning Reminder" sublabel="Daily log reminder at 8 AM">
                         <Toggle
                           value={!!(settings.notificationsEnabled && settings.morningReminder)}
-                          onChange={v => toggleReminder('morningReminder', v, 'Morning reminder on! ☀️', 'Morning reminder off')}
+                          onChange={v => toggleReminder('morningReminder', v, 'Morning reminder on!', 'Morning reminder off')}
                         />
                       </SettingRow>
                       <SettingRow icon={Moon} label="Evening Reminder" sublabel="Daily log reminder at 9 PM">
                         <Toggle
                           value={!!(settings.notificationsEnabled && settings.eveningReminder)}
-                          onChange={v => toggleReminder('eveningReminder', v, 'Evening reminder on! 🌙', 'Evening reminder off')}
+                          onChange={v => toggleReminder('eveningReminder', v, 'Evening reminder on!', 'Evening reminder off')}
                         />
                       </SettingRow>
                       <SettingRow icon={Activity} label="Streak Alert" sublabel="At 8 PM, if a streak is about to break">
                         <Toggle
                           value={!!(settings.notificationsEnabled && settings.streakAlert)}
-                          onChange={v => toggleReminder('streakAlert', v, 'Streak alerts on! 🔥', 'Streak alerts off')}
+                          onChange={v => toggleReminder('streakAlert', v, 'Streak alerts on!', 'Streak alerts off')}
                         />
                       </SettingRow>
 
@@ -1041,7 +968,7 @@ export default function Profile() {
                         <NotifNote text={notif.permission === 'default'
                           ? 'This device has not been given permission yet.' : notif.problem}
                           action={notif.permission === 'default' && 'Allow'}
-                          onAction={() => notif.enable('Notifications enabled! 🔔')} />
+                          onAction={() => notif.enable('Notifications enabled!')} />
                       )}
                       {settings.notificationsEnabled && notif.permission === 'granted' && (
                         <>
@@ -1063,47 +990,45 @@ export default function Profile() {
                     <div className="space-y-4">
 
                       {/* Section intro */}
-                      <div className="flex items-start gap-3 p-3 rounded-xl bg-lime-400/8 border border-lime-400/20">
+                      <div className="flex items-start gap-3 p-3 rounded-xl bg-[var(--tint-tasks)]">
                         <div className="w-8 h-8 rounded-xl bg-lime-400/20 border border-lime-400/30 flex items-center justify-center flex-shrink-0">
-                          <Shield size={15} className="text-lime-400" />
+                          <Shield size={15} className="text-white" />
                         </div>
                         <div>
-                          <p className="text-xs font-semibold text-lime-300 leading-tight">Data Sovereignty Mode</p>
-                          <p className="text-[10px] text-white/40 mt-0.5 leading-relaxed">
-                            Your data is encrypted end-to-end via Supabase. Export or wipe it at any time. Nothing is shared with third parties.
+                          <p className="text-xs font-semibold text-white leading-tight">Your data</p>
+                          <p className="text-xs text-muted mt-0.5 leading-relaxed">
+                            Your data is saved to your account, so it is there on every device you sign in on. You can export or delete it at any time.
                           </p>
                         </div>
                       </div>
 
                       {/* ── 1. Export My Data ── */}
                       <div>
-                        <p className="text-[10px] font-semibold text-white/40 uppercase tracking-widest mb-2">Data Export</p>
+                        <p className="section-label mb-2">Export</p>
                         <button
                           id="privacy-export-json"
                           onClick={exportData}
                           className="w-full flex items-center gap-3 p-3.5 rounded-xl
-                                     bg-lime-400/10
-                                     border border-lime-400/25 hover:border-lime-400/50
-                                     hover:bg-lime-400/15
+                                     bg-white/5 hover:bg-white/10
                                      transition-all duration-200 active:scale-[0.98] group"
                         >
                           <div className="w-9 h-9 rounded-xl bg-lime-400/20 border border-lime-400/30 flex items-center justify-center flex-shrink-0 group-hover:bg-lime-400/30 transition-colors">
-                            <Download size={16} className="text-lime-400" />
+                            <Download size={16} className="text-white" />
                           </div>
                           <div className="text-left flex-1">
-                            <p className="text-sm font-semibold text-white">Export My Personal Data</p>
-                            <p className="text-[10px] text-white/40">
-                              Downloads <span className="text-lime-400 font-mono">lifenotebook_backup.json</span> — habits, logs, tasks, all
+                            <p className="text-sm font-semibold text-white">Export everything</p>
+                            <p className="text-xs text-muted">
+                              Downloads <span className="text-white font-mono">lifenotebook_backup.json</span> — habits, logs, tasks, all
                             </p>
                           </div>
-                          <ChevronRight size={14} className="text-white/20 group-hover:text-lime-400 transition-colors" />
+                          <ChevronRight size={14} className="text-muted group-hover:text-white transition-colors" />
                         </button>
                       </div>
 
-                      {/* ── 3. Session Info + Secure Disconnect ── */}
+                      {/* ── 3. Session Info + Log out ── */}
                       <div>
-                        <p className="text-[10px] font-semibold text-white/40 uppercase tracking-widest mb-2">Active Session</p>
-                        <div className="rounded-xl border border-white/8 bg-slate-900/60 p-4 space-y-3">
+                        <p className="section-label mb-2">Account</p>
+                        <div className="rounded-xl border border-white/8 bg-white/5 p-4 space-y-3">
                           {/* Session identity */}
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-lg flex-shrink-0">
@@ -1115,17 +1040,17 @@ export default function Profile() {
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className="text-xs font-semibold text-white truncate">{user?.displayName || 'User'}</p>
-                              <p className="text-[10px] text-white/40 truncate">
+                              <p className="text-xs text-muted truncate">
                                 {user?.email
                                   ? user.email.replace(/(.{2}).+(@.+)/, '$1••••$2')
                                   : 'No email on file'
                                 }
                               </p>
                               <div className="flex items-center gap-1.5 mt-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-lime-400 animate-pulse" />
-                                <span className="text-[9px] text-lime-400 font-medium uppercase tracking-wide">Session Active</span>
-                                <span className="text-[9px] text-white/20">·</span>
-                                <span className="text-[9px] text-white/30 capitalize">{user?.provider || 'email'} auth</span>
+                                <span className="w-1.5 h-1.5 rounded-full bg-lime-400" />
+                                <span className="text-xs text-white font-medium">Signed in</span>
+                                <span className="text-xs text-muted">·</span>
+                                <span className="text-xs text-muted capitalize">{user?.provider || 'email'} auth</span>
                               </div>
                             </div>
                           </div>
@@ -1133,25 +1058,25 @@ export default function Profile() {
                           {/* Divider */}
                           <div className="h-px bg-white/5" />
 
-                          {/* Secure Disconnect button */}
+                          {/* Log out button */}
                           <button
                             id="privacy-secure-logout"
                             onClick={async () => {
                               try {
                                 await logout()
-                                addToast('Securely disconnected. See you soon! 🔒', 'success')
+                                addToast('Logged out', 'success')
                               } catch (err) {
                                 addToast(err.message || 'Logout failed. Please try again.', 'error')
                               }
                             }}
                             className="w-full flex items-center justify-center gap-2.5 py-2.5 rounded-xl
-                                       border border-red-400/30 bg-red-400/8
+                                       border border-red-400/40 bg-[var(--bg-base)]
                                        text-red-400 text-xs font-semibold
                                        hover:bg-red-400/15 hover:border-red-400/50
                                        transition-all duration-200 active:scale-[0.98] group"
                           >
                             <LogOut size={14} className="group-hover:translate-x-[-2px] transition-transform" />
-                            Secure Disconnect
+                            Log out
                           </button>
                         </div>
                       </div>
@@ -1162,18 +1087,18 @@ export default function Profile() {
                   {/* ── DATA ── */}
                   {id === 'data' && (
                     <div className="space-y-3">
-                      <p className="text-xs text-white/40 mb-3">
-                        All your data is stored locally on this device. Export it anytime for backup.
+                      <p className="text-xs text-muted mb-3">
+                        Your data is saved to your account. Export a copy whenever you like.
                       </p>
                       <button
                         onClick={exportData}
-                        className="w-full flex items-center gap-3 p-3 rounded-xl bg-violet-400/10 border border-violet-400/20
-                                   hover:bg-violet-400/20 transition-all active:scale-95"
+                        className="w-full flex items-center gap-3 p-3 rounded-xl bg-cyan-400/10 border border-cyan-400/20
+                                   hover:bg-cyan-400/20 transition-all active:scale-95"
                       >
-                        <Download size={15} className="text-violet-400" />
+                        <Download size={15} className="text-cyan-400" />
                         <div className="text-left">
-                          <p className="text-sm font-medium text-white">Export Full Backup</p>
-                          <p className="text-[10px] text-white/40">JSON format — all data</p>
+                          <p className="text-sm font-medium text-white">Export everything</p>
+                          <p className="text-xs text-muted">A backup file (JSON)</p>
                         </div>
                       </button>
                       <button
@@ -1183,23 +1108,23 @@ export default function Profile() {
                       >
                         <TrendingUp size={15} className="text-cyan-400" />
                         <div className="text-left">
-                          <p className="text-sm font-medium text-white">Export CSV Summary</p>
-                          <p className="text-[10px] text-white/40">Daily logs in spreadsheet format</p>
+                          <p className="text-sm font-medium text-white">Export daily logs</p>
+                          <p className="text-xs text-muted">A spreadsheet (CSV)</p>
                         </div>
                       </button>
 
                       {/* Storage Info */}
                       <div className="bg-white/5 rounded-xl p-3 mt-2">
-                        <p className="text-xs font-medium text-white mb-2">📦 Data Summary</p>
+                        <p className="text-xs font-medium text-white mb-2">Data summary</p>
                         <div className="space-y-1">
                           {[
-                            { label: 'Days Logged', val: totalDaysLogged },
-                            { label: 'Fitness Logs', val: Object.keys(fitnessLogs).length },
+                            { label: 'Days logged', val: totalDaysLogged },
+                            { label: 'Fitness logs', val: Object.keys(fitnessLogs).length },
                             { label: 'Habits', val: Object.keys(habits).length },
                             { label: 'Tasks', val: todos.length },
                           ].map(({ label, val }) => (
                             <div key={label} className="flex justify-between">
-                              <span className="text-xs text-white/40">{label}</span>
+                              <span className="text-xs text-muted">{label}</span>
                               <span className="text-xs text-white font-medium">{val}</span>
                             </div>
                           ))}
@@ -1208,13 +1133,13 @@ export default function Profile() {
 
                       <button
                         onClick={() => setShowClearConfirm(true)}
-                        className="w-full flex items-center gap-3 p-3 rounded-xl bg-red-400/10 border border-red-400/20
+                        className="w-full flex items-center gap-3 p-3 rounded-xl border border-red-400/40
                                    hover:bg-red-400/15 transition-all active:scale-95"
                       >
                         <Trash2 size={15} className="text-red-400" />
                         <div className="text-left">
-                          <p className="text-sm font-medium text-red-300">Clear All Data</p>
-                          <p className="text-[10px] text-white/40">Permanently delete everything</p>
+                          <p className="text-sm font-medium text-red-400">Delete all data</p>
+                          <p className="text-xs text-muted">This can’t be undone</p>
                         </div>
                       </button>
                     </div>
@@ -1226,8 +1151,8 @@ export default function Profile() {
                       <div className="text-center py-2">
                         <Logo size={48} className="rounded-2xl mx-auto mb-3 shadow-lg" />
                         <p className="text-sm font-bold text-white">LifeNotebook</p>
-                        <p className="text-xs text-white/40">Version 1.0.0</p>
-                        <p className="text-xs text-white/30 mt-1">Your Personal OS 🚀</p>
+                        <p className="text-xs text-muted">Version 1.0.0</p>
+                        <p className="text-xs text-muted mt-1">Your day, in one place</p>
                       </div>
                       <div className="space-y-1">
                         {[
@@ -1237,14 +1162,14 @@ export default function Profile() {
                           { label: 'PWA', val: 'Installable on Mobile' },
                         ].map(({ label, val }) => (
                           <div key={label} className="flex justify-between py-2 border-b border-white/5 last:border-0">
-                            <span className="text-xs text-white/40">{label}</span>
-                            <span className="text-xs text-white/70">{val}</span>
+                            <span className="text-xs text-muted">{label}</span>
+                            <span className="text-xs text-soft">{val}</span>
                           </div>
                         ))}
                       </div>
                       <div className="bg-cyan-400/10 border border-cyan-400/20 rounded-xl p-3">
-                        <p className="text-xs text-cyan-400 font-medium mb-1">📱 Install as App</p>
-                        <p className="text-[10px] text-white/50 leading-relaxed">
+                        <p className="text-xs text-cyan-400 font-medium mb-1">Install as an app</p>
+                        <p className="text-xs text-muted leading-relaxed">
                           On iOS: tap Share → Add to Home Screen{'\n'}
                           On Android: tap Menu → Install App
                         </p>
@@ -1259,61 +1184,35 @@ export default function Profile() {
         </div>
       ))}
 
-      <p className="text-center text-[10px] text-white/15 pb-2">
-        LifeNotebook v1.0 · Secured via Supabase 🔐
-      </p>
 
-      {/* Danger Zone Confirmation Modal */}
-      <AnimatePresence>
-        {showClearConfirm && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-md">
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              transition={{ type: 'spring', duration: 0.3 }}
-              className="w-full max-w-md bg-card border border-red-400/30 rounded-3xl p-6 shadow-[0_0_50px_rgb(var(--danger-rgb)/0.15)] overflow-hidden relative"
+      <Modal
+        isOpen={showClearConfirm} onClose={() => setShowClearConfirm(false)} title="Delete all your data?"
+        footer={
+          <>
+            <button onClick={() => setShowClearConfirm(false)} className="glass-btn flex-1 text-sm font-semibold">Cancel</button>
+            <button
+              onClick={async () => {
+                try {
+                  await resetAppState()
+                  setShowClearConfirm(false)
+                  addToast('All your data was deleted', 'success')
+                } catch {
+                  addToast('Could not delete your data. Please try again.', 'error')
+                }
+              }}
+              className="flex-1 min-h-[44px] rounded-2xl text-sm font-bold"
+              style={{ background: 'var(--danger)', color: 'var(--on-accent)' }}
             >
-              <div className="absolute top-0 left-0 right-0 h-1 bg-red-400 animate-pulse" />
-              
-              <div className="w-12 h-12 rounded-2xl bg-red-400/20 flex items-center justify-center mx-auto mb-4 border border-red-400/30 shadow-[0_0_15px_rgb(var(--danger-rgb)/0.2)]">
-                <Trash2 size={24} className="text-red-400" />
-              </div>
-              
-              <h3 className="text-lg font-display font-bold text-white text-center mb-2">
-                Are you absolutely sure?
-              </h3>
-              
-              <p className="text-xs text-white/60 text-center leading-relaxed mb-6">
-                This will wipe out all your logs, habits, tasks, points, and custom statistics from this device and Supabase. **This action is irreversible.**
-              </p>
-              
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setShowClearConfirm(false)}
-                  className="flex-1 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-white/80 text-xs font-semibold border border-white/10 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={async () => {
-                    try {
-                      await resetAppState()
-                      setShowClearConfirm(false)
-                      addToast('Application data has been reset! 🔄', 'success')
-                    } catch {
-                      addToast('Failed to reset application data.', 'error')
-                    }
-                  }}
-                  className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold border border-red-400/30 transition-colors shadow-[0_0_15px_rgb(var(--danger-rgb)/0.3)]"
-                >
-                  Yes, Reset All
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+              Delete everything
+            </button>
+          </>
+        }
+      >
+        <p className="text-[15px] text-soft leading-relaxed">
+          Your logs, habits, tasks and points are deleted from this device and from your account. This can’t be undone.
+        </p>
+      </Modal>
+      <Toast toasts={toasts} removeToast={removeToast} />
     </div>
   )
 }

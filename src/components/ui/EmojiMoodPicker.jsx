@@ -1,5 +1,3 @@
-import { motion } from 'framer-motion'
-
 const MOODS = [
   { val: 1, emoji: '😭', label: 'Awful' },
   { val: 2, emoji: '😢', label: 'Bad' },
@@ -15,35 +13,30 @@ const MOODS = [
 
 export default function EmojiMoodPicker({ value, onChange }) {
   return (
-    <div className="space-y-3">
-      <div className="flex justify-between items-center">
-        <span className="text-sm text-white/60">
-          {value ? MOODS[value - 1]?.label : 'Select mood'}
-        </span>
-        {value && (
-          <span className="text-2xl">{MOODS[value - 1]?.emoji}</span>
-        )}
-      </div>
-      <div className="flex gap-0.5 sm:gap-1 justify-between">
-        {MOODS.map(({ val, emoji }) => (
-          <motion.button
+    <div>
+      <div className="grid grid-cols-5 gap-2" role="radiogroup" aria-label="Mood from 1 to 10">
+        {MOODS.map(({ val, emoji, label }) => (
+          <button
             key={val}
+            type="button"
             id={`mood-${val}`}
+            role="radio"
+            aria-checked={value === val}
+            aria-label={`${label}, ${val} of 10`}
             onClick={() => onChange(val)}
-            whileHover={{ scale: 1.3 }}
-            whileTap={{ scale: 0.85 }}
-            className={`mood-btn min-w-0 text-base sm:text-xl ${value === val ? 'selected' : 'opacity-60 hover:opacity-100'}`}
+            className="h-12 rounded-2xl text-2xl leading-none transition-colors"
+            style={{
+              background: value === val ? 'var(--bg-elevated)' : 'var(--tint-mood)',
+              boxShadow: value === val ? 'inset 0 0 0 2px var(--accent)' : 'none',
+            }}
           >
             {emoji}
-          </motion.button>
+          </button>
         ))}
       </div>
-      {/* Scale labels */}
-      <div className="flex justify-between text-[10px] text-white/30 px-1">
-        <span>1</span>
-        <span>5</span>
-        <span>10</span>
-      </div>
+      <p className="mt-2 text-sm" style={{ color: 'var(--text-secondary)' }}>
+        {value ? `${MOODS[value - 1]?.label}, ${value} of 10` : 'Pick a face'}
+      </p>
     </div>
   )
 }

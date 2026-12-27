@@ -1,35 +1,32 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { format, parseISO } from 'date-fns'
-import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
-  AreaChart, Area, PieChart, Pie, Cell, Legend, ComposedChart, CartesianGrid
-} from 'recharts'
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import { useApp } from '../context/AppContext'
 import { dateKey, getLast30Days, getLast7Days } from '../lib/storage'
-import { BarChart2, TrendingUp, Activity, Award, Download, Sparkles } from 'lucide-react'
+import { sleepMinutes } from '../lib/dayRules'
+import { generateDailyInsight } from '../lib/dailyInsight'
+import HabitWeek from '../components/HabitWeek'
+import Section from '../components/ui/Section'
+import { BarChart2, CalendarDays, ChevronLeft, ChevronRight, Download, Check, Droplets, Dumbbell, Flame, Footprints, Lightbulb, Moon, Smile, Trophy, X } from 'lucide-react'
 
 /* ── Design-system palette (mirrors src/styles/theme.css) — CSS-var strings
    so they re-resolve live on theme switch ──────────────────────────────── */
 const CYAN = 'var(--accent)'
-const LIME = 'var(--success)'
-const VIOLET = 'var(--special)'
-const CORAL = 'var(--danger)'
 const MUTED = 'var(--text-muted)'
-const MONO = "'JetBrains Mono', ui-monospace, monospace"
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null
   return (
     <div className="rounded-xl p-3 text-xs min-w-[120px]"
-      style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', boxShadow: '0 16px 40px rgba(0,0,0,0.45)' }}>
-      <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--text-muted)' }}>{label}</p>
+      style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-pop)' }}>
+      <p className="text-sm font-bold mb-1" style={{ color: 'var(--text-muted)' }}>{label}</p>
       <div className="space-y-1.5">
         {payload.map((p, i) => (
           <div key={i} className="flex items-center justify-between gap-4">
             <span className="font-medium" style={{ color: 'var(--text-secondary)' }}>{p.name}:</span>
-            <span className="font-bold" style={{ color: p.color || p.stroke, fontFamily: MONO }}>
-              {p.value.toLocaleString()}
+            <span className="font-bold" style={{ color: 'var(--text-primary)' }}>
+              {p.value?.toLocaleString() ?? '—'}
             </span>
           </div>
         ))}
@@ -42,6 +39,64 @@ const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'
 ]
+
+const AXIS = { tick: { fill: MUTED, fontSize: 13 }, axisLine: false, tickLine: false }
+
+/** One measure on one scale. `line` suits ratings; amounts are bars from zero. */
+function DayChart({ data, dataKey, name, line = false, ...yAxis }) {
+  const Chart = line ? LineChart : BarChart
+  return (
+    <div className="h-[170px] w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <Chart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke="var(--border-subtle)" />
+          <XAxis dataKey="day" {...AXIS} />
+          <YAxis {...AXIS} width={40} allowDecimals={false} tickFormatter={v => (v >= 1000 ? `${v / 1000}k` : v)} {...yAxis} />
+          <Tooltip content={<CustomTooltip />} cursor={line ? { stroke: MUTED } : { fill: 'var(--border-subtle)', opacity: 0.6 }} />
+          {line
+            ? <Line type="linear" dataKey={dataKey} name={name} stroke={CYAN} strokeWidth={2} connectNulls isAnimationActive={false}
+                dot={data.length > 7 ? false : { r: 4, fill: CYAN, strokeWidth: 0 }} activeDot={{ r: 5, fill: CYAN }} />
+            : <Bar dataKey={dataKey} name={name} fill={CYAN} radius={[4, 4, 0, 0]} maxBarSize={22} isAnimationActive={false} />}
+        </Chart>
+      </ResponsiveContainer>
+    </div>
+  )
+}
+
+const GYM_DAY = {
+  done: { label: 'Done', bg: 'var(--accent)', color: 'var(--on-accent)', Icon: Check },
+  skipped: { label: 'Skipped', bg: 'var(--tint-sleep)', color: 'var(--text-primary)', Icon: X },
+  rest: { label: 'Rest day', bg: 'var(--tint-steps)', color: 'var(--text-primary)', Icon: Moon },
+}
+
+/** One cell per day: did you train, skip or rest? */
+function GymDays({ days, dailyLogs }) {
+  return (
+    <>
+      <div className="grid grid-cols-7 gap-1.5">
+        {days.map(d => {
+          const day = GYM_DAY[dailyLogs[d]?.gymStatus]
+          return (
+            <div key={d} className="text-center" title={`${format(parseISO(d), 'EEE d MMM')}: ${day?.label || 'Not logged'}`}>
+              <div className="h-10 rounded-xl flex items-center justify-center" style={{ background: day?.bg || 'var(--border-subtle)', color: day?.color }}>
+                {day && <day.Icon size={18} aria-label={day.label} />}
+              </div>
+              <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{format(parseISO(d), days.length > 7 ? 'd' : 'EEE')}</span>
+            </div>
+          )
+        })}
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3">
+        {Object.values(GYM_DAY).map(({ label, bg, color, Icon }) => (
+          <span key={label} className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
+            <span className="w-5 h-5 rounded-md flex items-center justify-center" style={{ background: bg, color }}><Icon size={12} /></span>
+            {label}
+          </span>
+        ))}
+      </div>
+    </>
+  )
+}
 
 function HabitHeatmap({ habitsData, logHabit }) {
   const todayDate = new Date()
@@ -74,33 +129,28 @@ function HabitHeatmap({ habitsData, logHabit }) {
     return new Date(y, m - 1, d)
   }
 
-  // cyan-400/lime-400/red-400 are remapped in tailwind.config.js to the
-  // active theme's accent/success/danger, so these classes stay theme-
-  // reactive. amber-400 is NOT remapped (it's claimed elsewhere for the
-  // "trading" module-brand accent) — skipped-state cells use an arbitrary
-  // rgb(var(--warning-rgb)/x) value instead so they follow --warning.
   const getCellColor = (date) => {
     if (selectedFilter === 'all') {
       if (!goodHabits.length) return 'bg-white/5'
       const done = goodHabits.filter(h => h.entries?.[date]?.status === 'done').length
       const pct = done / goodHabits.length
       if (pct === 0) return 'bg-white/5'
-      if (pct < 0.33) return 'bg-lime-400/25 border border-lime-400/20'
-      if (pct < 0.66) return 'bg-lime-400/45 border border-lime-400/30'
-      if (pct < 1) return 'bg-lime-400/70 border border-lime-400/40'
-      return 'bg-lime-400 shadow-[0_0_10px_rgb(var(--success-rgb)/0.35)]'
+      if (pct < 0.33) return 'bg-lime-400/15'
+      if (pct < 0.66) return 'bg-lime-400/30'
+      if (pct < 1) return 'bg-lime-400/50'
+      return 'bg-lime-400 text-on-accent'
     } else {
       const habit = habitsData[selectedFilter]
       if (!habit) return 'bg-white/5'
       const status = habit.entries?.[date]?.status
       if (habit.type === 'good') {
-        if (status === 'done') return 'bg-lime-400 shadow-[0_0_10px_rgb(var(--success-rgb)/0.35)]'
-        if (status === 'skipped') return 'bg-[rgb(var(--warning-rgb)/0.8)] border border-[rgb(var(--warning-rgb)/0.3)]'
-        if (status === 'failed') return 'bg-red-400/80 border border-red-400/30'
+        if (status === 'done') return 'bg-lime-400 text-on-accent'
+        if (status === 'skipped') return 'bg-[rgb(var(--warning-rgb)/0.3)]'
+        if (status === 'failed') return 'bg-red-400 text-on-accent'
         return 'bg-white/5'
       } else {
-        if (status === 'clean') return 'bg-cyan-400 shadow-[0_0_10px_var(--accent-glow)]'
-        if (status === 'done') return 'bg-red-400/80 border border-red-400/30'
+        if (status === 'clean') return 'bg-cyan-400 text-on-accent'
+        if (status === 'done') return 'bg-red-400 text-on-accent'
         return 'bg-white/5'
       }
     }
@@ -132,15 +182,15 @@ function HabitHeatmap({ habitsData, logHabit }) {
       {/* Filters and Month Header */}
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <label className="text-xs text-white/40 font-medium">Filter View:</label>
+          <label className="text-xs text-muted font-medium">Show</label>
           <select
             id="heatmap-filter"
             value={selectedFilter}
             onChange={(e) => setSelectedFilter(e.target.value)}
             className="rounded-xl px-2.5 py-1.5 text-xs outline-none transition-all cursor-pointer font-semibold"
-            style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', borderRadius: 10 }}
+            style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', borderRadius: 12, width: 'auto', minHeight: 44, maxWidth: '75%', minWidth: 0 }}
           >
-            <option value="all">All Good Habits</option>
+            <option value="all">All good habits</option>
             {habitList.map((h) => (
               <option key={h.id} value={h.id}>
                 {h.icon} {h.name}
@@ -153,10 +203,10 @@ function HabitHeatmap({ habitsData, logHabit }) {
         <div className="flex items-center justify-between px-1 bg-white/5 border border-white/5 rounded-xl py-1">
           <button
             onClick={handlePrevMonth}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-white/60 hover:text-white hover:bg-white/5 transition-all active:scale-90"
+            className="w-10 h-10 rounded-xl flex items-center justify-center text-soft hover:text-white hover:bg-white/5 transition-all active:scale-90"
             aria-label="Previous Month"
           >
-            ◀
+            <ChevronLeft size={18} />
           </button>
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-white tracking-wide">
@@ -165,26 +215,26 @@ function HabitHeatmap({ habitsData, logHabit }) {
           </div>
           <button
             onClick={handleNextMonth}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-white/60 hover:text-white hover:bg-white/5 transition-all active:scale-90"
+            className="w-10 h-10 rounded-xl flex items-center justify-center text-soft hover:text-white hover:bg-white/5 transition-all active:scale-90"
             aria-label="Next Month"
           >
-            ▶
+            <ChevronRight size={18} />
           </button>
         </div>
       </div>
 
-      <div className="bg-white/5 border border-white/5 rounded-2xl p-3">
+      <div className="">
         <div className="grid grid-cols-7 gap-1 text-center mb-1">
           {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((label, idx) => (
-            <span key={idx} className="text-[10px] font-bold text-white/20 uppercase">
+            <span key={idx} className="text-xs font-semibold text-muted">
               {label}
             </span>
           ))}
         </div>
 
-        <div className="grid grid-cols-7 gap-1">
+        <div className="grid grid-cols-7 gap-1.5">
           {Array.from({ length: offset }).map((_, i) => (
-            <div key={`spacer-${i}`} className="w-full aspect-square opacity-[0.02] bg-white/10 rounded-lg pointer-events-none" />
+            <div key={`spacer-${i}`} className="w-full aspect-square  pointer-events-none" />
           ))}
 
           {monthDays.map((d) => {
@@ -197,7 +247,7 @@ function HabitHeatmap({ habitsData, logHabit }) {
                 id={`heatmap-cell-${d}`}
                 title={format(parseLocalDate(d), 'MMM d, yyyy')}
                 onClick={() => setSelectedDate(d)}
-                className={`w-full aspect-square rounded-lg transition-all duration-200 flex items-center justify-center text-[9px] font-bold ${cellColorClass} ${
+                className={`w-full aspect-square rounded-lg transition-all duration-200 flex items-center justify-center text-xs font-bold ${cellColorClass} ${
                   isSelected
                     ? 'ring-2 ring-cyan-400 ring-offset-2 ring-offset-[var(--bg-base)] scale-105 z-10'
                     : 'hover:scale-105'
@@ -210,57 +260,57 @@ function HabitHeatmap({ habitsData, logHabit }) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-[10px] text-white/40 px-1 font-medium">
+      <div className="flex items-center justify-between text-xs text-muted px-1 font-medium">
         {selectedFilter === 'all' ? (
           <>
-            <span>Less Completed</span>
+            <span>Fewer done</span>
             <div className="flex items-center gap-1">
-              {['bg-white/5', 'bg-lime-400/25 border border-lime-400/20', 'bg-lime-400/45 border border-lime-400/30', 'bg-lime-400/70 border border-lime-400/40', 'bg-lime-400'].map((c, i) => (
+              {['bg-white/5', 'bg-lime-400/15', 'bg-lime-400/30', 'bg-lime-400/50', 'bg-lime-400'].map((c, i) => (
                 <div key={i} className={`w-2.5 h-2.5 rounded-sm ${c}`} />
               ))}
             </div>
-            <span>More Completed</span>
+            <span>More done</span>
           </>
         ) : selectedHabit?.type === 'good' ? (
           <div className="flex items-center gap-3 flex-wrap">
             <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-sm bg-white/5" /> Not Logged
+              <span className="w-2.5 h-2.5 rounded-sm bg-white/5" /> Not logged
             </span>
             <span className="flex items-center gap-1">
               <span className="w-2.5 h-2.5 rounded-sm bg-lime-400" /> Done
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-sm bg-[rgb(var(--warning-rgb)/0.8)] border border-[rgb(var(--warning-rgb)/0.3)]" /> Skipped
+              <span className="w-2.5 h-2.5 rounded-sm bg-[rgb(var(--warning-rgb)/0.3)]" /> Skipped
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-sm bg-red-400/80 border border-red-400/30" /> Failed
+              <span className="w-2.5 h-2.5 rounded-sm bg-red-400" /> Missed
             </span>
           </div>
         ) : (
           <div className="flex items-center gap-3 flex-wrap">
             <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-sm bg-white/5" /> Not Logged
+              <span className="w-2.5 h-2.5 rounded-sm bg-white/5" /> Not logged
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-sm bg-cyan-400" /> Resisted
+              <span className="w-2.5 h-2.5 rounded-sm bg-cyan-400" /> Avoided
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-sm bg-red-400/80 border border-red-400/30" /> Did It
+              <span className="w-2.5 h-2.5 rounded-sm bg-red-400" /> Slipped
             </span>
           </div>
         )}
       </div>
 
-      <div className="glass-card p-4 border-white/5 mt-2 page-enter animate-none" key={selectedDate}>
+      <div className="pt-4 mt-2 border-t border-white/5" key={selectedDate}>
         <div className="flex items-center justify-between border-b border-white/5 pb-2 mb-3">
           <div>
-            <h4 className="text-xs font-bold text-cyan-400">Selected Day Details</h4>
-            <p className="text-xs text-white/60 font-semibold mt-0.5">
+            <h4 className="text-xs font-bold text-cyan-400">Selected day</h4>
+            <p className="text-xs text-soft font-semibold mt-0.5">
               {format(selectedDateObj, 'EEEE, MMM d, yyyy')}
             </p>
           </div>
           {selectedFilter === 'all' && goodHabits.length > 0 && (
-            <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-lime-400/10 text-lime-400 border border-lime-400/20 font-bold">
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-lime-400/20 text-white border border-lime-400/20 font-bold">
               {goodHabits.filter(h => h.entries?.[selectedDate]?.status === 'done').length} / {goodHabits.length} Done
             </span>
           )}
@@ -274,22 +324,22 @@ function HabitHeatmap({ habitsData, logHabit }) {
               <div className="flex flex-col gap-3">
                 <div className="flex items-center gap-3">
                   <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-lg ${
-                    isBad ? 'bg-red-400/15 text-red-400' : 'bg-cyan-400/15 text-cyan-400'
+                    isBad ? 'bg-red-400/20 text-white' : 'bg-cyan-400/20 text-white'
                   }`}>
                     {selectedHabit.icon}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-bold text-white truncate">{selectedHabit.name}</p>
-                    <p className="text-[10px] capitalize text-white/40 font-semibold">{selectedHabit.category}</p>
+                    <p className="text-xs capitalize text-muted font-semibold">{selectedHabit.category}</p>
                   </div>
-                  <span className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full ${
-                    status === 'done' ? (isBad ? 'bg-red-400/10 text-red-400 border border-red-400/20' : 'bg-lime-400/10 text-lime-400 border border-lime-400/20') :
-                    status === 'clean' ? 'bg-cyan-400/10 text-cyan-400 border border-cyan-400/20' :
-                    status === 'skipped' ? 'bg-[rgb(var(--warning-rgb)/0.1)] text-[rgb(var(--warning-rgb))] border border-[rgb(var(--warning-rgb)/0.2)]' :
-                    status === 'failed' ? 'bg-red-400/10 text-red-400 border border-red-400/20' :
-                    'bg-white/5 text-white/30 border border-white/5'
+                  <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                    status === 'done' ? (isBad ? 'bg-red-400/20 text-white border border-red-400/20' : 'bg-lime-400/20 text-white border border-lime-400/20') :
+                    status === 'clean' ? 'bg-cyan-400/20 text-white border border-cyan-400/20' :
+                    status === 'skipped' ? 'bg-[rgb(var(--warning-rgb)/0.1)] text-white border border-[rgb(var(--warning-rgb)/0.2)]' :
+                    status === 'failed' ? 'bg-red-400/20 text-white border border-red-400/20' :
+                    'bg-white/5 text-muted border border-white/5'
                   }`}>
-                    {status ? (status === 'clean' ? 'Resisted' : status === 'done' ? (isBad ? 'Did it' : 'Done') : status) : 'Not Logged'}
+                    {status ? (status === 'clean' ? 'Avoided' : status === 'done' ? (isBad ? 'Slipped' : 'Done') : status) : 'Not logged'}
                   </span>
                 </div>
 
@@ -299,24 +349,24 @@ function HabitHeatmap({ habitsData, logHabit }) {
                       <button
                         id="heatmap-action-clean"
                         onClick={() => logHabit(selectedHabit.id, selectedDate, status === 'clean' ? null : 'clean')}
-                        className={`flex-1 py-2 rounded-lg text-[10px] font-bold border transition-all active:scale-[0.98] ${
+                        className={`flex-1 min-h-[44px] rounded-xl text-xs font-bold border transition-all active:scale-[0.98] ${
                           status === 'clean'
-                            ? 'border-lime-400/50 bg-lime-400/15 text-lime-300 shadow-md'
-                            : 'border-white/5 bg-white/5 text-white/40 hover:bg-white/10'
+                            ? 'border-lime-400/50 bg-lime-400/20 text-white'
+                            : 'border-white/5 bg-white/5 text-muted hover:bg-white/10'
                         }`}
                       >
-                        ✅ Resisted
+                        Avoided
                       </button>
                       <button
                         id="heatmap-action-done"
                         onClick={() => logHabit(selectedHabit.id, selectedDate, status === 'done' ? null : 'done')}
-                        className={`flex-1 py-2 rounded-lg text-[10px] font-bold border transition-all active:scale-[0.98] ${
+                        className={`flex-1 min-h-[44px] rounded-xl text-xs font-bold border transition-all active:scale-[0.98] ${
                           status === 'done'
-                            ? 'border-red-400/50 bg-red-400/15 text-red-300 shadow-md'
-                            : 'border-white/5 bg-white/5 text-white/40 hover:bg-white/10'
+                            ? 'border-red-400/50 bg-red-400/20 text-white'
+                            : 'border-white/5 bg-white/5 text-muted hover:bg-white/10'
                         }`}
                       >
-                        ⚠️ Did it
+                        Slipped
                       </button>
                     </>
                   ) : (
@@ -324,35 +374,35 @@ function HabitHeatmap({ habitsData, logHabit }) {
                       <button
                         id="heatmap-action-done"
                         onClick={() => logHabit(selectedHabit.id, selectedDate, status === 'done' ? null : 'done')}
-                        className={`flex-1 py-2 rounded-lg text-[10px] font-bold border transition-all active:scale-[0.98] ${
+                        className={`flex-1 min-h-[44px] rounded-xl text-xs font-bold border transition-all active:scale-[0.98] ${
                           status === 'done'
-                            ? 'border-lime-400/50 bg-lime-400/15 text-lime-300 shadow-md'
-                            : 'border-white/5 bg-white/5 text-white/40 hover:bg-white/10'
+                            ? 'border-lime-400/50 bg-lime-400/20 text-white'
+                            : 'border-white/5 bg-white/5 text-muted hover:bg-white/10'
                         }`}
                       >
-                        ✅ Done
+                        Done
                       </button>
                       <button
                         id="heatmap-action-skip"
                         onClick={() => logHabit(selectedHabit.id, selectedDate, status === 'skipped' ? null : 'skipped')}
-                        className={`flex-1 py-2 rounded-lg text-[10px] font-bold border transition-all active:scale-[0.98] ${
+                        className={`flex-1 min-h-[44px] rounded-xl text-xs font-bold border transition-all active:scale-[0.98] ${
                           status === 'skipped'
-                            ? 'border-[rgb(var(--warning-rgb)/0.5)] bg-[rgb(var(--warning-rgb)/0.15)] text-[rgb(var(--warning-rgb))] shadow-md'
-                            : 'border-white/5 bg-white/5 text-white/40 hover:bg-white/10'
+                            ? 'border-[rgb(var(--warning-rgb)/0.5)] bg-[rgb(var(--warning-rgb)/0.15)] text-white'
+                            : 'border-white/5 bg-white/5 text-muted hover:bg-white/10'
                         }`}
                       >
-                        ⏭ Skip
+                        Skip
                       </button>
                       <button
                         id="heatmap-action-fail"
                         onClick={() => logHabit(selectedHabit.id, selectedDate, status === 'failed' ? null : 'failed')}
-                        className={`flex-1 py-2 rounded-lg text-[10px] font-bold border transition-all active:scale-[0.98] ${
+                        className={`flex-1 min-h-[44px] rounded-xl text-xs font-bold border transition-all active:scale-[0.98] ${
                           status === 'failed'
-                            ? 'border-red-400/50 bg-red-400/15 text-red-300 shadow-md'
-                            : 'border-white/5 bg-white/5 text-white/40 hover:bg-white/10'
+                            ? 'border-red-400/50 bg-red-400/20 text-white'
+                            : 'border-white/5 bg-white/5 text-muted hover:bg-white/10'
                         }`}
                       >
-                        ❌ Fail
+                        Missed
                       </button>
                     </>
                   )}
@@ -361,9 +411,9 @@ function HabitHeatmap({ habitsData, logHabit }) {
             )
           })()
         ) : (
-          <div className="space-y-2 max-h-48 overflow-y-auto pr-1 scrollbar-thin">
+          <div className="space-y-2">
             {habitList.length === 0 ? (
-              <p className="text-center text-xs text-white/30 py-4 font-semibold">No habits configured yet.</p>
+              <p className="text-center text-xs text-muted py-4 font-semibold">No habits configured yet.</p>
             ) : (
               habitList.map((h) => {
                 const status = h.entries?.[selectedDate]?.status
@@ -372,7 +422,7 @@ function HabitHeatmap({ habitsData, logHabit }) {
                   <div key={h.id} className="flex items-center justify-between gap-2 p-2 rounded-xl hover:bg-white/5 transition-all">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="text-base flex-shrink-0">{h.icon}</span>
-                      <span className="text-xs font-semibold text-white/80 truncate">{h.name}</span>
+                      <span className="text-xs font-semibold text-soft truncate">{h.name}</span>
                     </div>
                     
                     <div className="flex items-center gap-1">
@@ -381,24 +431,24 @@ function HabitHeatmap({ habitsData, logHabit }) {
                           <button
                             id={`heatmap-list-${h.id}-clean`}
                             onClick={() => logHabit(h.id, selectedDate, status === 'clean' ? null : 'clean')}
-                            className={`px-2.5 py-1 rounded-lg text-[9px] font-bold transition-all border ${
+                            className={`px-2.5 min-h-[40px] rounded-lg text-xs font-bold transition-all border ${
                               status === 'clean'
-                                ? 'bg-lime-400/15 text-lime-300 border-lime-400/30'
-                                : 'bg-transparent text-white/30 border-transparent hover:bg-white/5'
+                                ? 'bg-lime-400/20 text-white border-lime-400/30'
+                                : 'bg-transparent text-muted border-transparent hover:bg-white/5'
                             }`}
                           >
-                            Resisted
+                            Avoided
                           </button>
                           <button
                             id={`heatmap-list-${h.id}-done`}
                             onClick={() => logHabit(h.id, selectedDate, status === 'done' ? null : 'done')}
-                            className={`px-2.5 py-1 rounded-lg text-[9px] font-bold transition-all border ${
+                            className={`px-2.5 min-h-[40px] rounded-lg text-xs font-bold transition-all border ${
                               status === 'done'
-                                ? 'bg-red-400/15 text-red-300 border-red-400/30'
-                                : 'bg-transparent text-white/30 border-transparent hover:bg-white/5'
+                                ? 'bg-red-400/20 text-white border-red-400/30'
+                                : 'bg-transparent text-muted border-transparent hover:bg-white/5'
                             }`}
                           >
-                            Did It
+                            Slipped
                           </button>
                         </>
                       ) : (
@@ -406,10 +456,10 @@ function HabitHeatmap({ habitsData, logHabit }) {
                           <button
                             id={`heatmap-list-${h.id}-done`}
                             onClick={() => logHabit(h.id, selectedDate, status === 'done' ? null : 'done')}
-                            className={`px-2.5 py-1 rounded-lg text-[9px] font-bold transition-all border ${
+                            className={`px-2.5 min-h-[40px] rounded-lg text-xs font-bold transition-all border ${
                               status === 'done'
-                                ? 'bg-lime-400/15 text-lime-300 border-lime-400/30'
-                                : 'bg-transparent text-white/30 border-transparent hover:bg-white/5'
+                                ? 'bg-lime-400/20 text-white border-lime-400/30'
+                                : 'bg-transparent text-muted border-transparent hover:bg-white/5'
                             }`}
                           >
                             Done
@@ -417,10 +467,10 @@ function HabitHeatmap({ habitsData, logHabit }) {
                           <button
                             id={`heatmap-list-${h.id}-skip`}
                             onClick={() => logHabit(h.id, selectedDate, status === 'skipped' ? null : 'skipped')}
-                            className={`px-2.5 py-1 rounded-lg text-[9px] font-bold transition-all border ${
+                            className={`px-2.5 min-h-[40px] rounded-lg text-xs font-bold transition-all border ${
                               status === 'skipped'
-                                ? 'bg-[rgb(var(--warning-rgb)/0.15)] text-[rgb(var(--warning-rgb))] border-[rgb(var(--warning-rgb)/0.3)]'
-                                : 'bg-transparent text-white/30 border-transparent hover:bg-white/5'
+                                ? 'bg-[rgb(var(--warning-rgb)/0.15)] text-white border-[rgb(var(--warning-rgb)/0.3)]'
+                                : 'bg-transparent text-muted border-transparent hover:bg-white/5'
                             }`}
                           >
                             Skip
@@ -428,10 +478,10 @@ function HabitHeatmap({ habitsData, logHabit }) {
                           <button
                             id={`heatmap-list-${h.id}-fail`}
                             onClick={() => logHabit(h.id, selectedDate, status === 'failed' ? null : 'failed')}
-                            className={`px-2.5 py-1 rounded-lg text-[9px] font-bold transition-all border ${
+                            className={`px-2.5 min-h-[40px] rounded-lg text-xs font-bold transition-all border ${
                               status === 'failed'
-                                ? 'bg-red-400/15 text-red-300 border-red-400/30'
-                                : 'bg-transparent text-white/30 border-transparent hover:bg-white/5'
+                                ? 'bg-red-400/20 text-white border-red-400/30'
+                                : 'bg-transparent text-muted border-transparent hover:bg-white/5'
                             }`}
                           >
                             Fail
@@ -450,17 +500,30 @@ function HabitHeatmap({ habitsData, logHabit }) {
   )
 }
 
-const ChartCard = ({ icon: Icon, accent = CYAN, title, children }) => (
-  <div className="glass-card p-4">
-    <div className="flex items-center gap-2 mb-4">
-      <div style={{ padding: 6, borderRadius: 8, background: `color-mix(in srgb, ${accent} 10%, transparent)`, display: 'flex' }}>
-        <Icon size={13} style={{ color: accent }} />
+function Insight() {
+  const { dailyLogs, fitnessLogs, habits, todos } = useApp()
+  // Picked once per visit, or it would change while you read it
+  const [insight] = useState(() => {
+    const d = new Date()
+    d.setDate(d.getDate() - 1)
+    const yesterday = dateKey(d)
+    const goodHabits = Object.values(habits).filter(h => h.type === 'good')
+    const waiting = (priority) => todos.filter(t => t.status === 'pending' && t.priority === priority)
+    return generateDailyInsight(
+      dailyLogs[yesterday] || {}, fitnessLogs[yesterday] || {}, goodHabits, yesterday, waiting('high'), waiting('medium'),
+    )
+  })
+
+  return (
+    <div className="p-4 sm:p-5 flex gap-3" style={{ background: 'var(--tint-mood)', borderRadius: 20, color: 'var(--text-primary)' }}>
+      <Lightbulb size={20} className="flex-shrink-0 mt-0.5" />
+      <div>
+        <h2 className="text-base font-bold">{insight.title}</h2>
+        <p className="text-[15px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{insight.body}</p>
       </div>
-      <span className="section-label">{title}</span>
     </div>
-    {children}
-  </div>
-)
+  )
+}
 
 export default function Stats() {
   const navigate = useNavigate()
@@ -479,73 +542,32 @@ export default function Stats() {
 
   const days = range === 'week' ? getLast7Days() : getLast30Days()
 
-  const hasLogs = Object.values(dailyLogs).some(log => log.loggedAt || log.steps || log.sleepTime)
+  const hasLogs = Object.values(dailyLogs).some(log => log.loggedAt || log.steps || log.sleepTime || log.mood || log.waterGlasses) ||
+    Object.values(pointsHistory).some(Boolean)
 
-  const calculateSleepDurationHours = (sleepTime, wakeTime) => {
-    if (!sleepTime || !wakeTime) return 0
-    try {
-      const [sleepH, sleepM] = sleepTime.split(':').map(Number)
-      const [wakeH, wakeM] = wakeTime.split(':').map(Number)
-      if (isNaN(sleepH) || isNaN(sleepM) || isNaN(wakeH) || isNaN(wakeM)) return 0
-      let sleepMinutes = sleepH * 60 + sleepM
-      let wakeMinutes = wakeH * 60 + wakeM
-      let diff = wakeMinutes - sleepMinutes
-      if (diff < 0) diff += 24 * 60
-      return Number((diff / 60).toFixed(1))
-    } catch {
-      return 0
-    }
-  }
-
-  // Energy & Sleep Calculation
-  const energyData = days.map(d => {
+  // Nothing logged stays empty instead of showing as zero
+  const chartData = days.map(d => {
     const log = dailyLogs[d] || {}
     const fit = fitnessLogs[d] || {}
+    const slept = sleepMinutes(log)
     return {
-      day: range === 'week' ? format(parseISO(d), 'EEE') : format(parseISO(d), 'd'),
-      sleepHours: calculateSleepDurationHours(log.sleepTime, log.wakeTime),
-      steps: fit.steps || log.steps || 0,
+      day: format(parseISO(d), range === 'week' ? 'EEE' : 'd'),
+      sleep: slept ? Number((slept / 60).toFixed(1)) : null,
+      steps: Number(fit.steps || log.steps) || null,
+      mood: log.mood || null,
+      water: fit.waterGlasses || log.waterGlasses || null,
+      points: pointsHistory[d] || 0,
     }
   })
 
-  // Vibe & Hydration Matrix Calculation
-  const vibeData = days.map(d => {
-    const log = dailyLogs[d] || {}
-    const fit = fitnessLogs[d] || {}
-    return {
-      day: range === 'week' ? format(parseISO(d), 'EEE') : format(parseISO(d), 'd'),
-      mood: log.mood || 0,
-      water: fit.waterGlasses || log.waterGlasses || 0,
-    }
-  })
-
-  // Gym attendance
-  const gymData = days.map(d => ({
-    day: range === 'week' ? format(parseISO(d), 'EEE') : format(parseISO(d), 'MMM d'),
-    gym: dailyLogs[d]?.gymStatus === 'done' ? 1 : 0,
-    skipped: dailyLogs[d]?.gymStatus === 'skipped' ? 1 : 0,
-  }))
-
-  // Points
-  const pointsData = days.map(d => ({
-    day: range === 'week' ? format(parseISO(d), 'EEE') : format(parseISO(d), 'd'),
-    pts: pointsHistory[d] || 0,
-  }))
-
-  // Good vs Bad habit ratio (today)
   const goodHabits = Object.values(habitsData).filter(h => h.type === 'good')
   const badHabits = Object.values(habitsData).filter(h => h.type === 'bad')
   const today = days[days.length - 1]
-  const goodDone = goodHabits.filter(h => h.entries?.[today]?.status === 'done').length
-  const goodMissed = goodHabits.length - goodDone
-  const badDone = badHabits.filter(h => h.entries?.[today]?.status === 'done').length
-  const badResisted = badHabits.filter(h => h.entries?.[today]?.status === 'clean').length
-  const habitPieData = [
-    { name: 'Good Done', value: goodDone, color: LIME },
-    { name: 'Good Missed', value: goodMissed, color: 'var(--border-subtle)' },
-    { name: 'Bad Resisted', value: badResisted, color: CYAN },
-    { name: 'Bad Done', value: badDone, color: CORAL },
-  ].filter(d => d.value > 0)
+  const countToday = (list, status) => list.filter(h => h.entries?.[today]?.status === status).length
+  const todayRows = [
+    { label: 'Building', total: goodHabits.length, value: countToday(goodHabits, 'done'), unit: 'done' },
+    { label: 'Stopping', total: badHabits.length, value: countToday(badHabits, 'clean'), unit: 'avoided' },
+  ].filter(r => r.total > 0)
 
   // Export CSV
   const exportCSV = () => {
@@ -569,79 +591,56 @@ export default function Stats() {
     a.click()
   }
 
-  const axisStyle = { fill: MUTED, fontSize: 10, fontFamily: MONO }
-  const gridStyle = { stroke: 'var(--border-subtle)', opacity: 1 }
-
   if (!initialized) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 page-enter">
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
         <div className="relative w-12 h-12">
           <div className="absolute inset-0 rounded-full border-2 border-white/5" />
           <div className="absolute inset-0 rounded-full border-2 border-t-cyan-400 border-r-transparent border-b-transparent border-l-transparent animate-spin" />
         </div>
-        <p className="text-xs font-semibold tracking-wide" style={{ color: 'var(--text-muted)' }}>Syncing data from database...</p>
+        <p className="text-xs font-semibold tracking-wide" style={{ color: 'var(--text-muted)' }}>Loading your data…</p>
       </div>
     )
   }
 
   if (!hasLogs) {
     return (
-      <div className="space-y-4 page-enter">
+      <div className="space-y-4">
         <div>
-          <h1 className="text-xl font-display font-bold" style={{ color: 'var(--text-primary)' }}>Analytics</h1>
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Your progress at a glance</p>
+          <h1 className="page-title" style={{ color: 'var(--text-primary)' }}>Stats</h1>
         </div>
 
-        <div className="glass-card p-8 flex flex-col items-center justify-center text-center gap-5 border border-white/5 rounded-2xl min-h-[45vh] shadow-xl">
-          <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center text-3xl shadow-inner border border-white/5 animate-pulse">
-            📊
-          </div>
-          <div className="max-w-xs space-y-2">
-            <h3 className="text-sm font-bold text-white">No Data Available</h3>
-            <p className="text-xs text-white/50 leading-relaxed font-medium">
-              No log data recorded yet. Complete your first 'Quick Log' on the dashboard to unlock data metrics! ⚡
-            </p>
-          </div>
-          <button
-            onClick={() => navigate('/dashboard')}
-            className="glass-btn glass-btn-accent mt-2"
-            style={{ padding: '0.7rem 1.25rem', fontSize: 12, fontWeight: 700 }}
-          >
-            Go to Dashboard
-          </button>
+        <div className="glass-card p-8 text-center">
+          <p className="text-base mb-4" style={{ color: 'var(--text-secondary)' }}>
+            Your charts start with the first thing you log.
+          </p>
+          <button onClick={() => navigate('/dashboard')} className="glass-btn glass-btn-accent px-5 text-sm font-bold">Go to Today</button>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="space-y-4 page-enter">
+    <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-display font-bold" style={{ color: 'var(--text-primary)' }}>Analytics</h1>
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Your progress at a glance</p>
+          <h1 className="page-title" style={{ color: 'var(--text-primary)' }}>Stats</h1>
         </div>
         <button id="analytics-export" onClick={exportCSV}
           className="glass-btn"
-          style={{ padding: '0.5rem 0.85rem', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
+          style={{ padding: '0.5rem 0.85rem', fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>
           <Download size={13} /> CSV
         </button>
       </div>
 
-      {/* Range toggle — small glass pills, active = cyan tint */}
-      <div className="flex gap-1 rounded-xl p-1" style={{ background: 'var(--bg-glass)' }}>
-        {[{ val: 'week', label: '7 Days' }, { val: 'month', label: '30 Days' }].map(r => (
-          <button key={r.val} id={`analytics-range-${r.val}`}
-            onClick={() => setRange(r.val)}
-            className="flex-1 py-2 rounded-lg text-sm font-semibold transition-all"
-            style={range === r.val
-              ? { background: 'rgb(var(--accent-rgb)/0.15)', color: CYAN, border: '1px solid rgb(var(--accent-rgb)/0.35)' }
-              : { color: 'var(--text-muted)', border: '1px solid transparent', background: 'none' }}>
-            {r.label}
-          </button>
+      <div className="segmented">
+        {[{ val: 'week', label: '7 days' }, { val: 'month', label: '30 days' }].map(r => (
+          <button key={r.val} id={`analytics-range-${r.val}`} aria-pressed={range === r.val} onClick={() => setRange(r.val)}>{r.label}</button>
         ))}
       </div>
+
+      <Insight />
 
       {/* This Week vs Last Week comparison */}
       {range === 'week' && (() => {
@@ -652,134 +651,62 @@ export default function Stats() {
         const lastWeekPts = lastWeekDays.reduce((s, d) => s + (pointsHistory[d] || 0), 0)
         const diff = thisWeekPts - lastWeekPts
         return (
-          <div className="glass-card p-4">
-            <p className="section-label mb-2">📊 This Week vs Last Week</p>
-            <div className="flex items-center justify-between">
-              <div className="text-center">
-                <p className="text-xl font-bold" style={{ color: CYAN, fontFamily: MONO }}>{thisWeekPts}</p>
-                <p className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>This week</p>
+          <div className="grid grid-cols-3 gap-3">
+            {[
+              ['This week', thisWeekPts, 'var(--tint-water)'],
+              ['Last week', lastWeekPts, 'var(--tint-steps)'],
+              ['Change', `${diff > 0 ? '+' : ''}${diff}`, diff >= 0 ? 'var(--tint-tasks)' : 'var(--tint-sleep)'],
+            ].map(([label, value, tint]) => (
+              <div key={label} className="p-4" style={{ background: tint, borderRadius: 20, color: 'var(--text-primary)' }}>
+                <p className="text-sm font-semibold">{label}</p>
+                <p className="mt-2 text-2xl font-extrabold leading-tight">{value}</p>
+                <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>points</p>
               </div>
-              <div className="text-center px-3 py-1.5 rounded-xl" style={diff >= 0
-                ? { background: 'rgb(var(--success-rgb)/0.12)', color: LIME }
-                : { background: 'rgb(var(--danger-rgb)/0.12)', color: CORAL }}>
-                <p className="text-lg font-bold" style={{ fontFamily: MONO }}>{diff >= 0 ? '+' : ''}{diff}</p>
-                <p className="text-[10px] font-bold">vs last week</p>
-              </div>
-              <div className="text-center">
-                <p className="text-xl font-bold" style={{ color: VIOLET, fontFamily: MONO }}>{lastWeekPts}</p>
-                <p className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>Last week</p>
-              </div>
-            </div>
+            ))}
           </div>
         )
       })()}
 
-      {/* Chart A: Energy & Productivity Core */}
-      <ChartCard icon={Activity} accent={CYAN} title="Energy & Productivity Core">
-        <div className="h-[200px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={energyData} margin={{ top: 10, right: 5, left: -15, bottom: 0 }}>
-              <defs>
-                <linearGradient id="energyGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={CYAN} stopOpacity={0.3} />
-                  <stop offset="95%" stopColor={CYAN} stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStyle.stroke} opacity={gridStyle.opacity} />
-              <XAxis dataKey="day" tick={axisStyle} axisLine={false} tickLine={false} />
-              <YAxis yAxisId="left" domain={[0, 16]} tick={axisStyle} axisLine={false} tickLine={false} width={30} />
-              <YAxis yAxisId="right" orientation="right" tick={axisStyle} axisLine={false} tickLine={false} width={40} />
-              <Tooltip content={<CustomTooltip />} cursor={{ fill: 'var(--bg-glass)' }} />
-              <Bar yAxisId="left" dataKey="sleepHours" name="Sleep (hrs)" fill={VIOLET} radius={[4, 4, 0, 0]} maxBarSize={20} />
-              <Area yAxisId="right" type="monotone" dataKey="steps" name="Steps" stroke={CYAN} fill="url(#energyGrad)" strokeWidth={2} />
-            </ComposedChart>
-          </ResponsiveContainer>
-        </div>
-      </ChartCard>
+      <Section icon={Trophy} title="Points">
+        <DayChart data={chartData} dataKey="points" name="Points" />
+      </Section>
 
-      {/* Chart B: Vibe & Hydration Matrix */}
-      <ChartCard icon={Sparkles} accent={VIOLET} title="Vibe & Hydration Matrix">
-        <div className="h-[200px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={vibeData} margin={{ top: 10, right: 5, left: -15, bottom: 0 }}>
-              <defs>
-                <linearGradient id="vibeGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={CYAN} stopOpacity={0.3} />
-                  <stop offset="95%" stopColor={CYAN} stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStyle.stroke} opacity={gridStyle.opacity} />
-              <XAxis dataKey="day" tick={axisStyle} axisLine={false} tickLine={false} />
-              <YAxis yAxisId="left" domain={[1, 10]} tick={axisStyle} axisLine={false} tickLine={false} width={30} />
-              <YAxis yAxisId="right" orientation="right" domain={[0, 12]} tick={axisStyle} axisLine={false} tickLine={false} width={30} />
-              <Tooltip content={<CustomTooltip />} cursor={{ fill: 'var(--bg-glass)' }} />
-              <Bar yAxisId="right" dataKey="water" name="Water (glasses)" fill={VIOLET} radius={[4, 4, 0, 0]} maxBarSize={20} />
-              <Area yAxisId="left" type="monotone" dataKey="mood" name="Mood" stroke={CYAN} fill="url(#vibeGrad)" strokeWidth={2} />
-            </ComposedChart>
-          </ResponsiveContainer>
-        </div>
-      </ChartCard>
+      <Section icon={Flame} title="Habits and streaks" note="Last 7 days">
+        <HabitWeek />
+      </Section>
 
-      {/* Gym Attendance */}
-      <ChartCard icon={BarChart2} accent={LIME} title="Gym Attendance">
-        <div className="h-[140px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={gymData} barCategoryGap="30%" margin={{ top: 10, right: 5, left: -25, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStyle.stroke} opacity={gridStyle.opacity} />
-              <XAxis dataKey="day" tick={axisStyle} axisLine={false} tickLine={false} />
-              <YAxis tick={axisStyle} axisLine={false} tickLine={false} width={30} domain={[0, 1]} ticks={[0, 1]} />
-              <Tooltip content={<CustomTooltip />} cursor={{ fill: 'var(--bg-glass)' }} />
-              <Bar dataKey="gym" name="Done" fill={LIME} radius={[4, 4, 0, 0]} maxBarSize={20} />
-              <Bar dataKey="skipped" name="Skipped" fill={CORAL} radius={[4, 4, 0, 0]} maxBarSize={20} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </ChartCard>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Section icon={Moon} title="Sleep" note="Hours"><DayChart data={chartData} dataKey="sleep" name="Hours" /></Section>
+        <Section icon={Footprints} title="Steps"><DayChart data={chartData} dataKey="steps" name="Steps" /></Section>
+        <Section icon={Smile} title="Mood" note="Out of 10"><DayChart data={chartData} dataKey="mood" name="Mood" line domain={[0, 10]} ticks={[0, 5, 10]} /></Section>
+        <Section icon={Droplets} title="Water" note="Glasses"><DayChart data={chartData} dataKey="water" name="Glasses" /></Section>
+      </div>
 
-      {/* Points Earned */}
-      <ChartCard icon={TrendingUp} accent={CYAN} title="Points Earned">
-        <div className="h-[140px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={pointsData} margin={{ top: 10, right: 5, left: -25, bottom: 0 }}>
-              <defs>
-                <linearGradient id="ptsGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={CYAN} stopOpacity={0.3} />
-                  <stop offset="95%" stopColor={CYAN} stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStyle.stroke} opacity={gridStyle.opacity} />
-              <XAxis dataKey="day" tick={axisStyle} axisLine={false} tickLine={false} />
-              <YAxis tick={axisStyle} axisLine={false} tickLine={false} width={30} />
-              <Tooltip content={<CustomTooltip />} cursor={{ fill: 'var(--bg-glass)' }} />
-              <Area type="monotone" dataKey="pts" name="Points" stroke={CYAN} fill="url(#ptsGrad)" strokeWidth={2} />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      </ChartCard>
+      <Section icon={Dumbbell} title="Gym">
+        <GymDays days={days} dailyLogs={dailyLogs} />
+      </Section>
 
       {/* Habit Heatmap */}
-      <ChartCard icon={Award} accent={LIME} title="30-Day Habit Heatmap">
+      <Section icon={CalendarDays} title="Habit calendar">
         <HabitHeatmap habitsData={habitsData} logHabit={logHabit} />
-      </ChartCard>
+      </Section>
 
-      {/* Habit Ratio */}
-      {habitPieData.length > 0 && (
-        <ChartCard icon={Award} accent={CYAN} title="Today's Habit Ratio">
-          <div className="h-[180px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={habitPieData} dataKey="value" nameKey="name"
-                  cx="50%" cy="50%" outerRadius={60} innerRadius={40}>
-                  {habitPieData.map((entry, i) => (
-                    <Cell key={i} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Legend formatter={(v) => <span className="text-[10px] font-semibold" style={{ color: 'var(--text-secondary)' }}>{v}</span>} />
-                <Tooltip content={<CustomTooltip />} />
-              </PieChart>
-            </ResponsiveContainer>
+      {todayRows.length > 0 && (
+        <Section icon={BarChart2} title="Habits today">
+          <div className="space-y-4">
+            {todayRows.map(({ label, total, value, unit }) => (
+              <div key={label}>
+                <div className="flex justify-between text-sm mb-1.5">
+                  <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{label}</span>
+                  <span style={{ color: 'var(--text-secondary)' }}>{value} of {total} {unit}</span>
+                </div>
+                <div className="h-2 rounded-full overflow-hidden" style={{ background: 'var(--border-subtle)' }}>
+                  <div className="h-full rounded-full" style={{ width: `${(value / total) * 100}%`, background: 'var(--accent)' }} />
+                </div>
+              </div>
+            ))}
           </div>
-        </ChartCard>
+        </Section>
       )}
     </div>
   )

@@ -27,3 +27,10 @@ export function deriveSleepFlags({ wakeTime, sleepTime }, sleepGoal) {
     sleptLate: slept !== null && slept >= DAY + 2 * 60, // 2 AM or later
   }
 }
+
+/** Minutes slept, across midnight if needed; null until both times are set. */
+export function sleepMinutes({ sleepTime, wakeTime }) {
+  const slept = toMinutes(sleepTime)
+  const woke = toMinutes(wakeTime)
+  return slept === null || woke === null ? null : (woke - slept + DAY) % DAY
+}

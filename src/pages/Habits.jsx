@@ -1,42 +1,26 @@
 /**
- * Habits.jsx — Habit Tracker (design-system restyle).
+ * Habits.jsx — this week at a glance, then today's habits by time of day.
  *
- * Layout: week-view strip (7-day dots + weekly %) → good/bad tabs →
- * habits grouped by time-of-day (Morning / Afternoon / Evening) as
- * glass-card rows with a check circle on the right.
- *
- * Logic preserved: LOG_HABIT / ADD_HABIT / DELETE_HABIT dispatches, streak
- * notifications, victory sound, good/bad tabs, skip/fail states (now compact
- * icon buttons next to the check circle instead of full-width buttons).
- *
- * timeOfDay: new habits pick it in the Add modal (stored on the habit —
- * additive field, schema-safe). Older habits without it are grouped via
- * CATEGORY_TIME_FALLBACK below (UI-only mapping, nothing written back).
+ * timeOfDay is stored on habits made since the field exists; older ones are
+ * placed by CATEGORY_TIME_FALLBACK, for display only.
  */
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { format } from 'date-fns'
 import { useApp } from '../context/AppContext'
+import { useQuickActions } from '../hooks/useQuickActions'
 import { todayKey, dateKey } from '../lib/storage'
-import { playVictorySound } from '../lib/sounds'
+import CheckCircle from '../components/ui/CheckCircle'
 import Modal from '../components/ui/Modal'
-import { Plus, Flame, Trash2, TrendingUp, Check, X, SkipForward } from 'lucide-react'
-
-/* ── Design-system palette (mirrors src/styles/theme.css) — CSS-var strings
-   so they re-resolve live on theme switch ──────────────────────────────── */
-const LIME = 'var(--success)'
-const CYAN = 'var(--accent)'
-const CORAL = 'var(--danger)'
-const MONO = "'JetBrains Mono', ui-monospace, monospace"
+import { Plus, Flame, Trash2, Check, X, SkipForward } from 'lucide-react'
 
 const HABIT_ICONS = ['🏋️','🚶','📚','🧘','💧','😴','🎯','💪','🥗','✍️','🎵','🏃','🧹','💊','🛁','☀️','🌙','🤸','🎨','🎮']
 const HABIT_CATEGORIES = ['fitness', 'mind', 'health', 'productivity', 'social', 'other']
 
 /* ── Time-of-day grouping ─────────────────────────────────────────────────── */
 const TIME_GROUPS = [
-  { id: 'morning',   label: '☀️ Morning' },
-  { id: 'afternoon', label: '🌤 Afternoon' },
-  { id: 'evening',   label: '🌙 Evening' },
+  { id: 'morning',   label: 'Morning' },
+  { id: 'afternoon', label: 'Afternoon' },
+  { id: 'evening',   label: 'Evening' },
 ]
 
 // UI-only fallback for habits created before the timeOfDay field existed.
@@ -71,45 +55,43 @@ function AddHabitModal({ isOpen, onClose }) {
 
   const footer = (
     <>
+      <button type="button" onClick={onClose} className="glass-btn flex-1 font-semibold">Cancel</button>
       <button
-        type="button"
-        onClick={onClose}
-        className="glass-btn w-1/2"
-        style={{ padding: '0.65rem 1rem', fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}
+        id="habit-add-confirm" onClick={handleAdd} disabled={!form.name.trim()}
+        className="glass-btn glass-btn-accent flex-1 font-bold"
       >
-        Cancel
-      </button>
-      <button
-        id="habit-add-confirm"
-        onClick={handleAdd}
-        disabled={!form.name.trim()}
-        className="glass-btn glass-btn-accent w-1/2"
-        style={{ padding: '0.65rem 1rem', fontSize: 13, fontWeight: 700 }}
-      >
-        Save Habit
+        Save habit
       </button>
     </>
   )
 
+  const choice = (key, val, id, label) => (
+    <button
+      key={val} type="button" id={id} aria-pressed={form[key] === val} className="choice"
+      onClick={() => setForm(f => ({ ...f, [key]: val }))}
+    >
+      {label[0].toUpperCase() + label.slice(1)}
+    </button>
+  )
+
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Add New Habit" footer={footer}>
+    <Modal isOpen={isOpen} onClose={onClose} title="New habit" footer={footer}>
       <div>
-        <label className="text-xs block mb-1" style={{ color: 'var(--text-muted)' }}>Habit Name</label>
-        <input id="habit-name" type="text" placeholder="e.g. Read 20 mins"
+        <label htmlFor="habit-name" className="section-label block mb-1.5">Name</label>
+        <input id="habit-name" type="text" placeholder="e.g. Read 20 minutes"
           value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
           className="glass-input" />
       </div>
 
       <div>
-        <label className="text-xs block mb-2" style={{ color: 'var(--text-muted)' }}>Pick an Icon</label>
-        <div className="flex flex-wrap gap-2">
+        <h3 className="section-label mb-2">Icon</h3>
+        <div className="grid grid-cols-5 sm:grid-cols-7 gap-2">
           {HABIT_ICONS.map(icon => (
-            <button key={icon} id={`habit-icon-${icon}`}
+            <button key={icon} type="button" id={`habit-icon-${icon}`} aria-label={`Icon ${icon}`}
+              aria-pressed={form.icon === icon}
               onClick={() => setForm(f => ({ ...f, icon }))}
-              className="w-10 h-10 rounded-xl text-xl transition-all"
-              style={form.icon === icon
-                ? { background: 'rgb(var(--accent-rgb)/0.15)', border: `1px solid ${CYAN}` }
-                : { background: 'var(--bg-glass)', border: '1px solid var(--border-subtle)' }}>
+              className="h-12 rounded-xl text-2xl"
+              style={{ background: 'var(--bg-glass)', boxShadow: form.icon === icon ? 'inset 0 0 0 2px var(--accent)' : 'none' }}>
               {icon}
             </button>
           ))}
@@ -117,131 +99,79 @@ function AddHabitModal({ isOpen, onClose }) {
       </div>
 
       <div>
-        <label className="text-xs block mb-2" style={{ color: 'var(--text-muted)' }}>Type</label>
-        <div className="flex gap-2">
-          {[
-            { val: 'good', label: '✅ Good Habit', activeStyle: { border: '1px solid rgb(var(--success-rgb)/0.5)', background: 'rgb(var(--success-rgb)/0.12)', color: LIME } },
-            { val: 'bad', label: '⚠️ Bad Habit to Reduce', activeStyle: { border: '1px solid rgb(var(--danger-rgb)/0.5)', background: 'rgb(var(--danger-rgb)/0.12)', color: CORAL } },
-          ].map(({ val, label, activeStyle }) => (
-            <button key={val} id={`habit-type-${val}`}
-              onClick={() => setForm(f => ({ ...f, type: val }))}
-              className="flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all"
-              style={form.type === val
-                ? activeStyle
-                : { border: '1px solid var(--border-subtle)', background: 'var(--bg-glass)', color: 'var(--text-muted)' }}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div>
-        <label className="text-xs block mb-2" style={{ color: 'var(--text-muted)' }}>Time of Day</label>
-        <div className="flex gap-2">
-          {TIME_GROUPS.map(({ id, label }) => (
-            <button key={id} id={`habit-time-${id}`}
-              onClick={() => setForm(f => ({ ...f, timeOfDay: id }))}
-              className="flex-1 py-2 rounded-xl text-xs font-semibold transition-all"
-              style={form.timeOfDay === id
-                ? { border: `1px solid ${CYAN}`, background: 'rgb(var(--accent-rgb)/0.12)', color: CYAN }
-                : { border: '1px solid var(--border-subtle)', background: 'var(--bg-glass)', color: 'var(--text-muted)' }}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div>
-        <label className="text-xs block mb-2" style={{ color: 'var(--text-muted)' }}>Category</label>
+        <h3 className="section-label mb-2">Do you want to build it or stop it?</h3>
         <div className="flex flex-wrap gap-2">
-          {HABIT_CATEGORIES.map(c => (
-            <button key={c} id={`habit-cat-${c}`}
-              onClick={() => setForm(f => ({ ...f, category: c }))}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-all"
-              style={form.category === c
-                ? { border: '1px solid rgb(var(--accent-rgb)/0.5)', background: 'rgb(var(--accent-rgb)/0.12)', color: CYAN }
-                : { border: '1px solid var(--border-subtle)', background: 'var(--bg-glass)', color: 'var(--text-muted)' }}>
-              {c}
-            </button>
-          ))}
+          {choice('type', 'good', 'habit-type-good', 'Build it')}
+          {choice('type', 'bad', 'habit-type-bad', 'Stop it')}
+        </div>
+      </div>
+
+      <div>
+        <h3 className="section-label mb-2">Time of day</h3>
+        <div className="flex flex-wrap gap-2">
+          {TIME_GROUPS.map(({ id, label }) => choice('timeOfDay', id, `habit-time-${id}`, label))}
+        </div>
+      </div>
+
+      <div>
+        <h3 className="section-label mb-2">Category</h3>
+        <div className="flex flex-wrap gap-2">
+          {HABIT_CATEGORIES.map(cat => choice('category', cat, `habit-cat-${cat}`, cat))}
         </div>
       </div>
     </Modal>
   )
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   WEEK VIEW STRIP — 7-day dots + weekly completion %
-   Dot filled (lime) when EVERY good habit was done that day; border-only
-   otherwise; today gets a cyan ring.
-───────────────────────────────────────────────────────────────────────────── */
+/* Seven days; a day fills up with the share of habits done on it */
 function WeekStrip({ goodHabits }) {
   const today = todayKey()
   const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(); d.setDate(d.getDate() - (6 - i))
-    return { date: d, key: dateKey(d) }
+    const date = new Date()
+    date.setDate(date.getDate() - (6 - i))
+    const key = dateKey(date)
+    return { date, key, done: goodHabits.filter(h => h.entries?.[key]?.status === 'done').length }
   })
-
-  let done = 0, total = 0
-  days.forEach(({ key }) => {
-    goodHabits.forEach(h => {
-      total++
-      if (h.entries?.[key]?.status === 'done') done++
-    })
-  })
-  const weeklyPct = total > 0 ? Math.round((done / total) * 100) : 0
-  const pctColor = weeklyPct >= 70 ? LIME : weeklyPct >= 40 ? CYAN : CORAL
+  const possible = goodHabits.length * 7
+  const pct = possible ? Math.round((days.reduce((sum, d) => sum + d.done, 0) / possible) * 100) : 0
 
   return (
-    <div className="glass-card" style={{ padding: '1rem 1.1rem' }}>
-      <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
-        <span className="section-label flex items-center gap-1.5">
-          <TrendingUp size={13} style={{ color: CYAN }} /> This Week
-        </span>
-        <span style={{ fontFamily: MONO, fontSize: 15, fontWeight: 700, color: pctColor }}>
-          {weeklyPct}%
-        </span>
+    <section className="glass-card p-4 sm:p-5">
+      <div className="flex items-baseline justify-between mb-3">
+        <h2 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>This week</h2>
+        <span className="text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>{pct}% done</span>
       </div>
-      <div className="flex justify-between" style={{ maxWidth: 360, margin: '0 auto' }}>
-        {days.map(({ date, key }) => {
-          const dayDone = goodHabits.length > 0 &&
-            goodHabits.every(h => h.entries?.[key]?.status === 'done')
+      <div className="grid grid-cols-7 gap-1.5 sm:gap-3">
+        {days.map(({ date, key, done }) => {
+          const share = goodHabits.length ? done / goodHabits.length : 0
           const isToday = key === today
           return (
-            <div key={key} className="flex flex-col items-center gap-1.5">
-              <span style={{ fontSize: 10, color: isToday ? CYAN : 'var(--text-muted)', fontWeight: isToday ? 700 : 400 }}>
-                {format(date, 'EEEEE')}
+            <div key={key} className="flex flex-col items-center gap-1.5" title={`${format(date, 'EEEE')}: ${done} of ${goodHabits.length}`}>
+              <span className="text-xs" style={{ color: isToday ? 'var(--accent)' : 'var(--text-secondary)', fontWeight: isToday ? 700 : 500 }}>
+                {format(date, 'EEE')}
               </span>
-              <div style={{
-                width: 13, height: 13, borderRadius: '50%',
-                background: dayDone ? LIME : 'transparent',
-                border: dayDone ? 'none' : '1.5px solid var(--border-glass)',
-                boxShadow: isToday ? `0 0 0 1.5px ${CYAN}` : 'none',
-              }} />
+              <div className="relative w-full h-14 rounded-xl overflow-hidden" style={{ background: 'var(--bg-glass)' }}>
+                <div className="absolute inset-x-0 bottom-0 transition-[height] duration-300" style={{ height: `${share * 100}%`, background: 'var(--accent)' }} />
+                {share === 1 && (
+                  <Check size={18} strokeWidth={3} className="absolute inset-0 m-auto" style={{ color: 'var(--on-accent)' }} />
+                )}
+              </div>
             </div>
           )
         })}
       </div>
-    </div>
+    </section>
   )
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   HABIT ROW — glass-card: icon · name/streak · secondary states · check circle
-───────────────────────────────────────────────────────────────────────────── */
-function SmallStateBtn({ id, title, active, activeColor, onClick, children }) {
+function SmallButton({ id, label, pressed, onClick, children }) {
   return (
     <button
-      id={id}
-      title={title}
-      onClick={onClick}
-      className="flex items-center justify-center flex-shrink-0 transition-all active:scale-90"
+      id={id} title={label} aria-label={label} aria-pressed={pressed} onClick={onClick}
+      className="w-9 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
       style={{
-        width: 28, height: 28, borderRadius: '50%',
-        border: active ? `1.5px solid ${activeColor}` : '1px solid var(--border-subtle)',
-        background: active ? `color-mix(in srgb, ${activeColor} 12%, transparent)` : 'transparent',
-        color: active ? activeColor : 'var(--text-muted)',
-        cursor: 'pointer',
+        background: pressed ? 'var(--bg-glass)' : 'transparent',
+        color: pressed ? 'var(--text-primary)' : 'var(--text-muted)',
       }}
     >
       {children}
@@ -250,27 +180,20 @@ function SmallStateBtn({ id, title, active, activeColor, onClick, children }) {
 }
 
 function HabitRow({ habit }) {
-  const { dispatch, getHabitStreak, settings, notify, recalcPoints } = useApp()
-  const today = todayKey()
-  const entry = habit.entries?.[today]
-  const status = entry?.status
+  const { dispatch, getHabitStreak } = useApp()
+  const { logHabit } = useQuickActions()
+  const status = habit.entries?.[todayKey()]?.status
   const streak = getHabitStreak(habit.id)
   const isBad = habit.type === 'bad'
-  const isChecked = isBad ? status === 'clean' : status === 'done'
+  const goal = isBad ? 'clean' : 'done'
+  const checked = status === goal
+  const toggle = (value) => logHabit(habit, status === value ? null : value)
 
-  const logHabit = (s) => {
-    dispatch({ type: 'LOG_HABIT', payload: { habitId: habit.id, date: today, status: s } })
-    setTimeout(recalcPoints, 100)
-    const isSuccess = habit.type === 'good' ? s === 'done' : s === 'clean'
-    if (isSuccess) {
-      if (settings?.soundEffectsEnabled !== false) playVictorySound()
-      // Streak notification — fires every time a habit is successfully logged
-      const streakMsg = streak >= 1
-        ? `${habit.icon} "${habit.name}" streak is live — ${streak + 1} days strong!`
-        : `${habit.icon} "${habit.name}" marked done. Keep it up!`
-      notify('Streak Flaming! 🔥', streakMsg, 'streak')
-    }
-  }
+  const note = {
+    skipped: 'Skipped today',
+    failed: 'Missed today',
+    done: isBad ? 'Slipped today' : null,
+  }[status]
 
   const deleteHabit = () => {
     if (confirm(`Delete "${habit.name}"? All history will be lost.`)) {
@@ -279,122 +202,47 @@ function HabitRow({ habit }) {
   }
 
   return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.9 }}
-      className="glass-card flex items-center gap-3"
-      style={{
-        padding: '0.75rem 0.9rem',
-        transition: 'border-color 0.25s, background 0.25s',
-        ...(isChecked
-          ? { borderColor: 'rgb(var(--success-rgb)/0.45)', background: 'rgb(var(--success-rgb)/0.07)' }
-          : isBad && status === 'done'
-            ? { borderColor: 'rgb(var(--danger-rgb)/0.4)', background: 'rgb(var(--danger-rgb)/0.06)' }
-            : {}),
-      }}
-    >
-      {/* Icon */}
-      <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl flex-shrink-0"
-        style={{ background: isChecked ? 'rgb(var(--success-rgb)/0.12)' : 'var(--bg-glass)' }}>
-        {habit.icon}
-      </div>
-
-      {/* Name + meta */}
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)', margin: 0 }}>
-          {habit.name}
-        </p>
-        <div className="flex items-center gap-2" style={{ marginTop: 1 }}>
-          <span className="text-xs capitalize" style={{ color: isBad ? CORAL : 'var(--text-muted)' }}>
-            {habit.category}
+    <li className="flex items-center gap-1">
+      <button
+        id={`habit-${habit.id}-${goal}`}
+        role="checkbox" aria-checked={checked}
+        title={isBad ? 'Avoided today' : 'Done today'}
+        onClick={() => toggle(goal)}
+        className="flex-1 min-w-0 flex items-center gap-3 min-h-[60px] text-left"
+      >
+        <CheckCircle checked={checked} size={34} />
+        <span className="w-8 text-center text-2xl leading-none flex-shrink-0" aria-hidden="true">{habit.icon}</span>
+        <span className="min-w-0">
+          <span className="block text-base font-semibold break-words leading-snug" style={{ color: 'var(--text-primary)' }}>{habit.name}</span>
+          <span className="flex items-center gap-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
+            {note || (streak > 0
+              ? <><Flame size={13} /> {streak} {streak === 1 ? 'day' : 'days'}</>
+              : <span className="capitalize">{habit.category}</span>)}
           </span>
-          {streak > 0 && (
-            <span className="text-xs font-semibold flex items-center gap-0.5" style={{ color: LIME, fontFamily: MONO }}>
-              <Flame size={10} /> {streak}d
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Delete */}
-      <button onClick={deleteHabit} className="p-1 transition-colors flex-shrink-0"
-        style={{ color: 'var(--text-muted)', opacity: 0.5 }}
-        onMouseEnter={e => { e.currentTarget.style.color = CORAL; e.currentTarget.style.opacity = 1 }}
-        onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.opacity = 0.5 }}>
-        <Trash2 size={14} />
+        </span>
       </button>
 
-      {/* Secondary states */}
       {isBad ? (
-        <SmallStateBtn
-          id={`habit-${habit.id}-done`}
-          title="Did it (slipped)"
-          active={status === 'done'}
-          activeColor={CORAL}
-          onClick={() => logHabit(status === 'done' ? null : 'done')}
-        >
-          <X size={13} />
-        </SmallStateBtn>
+        <SmallButton id={`habit-${habit.id}-done`} label="Slipped today" pressed={status === 'done'} onClick={() => toggle('done')}>
+          <X size={18} />
+        </SmallButton>
       ) : (
         <>
-          <SmallStateBtn
-            id={`habit-${habit.id}-skip`}
-            title="Skip today"
-            active={status === 'skipped'}
-            activeColor={CYAN}
-            onClick={() => logHabit(status === 'skipped' ? null : 'skipped')}
-          >
-            <SkipForward size={12} />
-          </SmallStateBtn>
-          <SmallStateBtn
-            id={`habit-${habit.id}-fail`}
-            title="Failed today"
-            active={status === 'failed'}
-            activeColor={CORAL}
-            onClick={() => logHabit(status === 'failed' ? null : 'failed')}
-          >
-            <X size={13} />
-          </SmallStateBtn>
+          <SmallButton id={`habit-${habit.id}-skip`} label="Skip today" pressed={status === 'skipped'} onClick={() => toggle('skipped')}>
+            <SkipForward size={17} />
+          </SmallButton>
+          <SmallButton id={`habit-${habit.id}-fail`} label="Missed today" pressed={status === 'failed'} onClick={() => toggle('failed')}>
+            <X size={18} />
+          </SmallButton>
         </>
       )}
-
-      {/* Check circle — done (good) / resisted (bad) */}
-      <button
-        id={isBad ? `habit-${habit.id}-clean` : `habit-${habit.id}-done`}
-        title={isBad ? 'Resisted today' : 'Done today'}
-        onClick={() => logHabit(isChecked ? null : (isBad ? 'clean' : 'done'))}
-        className="flex items-center justify-center flex-shrink-0 transition-all active:scale-90"
-        style={{
-          width: 36, height: 36, borderRadius: '50%',
-          border: isChecked ? `1.5px solid ${LIME}` : '1.5px solid var(--border-glass)',
-          background: isChecked ? 'rgb(var(--success-rgb)/0.15)' : 'transparent',
-          cursor: 'pointer',
-          transition: 'border-color 0.2s, background 0.2s',
-        }}
-      >
-        <AnimatePresence>
-          {isChecked && (
-            <motion.span
-              initial={{ scale: 0, rotate: -30 }}
-              animate={{ scale: 1, rotate: 0 }}
-              exit={{ scale: 0 }}
-              transition={{ type: 'spring', stiffness: 500, damping: 22 }}
-              className="flex"
-            >
-              <Check size={17} style={{ color: LIME }} strokeWidth={3} />
-            </motion.span>
-          )}
-        </AnimatePresence>
-      </button>
-    </motion.div>
+      <SmallButton label={`Delete ${habit.name}`} onClick={deleteHabit}>
+        <Trash2 size={16} />
+      </SmallButton>
+    </li>
   )
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   MAIN COMPONENT
-───────────────────────────────────────────────────────────────────────────── */
 export default function Habits() {
   const { habits } = useApp()
   const [addOpen, setAddOpen] = useState(false)
@@ -402,99 +250,45 @@ export default function Habits() {
 
   const goodHabits = Object.values(habits).filter(h => h.type === 'good')
   const badHabits = Object.values(habits).filter(h => h.type === 'bad')
-
   const shown = tab === 'good' ? goodHabits : badHabits
 
-  // Group by time-of-day, keeping TIME_GROUPS order; empty groups skipped.
   const grouped = TIME_GROUPS
     .map(g => ({ ...g, items: shown.filter(h => timeGroupOf(h) === g.id) }))
     .filter(g => g.items.length > 0)
 
   return (
-    <div className="space-y-4 page-enter">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-display font-bold" style={{ color: 'var(--text-primary)' }}>Habit Tracker</h1>
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Build consistency, one day at a time</p>
-        </div>
-        <button id="habit-add-btn" onClick={() => setAddOpen(true)}
-          className="glass-btn glass-btn-accent"
-          style={{ width: 36, height: 36, minHeight: 36, padding: 0 }}>
-          <Plus size={18} style={{ color: CYAN }} />
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="page-title">Habits</h1>
+        <button id="habit-add-btn" onClick={() => setAddOpen(true)} className="glass-btn glass-btn-accent px-4 text-sm font-bold">
+          <Plus size={18} strokeWidth={2.5} /> New
         </button>
       </div>
 
-      {/* Week view strip */}
       <WeekStrip goodHabits={goodHabits} />
 
-      {/* Tab toggle */}
-      <div className="flex rounded-xl p-1" style={{ background: 'var(--bg-glass)' }}>
-        <button id="habits-tab-good" onClick={() => setTab('good')}
-          className="flex-1 py-2 rounded-lg text-sm font-semibold transition-all"
-          style={tab === 'good'
-            ? { background: 'rgb(var(--success-rgb)/0.15)', color: LIME, border: '1px solid rgb(var(--success-rgb)/0.35)' }
-            : { color: 'var(--text-muted)', border: '1px solid transparent' }}>
-          ✅ Good Habits ({goodHabits.length})
-        </button>
-        <button id="habits-tab-bad" onClick={() => setTab('bad')}
-          className="flex-1 py-2 rounded-lg text-sm font-semibold transition-all"
-          style={tab === 'bad'
-            ? { background: 'rgb(var(--danger-rgb)/0.12)', color: CORAL, border: '1px solid rgb(var(--danger-rgb)/0.35)' }
-            : { color: 'var(--text-muted)', border: '1px solid transparent' }}>
-          ⚠️ To Reduce ({badHabits.length})
-        </button>
+      <div className="segmented">
+        <button id="habits-tab-good" aria-pressed={tab === 'good'} onClick={() => setTab('good')}>Building ({goodHabits.length})</button>
+        <button id="habits-tab-bad" aria-pressed={tab === 'bad'} onClick={() => setTab('bad')}>Stopping ({badHabits.length})</button>
       </div>
 
-      {/* Habit list — grouped by time of day */}
-      <div className="space-y-3">
-        <AnimatePresence mode="popLayout">
-          {shown.length === 0 ? (
-            <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-              className="glass-card p-8 text-center flex flex-col items-center justify-center">
-              <p className="text-3xl mb-2">{tab === 'good' ? '🌱' : '🎯'}</p>
-              <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                No {tab === 'bad' ? 'bad habits to track' : 'habits yet'}
-              </p>
-              <p className="text-xs mt-1 mb-4" style={{ color: 'var(--text-muted)' }}>
-                Create your custom {tab === 'good' ? 'good habit' : 'bad habit'} here
-              </p>
-              <button
-                id="habit-add-empty-btn"
-                onClick={() => setAddOpen(true)}
-                className="glass-btn glass-btn-accent"
-                style={{ padding: '0.6rem 1.1rem', fontSize: 12, fontWeight: 700 }}
-              >
-                <Plus size={14} /> Add Habit
-              </button>
-            </motion.div>
-          ) : (
-            grouped.map(group => (
-              <motion.div key={group.id} layout className="space-y-2">
-                <p className="section-label" style={{ margin: '0.35rem 0.25rem 0' }}>{group.label}</p>
-                {group.items.map(h => <HabitRow key={h.id} habit={h} />)}
-              </motion.div>
-            ))
-          )}
-        </AnimatePresence>
-
-        {shown.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="pt-2"
-          >
-            <button
-              id="habit-add-bottom-btn"
-              onClick={() => setAddOpen(true)}
-              className="glass-btn w-full"
-              style={{ padding: '0.75rem', fontSize: 12, fontWeight: 700 }}
-            >
-              <Plus size={16} style={{ color: CYAN }} /> Add Custom Habit
-            </button>
-          </motion.div>
-        )}
-      </div>
+      {shown.length === 0 ? (
+        <div className="glass-card p-8 text-center">
+          <p className="text-base mb-4" style={{ color: 'var(--text-secondary)' }}>
+            {tab === 'good' ? 'Start with one small habit you can do every day.' : 'Add something you want to do less of.'}
+          </p>
+          <button id="habit-add-empty-btn" onClick={() => setAddOpen(true)} className="glass-btn glass-btn-accent px-5 text-sm font-bold">
+            <Plus size={18} /> Add a habit
+          </button>
+        </div>
+      ) : (
+        grouped.map(group => (
+          <section key={group.id} className="glass-card px-4 pt-4 pb-2">
+            <h2 className="section-label">{group.label}</h2>
+            <ul>{group.items.map(h => <HabitRow key={h.id} habit={h} />)}</ul>
+          </section>
+        ))
+      )}
 
       <AddHabitModal isOpen={addOpen} onClose={() => setAddOpen(false)} />
     </div>

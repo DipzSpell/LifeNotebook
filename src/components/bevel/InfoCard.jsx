@@ -46,7 +46,7 @@ export default function InfoCard({
           )}
           <span style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--text-primary)' }}>{title}</span>
           {badge && (
-            <span style={{ fontSize: 10, fontWeight: 800, padding: '2px 8px', borderRadius: 20, background: `color-mix(in srgb, ${hex} 12%, transparent)`, color: hex }}>
+            <span style={{ fontSize: 13, fontWeight: 800, padding: '2px 8px', borderRadius: 20, background: `color-mix(in srgb, ${hex} 12%, transparent)`, color: hex }}>
               {badge}
             </span>
           )}

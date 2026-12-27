@@ -25,7 +25,7 @@ export default function ProgressRing({ pct = 0, size = 48, stroke = 4, color = '
         <circle
           cx={size / 2} cy={size / 2} r={r}
           fill="none"
-          stroke="rgba(255,255,255,0.08)"
+          stroke="var(--border-subtle)"
           strokeWidth={stroke}
         />
         {/* Fill */}
@@ -43,7 +43,7 @@ export default function ProgressRing({ pct = 0, size = 48, stroke = 4, color = '
       </svg>
       {label !== undefined && (
         <span
-          className="absolute text-[9px] font-bold font-mono leading-none"
+          className="absolute text-xs font-bold font-mono leading-none"
           style={{ color, rotate: '0deg' }}
         >
           {label}

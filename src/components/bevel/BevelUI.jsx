@@ -66,7 +66,7 @@ export function BevelCard({ children, className = '', style = {}, onClick, as = 
 export function BevelLabel({ children, style = {} }) {
   return (
     <p style={{
-      fontSize: 11,
+      fontSize: 13,
       fontWeight: 700,
       textTransform: 'uppercase',
       letterSpacing: '0.06em',
@@ -86,7 +86,7 @@ export function TrendArrow({ value, suffix = '' }) {
   const Icon = up ? TrendingUp : TrendingDown
   const color = up ? BEVEL.green : BEVEL.red
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, color, fontSize: 12, fontWeight: 700 }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, color, fontSize: 13, fontWeight: 700 }}>
       <Icon size={12} />
       {Math.abs(value)}{suffix}
     </span>
@@ -139,7 +139,7 @@ export function PillTabs({ tabs, active, onChange }) {
             style={{
               padding: '0.45rem 1rem',
               borderRadius: 999,
-              fontSize: 12.5,
+              fontSize: 13,
               fontWeight: 700,
               border: isActive ? 'none' : '1px solid var(--bevel-border)',
               background: isActive ? 'var(--text-primary)' : 'var(--bg-glass)',
@@ -173,7 +173,7 @@ export function BevelPill({ icon, label, onClick, color = BEVEL.green, id }) {
       >
         {icon}
       </span>
-      <span style={{ fontSize: 12.5, fontWeight: 700, color: BEVEL.text, whiteSpace: 'nowrap' }}>{label}</span>
+      <span style={{ fontSize: 13, fontWeight: 700, color: BEVEL.text, whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   )
 }
@@ -184,8 +184,8 @@ export function StatBar({ label, value, max = 100, color = BEVEL.green, unit = '
   return (
     <div>
       <div className="flex items-center justify-between mb-1.5">
-        <span style={{ fontSize: 12.5, fontWeight: 600, color: BEVEL.text }}>{label}</span>
-        <span style={{ fontSize: 12, fontWeight: 700, color }}>
+        <span style={{ fontSize: 13, fontWeight: 600, color: BEVEL.text }}>{label}</span>
+        <span style={{ fontSize: 13, fontWeight: 700, color }}>
           {value}{unit} <span style={{ color: BEVEL.muted, fontWeight: 500 }}>/ {max}{unit}</span>
         </span>
       </div>

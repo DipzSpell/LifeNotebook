@@ -1,119 +1,122 @@
 /*
- * theme.css — the design system single source of truth.
- * Imported globally via index.css (before @tailwind base). .glass-btn /
- * .glass-card / .glass-input here are the only definitions of those classes
- * in the app (old duplicates removed from src/theme.css and index.css).
+ * theme.css — design tokens and base components. The only place a theme
+ * colour is written.
  *
- * MULTI-THEME TOKENS
- * Every token below is redefined per [data-theme="..."] block — there is
- * no bare :root fallback for the palette (only the font-family constant
- * lives at :root). This is deliberate: a :root default plus per-theme
- * overrides is exactly the pattern that caused the old bug where some
- * components picked up the :root value and others picked up the theme
- * value depending on CSS source order. One block per theme, one value per
- * token, no ambiguity.
+ * Themes: light (default) and dark share one colourful look; synthwave,
+ * midnight and matrix are older palettes kept for people who use them.
+ * Everything else reads the variables, so a theme switch needs no rebuild.
  *
- * --accent used to collide with a legacy per-theme --accent defined in
- * index.css (emerald/pink/gold depending on theme) — that legacy variable
- * has been removed from index.css; this file is now the only place --accent
- * is set, for every theme. Components should always reference var(--accent)
- * (or the useThemeColors() hook in JS) rather than a literal hex, so theme
- * switches propagate everywhere without a rebuild.
- *
- * JS-side (recharts, SVG gradients, inline styles): use the useThemeColors()
- * hook (src/hooks/useThemeColors.js) instead of hardcoded hex — it reads
- * these exact custom properties live off the DOM and re-reads on theme
- * change, so a chart's stroke/fill always matches the active theme.
- *
- * --warning is the 4th semantic accent (amber/caution — "skipped", not yet
- * "danger") alongside --success/--danger/--special; added because several
- * components had their own hardcoded amber literal for this exact state.
- *
- * --accent-rgb/--success-rgb/--danger-rgb are "R G B" triplet copies of the
- * same three hex tokens, added so tailwind.config.js can remap the stock
- * Tailwind `cyan`/`lime`/`red`/`emerald` color scales to
- * rgb(var(--x-rgb) / <alpha-value>) — that's what makes Tailwind's opacity
- * modifiers (bg-cyan-400/10 etc.) still work. Those Tailwind names were
- * used all over the app as a stand-in for accent/success/danger (their
- * default hex happens to equal this theme's values by coincidence), which
- * is exactly why those elements stayed frozen on the old theme after a
- * switch — the classes were never actually reading a theme token before.
+ * - --bg-base page, --bg-card a card, --bg-elevated sheets, inputs and the
+ *   sidebar, --bg-glass a tint for things nested inside a card.
+ * - --tint-* are the per-topic tile colours (water, steps, sleep, …). They mean
+ *   the same thing on every page.
+ * - *-rgb are space-separated copies for rgb(var(--x-rgb) / alpha).
+ * - Accent, success, danger, special and warning must stay plain hex:
+ *   useThemeColors() users append an alpha suffix to them.
  */
 
-/* JetBrains Mono — used by .stat-number and mono numerals, theme-independent */
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&display=swap');
-
-/* ── DARK (default) — cyan hero accent, lime success ────────────────────── */
+/* Defaults every theme can override */
 :root,
-[data-theme="dark"] {
-  --bg-base: #0B0E14;
-  --bg-elevated: #151A23;
-  --bg-glass: rgba(255, 255, 255, 0.06);
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-glass: rgba(255, 255, 255, 0.14);
-
-  --accent: #22D3EE;
-  /* *-rgb: space-separated — rgb(var(--x-rgb) / alpha) is invalid with commas */
-  --accent-rgb: 34 211 238;
-  --accent-glow: rgba(34, 211, 238, 0.25);
-  --success: #A3E635;
-  --success-rgb: 163 230 53;
-  --danger: #F87171;
-  --danger-rgb: 248 113 113;
-  --special: #A78BFA;
-  --special-rgb: 167 139 250;
-  --warning: #FBBF24;
-  --warning-rgb: 251 191 36;
-
-  --text-primary: #F1F5F9;
-  --text-secondary: #94A3B8;
-  --text-muted: #64748B;
-
-  --chart-line: var(--accent);
-  --chart-fill-from: rgba(34, 211, 238, 0.30);
-  --chart-fill-to: rgba(34, 211, 238, 0);
-
-  --heat-0: rgba(255, 255, 255, 0.04);
-  --heat-1: rgba(163, 230, 53, 0.20);
-  --heat-2: rgba(163, 230, 53, 0.35);
-  --heat-3: rgba(163, 230, 53, 0.55);
-  --heat-4: rgba(163, 230, 53, 0.80);
+[data-theme] {
+  --bg-card: var(--bg-elevated);
+  --on-accent: #14121F;
+  --tint-water: color-mix(in srgb, #38A3F5 24%, var(--bg-elevated));
+  --tint-steps: color-mix(in srgb, #F5A524 24%, var(--bg-elevated));
+  --tint-sleep: color-mix(in srgb, #F2668B 24%, var(--bg-elevated));
+  --tint-mood:  color-mix(in srgb, #F2C53D 22%, var(--bg-elevated));
+  --tint-tasks: color-mix(in srgb, #2FBF7F 22%, var(--bg-elevated));
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
 }
 
-/* ── LIGHT — soft white bases, darker hues for contrast on white ────────── */
+/* ── LIGHT (default) — white page, lavender cards, violet accent ────────── */
+:root:not([data-theme]),
 [data-theme="light"],
 [data-theme="frost"] {
-  --bg-base: #F8FAFC;
+  --bg-base: #FFFFFF;
+  --bg-card: #F3F1FF;
   --bg-elevated: #FFFFFF;
-  --bg-glass: rgba(15, 23, 42, 0.04);
-  --border-subtle: rgba(15, 23, 42, 0.08);
-  --border-glass: rgba(15, 23, 42, 0.16);
+  --bg-glass: rgba(91, 69, 224, 0.08);
+  --border-subtle: rgba(48, 36, 120, 0.12);
+  --border-glass: rgba(48, 36, 120, 0.30);
 
-  --accent: #0284C7;
-  --accent-rgb: 2 132 199;
-  --accent-glow: rgba(2, 132, 199, 0.18);
-  --success: #65A30D;
-  --success-rgb: 101 163 13;
-  --danger: #DC2626;
-  --danger-rgb: 220 38 38;
-  --special: #7C3AED;
-  --special-rgb: 124 58 237;
-  --warning: #D97706;
-  --warning-rgb: 217 119 6;
+  --accent: #5B45E0;
+  --accent-rgb: 91 69 224;
+  --accent-glow: rgba(91, 69, 224, 0.20);
+  --on-accent: #FFFFFF;
+  --success: #14784A;
+  --success-rgb: 20 120 74;
+  --danger: #C8294A;
+  --danger-rgb: 200 41 74;
+  --special: #B0307A;
+  --special-rgb: 176 48 122;
+  --warning: #9A5B00;
+  --warning-rgb: 154 91 0;
 
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
-  --text-muted: #94A3B8;
+  --text-primary: #1E1B3A;
+  --text-secondary: #4A4668;
+  --text-muted: #656182;
+
+  --tint-water: #D9F0FF;
+  --tint-steps: #FFE9C7;
+  --tint-sleep: #FFDDE6;
+  --tint-mood: #FFF3BF;
+  --tint-tasks: #D8F5E5;
+  --shadow-pop: 0 12px 32px rgba(48, 36, 120, 0.18);
+  color-scheme: light;
 
   --chart-line: var(--accent);
-  --chart-fill-from: rgba(2, 132, 199, 0.22);
-  --chart-fill-to: rgba(2, 132, 199, 0);
+  --chart-fill-from: rgba(91, 69, 224, 0.22);
+  --chart-fill-to: rgba(91, 69, 224, 0);
 
-  --heat-0: rgba(15, 23, 42, 0.04);
-  --heat-1: rgba(101, 163, 13, 0.18);
-  --heat-2: rgba(101, 163, 13, 0.32);
-  --heat-3: rgba(101, 163, 13, 0.50);
-  --heat-4: rgba(101, 163, 13, 0.75);
+  --heat-0: rgba(91, 69, 224, 0.06);
+  --heat-1: rgba(91, 69, 224, 0.18);
+  --heat-2: rgba(91, 69, 224, 0.34);
+  --heat-3: rgba(91, 69, 224, 0.52);
+  --heat-4: rgba(91, 69, 224, 0.72);
+}
+
+/* ── DARK — the same colours at night ───────────────────────────────────── */
+[data-theme="dark"] {
+  --bg-base: #13111E;
+  --bg-card: #1F1C30;
+  --bg-elevated: #1A1829;
+  --bg-glass: rgba(180, 168, 255, 0.09);
+  --border-subtle: rgba(200, 190, 255, 0.13);
+  --border-glass: rgba(200, 190, 255, 0.32);
+
+  --accent: #A799FF;
+  --accent-rgb: 167 153 255;
+  --accent-glow: rgba(167, 153, 255, 0.22);
+  --on-accent: #17132E;
+  --success: #5FD49A;
+  --success-rgb: 95 212 154;
+  --danger: #FF8199;
+  --danger-rgb: 255 129 153;
+  --special: #F58FC4;
+  --special-rgb: 245 143 196;
+  --warning: #F5BE5B;
+  --warning-rgb: 245 190 91;
+
+  --text-primary: #F4F2FF;
+  --text-secondary: #CBC6E4;
+  --text-muted: #A19BBF;
+
+  --tint-water: #173650;
+  --tint-steps: #473413;
+  --tint-sleep: #4B2233;
+  --tint-mood: #423A14;
+  --tint-tasks: #163D2C;
+
+  --chart-line: var(--accent);
+  --chart-fill-from: rgba(167, 153, 255, 0.28);
+  --chart-fill-to: rgba(167, 153, 255, 0);
+
+  --heat-0: rgba(200, 190, 255, 0.06);
+  --heat-1: rgba(167, 153, 255, 0.20);
+  --heat-2: rgba(167, 153, 255, 0.36);
+  --heat-3: rgba(167, 153, 255, 0.54);
+  --heat-4: rgba(167, 153, 255, 0.76);
 }
 
 /* ── SYNTHWAVE — deep purple bases, hot pink/magenta accent ─────────────── */
@@ -139,7 +142,7 @@
 
   --text-primary: #FFFFFF;
   --text-secondary: rgba(255, 255, 255, 0.65);
-  --text-muted: rgba(255, 255, 255, 0.40);
+  --text-muted: rgba(255, 255, 255, 0.60);
 
   --chart-line: var(--accent);
   --chart-fill-from: rgba(236, 72, 153, 0.30);
@@ -174,7 +177,7 @@
 
   --text-primary: #FBF3E7;
   --text-secondary: rgba(251, 243, 231, 0.65);
-  --text-muted: rgba(251, 243, 231, 0.40);
+  --text-muted: rgba(251, 243, 231, 0.60);
 
   --chart-line: var(--accent);
   --chart-fill-from: rgba(240, 180, 41, 0.28);
@@ -209,7 +212,7 @@
 
   --text-primary: #E7FFE9;
   --text-secondary: rgba(180, 255, 190, 0.65);
-  --text-muted: rgba(150, 255, 160, 0.42);
+  --text-muted: rgba(150, 255, 160, 0.60);
 
   --chart-line: var(--accent);
   --chart-fill-from: rgba(34, 197, 94, 0.30);
@@ -222,102 +225,49 @@
   --heat-4: rgba(132, 204, 22, 0.85);
 }
 
-/* ── Background blobs ─────────────────────────────────────────────────────
-   Two fixed, heavily-blurred radial gradients pinned behind all content.
-   Colors come from --accent / --special, so every theme gets its own
-   blob tint automatically. */
-.theme-bg-blobs {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.theme-bg-blobs::before,
-.theme-bg-blobs::after {
-  content: '';
-  position: absolute;
-  width: 60vw;
-  height: 60vw;
-  border-radius: 50%;
-  filter: blur(120px);
-}
-
-.theme-bg-blobs::before {
-  top: -10%;
-  right: -10%;
-  background: var(--accent);
-  opacity: 0.07;
-}
-
-.theme-bg-blobs::after {
-  bottom: -10%;
-  left: -10%;
-  background: var(--special);
-  opacity: 0.06;
-}
-
-/* ── Glass button ─────────────────────────────────────────────────────── */
+/* ── Buttons ──────────────────────────────────────────────────────────── */
 .glass-btn {
-  /* display/align/gap/min-height kept from the prior system: several
-     buttons (e.g. InfoCard's CTA) rely on this being a flex container
-     for `justify-between` to work — dropping it breaks their layout. */
+  /* A flex container: several buttons rely on it for `justify-between` */
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 44px;
   background: var(--bg-glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--border-glass);
+  border: 1px solid transparent;
   border-radius: 14px;
   color: var(--text-primary);
   cursor: pointer;
-  transition: background 0.2s ease, transform 0.2s ease;
+  transition: background 0.15s ease, transform 0.15s ease;
 }
 
-.glass-btn:hover {
-  background: var(--border-glass);
-  transform: translateY(-1px);
-}
+.glass-btn:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.glass-btn:active { transform: scale(0.97); }
+.glass-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 
-.glass-btn:active {
-  transform: scale(0.98);
-}
+/* The one main action on a screen: solid, with readable content on top */
+.glass-btn-accent { background: var(--accent); }
+.glass-btn-accent,
+.glass-btn-accent * { color: var(--on-accent) !important; }
+.glass-btn-accent:hover { background: color-mix(in srgb, var(--accent) 88%, var(--text-primary)); }
 
-.glass-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.glass-btn-accent {
-  background: color-mix(in srgb, var(--accent) 15%, transparent);
-  border: 1px solid var(--accent);
-  box-shadow: 0 0 16px var(--accent-glow);
-}
-
-.glass-btn-accent:hover {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
-}
-
-/* ── Glass input — textareas & text fields ────────────────────────────── */
-.glass-input {
-  width: 100%;
-  background: var(--bg-elevated);
+/* ── Text fields ──────────────────────────────────────────────────────── */
+.glass-input,
+select {
+  background-color: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
-  padding: 0.6rem 0.75rem;
-  font-size: 13px;
   color: var(--text-primary);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.glass-input::placeholder {
-  color: var(--text-muted);
+.glass-input {
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  font-size: 15px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
+
+.glass-input::placeholder { color: var(--text-muted); }
 
 .glass-input:focus {
   outline: none;
@@ -325,31 +275,82 @@
   box-shadow: 0 0 0 3px var(--accent-glow);
 }
 
-/* ── Glass card ───────────────────────────────────────────────────────── */
+/* ── Cards ────────────────────────────────────────────────────────────── */
 .glass-card {
-  background: var(--bg-glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  border: 1px solid transparent;
   border-radius: 20px;
 }
 
-/* ── Typography utilities ─────────────────────────────────────────────── */
-.stat-number {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-weight: 700;
-  font-size: 36px;
+/* ── Segmented control: a row of choices, one of them on ──────────────── */
+.segmented {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--bg-card);
 }
 
-@media (max-width: 640px) {
-  .stat-number {
-    font-size: 30px;
-  }
+.segmented > button {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 6px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.segmented > button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ── Choice chip: one of several options that wrap ───────────────────── */
+.choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--bg-glass);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.choice[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ── Type ─────────────────────────────────────────────────────────────── */
+.stat-number {
+  font-weight: 800;
+  font-size: 28px;
+  letter-spacing: -0.01em;
 }
 
 .section-label {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 1.5px;
-  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.page-title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+/* ── Keyboard focus — visible on every control ────────────────────────── */
+:where(button, a, [role="button"], input[type="checkbox"]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

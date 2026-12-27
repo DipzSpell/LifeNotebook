@@ -42,7 +42,7 @@ export default function StatCard({
       <div className="flex items-start justify-between mb-2">
         <div className="flex items-center gap-1.5">
           {Icon && <Icon size={13} style={{ color: 'var(--text-muted)' }} />}
-          <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-muted)' }}>{label}</span>
+          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-muted)' }}>{label}</span>
         </div>
         <ProgressRing pct={pct ?? 0} size={ringSize} stroke={4} from={hex} to={hex} mini />
       </div>
@@ -59,7 +59,7 @@ export default function StatCard({
         )}
         {trend !== undefined && trend !== null && trend !== 0 && (
           <span style={{
-            display: 'inline-flex', alignItems: 'center', gap: 2, fontSize: 11.5, fontWeight: 700,
+            display: 'inline-flex', alignItems: 'center', gap: 2, fontSize: 13, fontWeight: 700,
             color: trend > 0 ? 'var(--success)' : 'var(--danger)',
           }}>
             {trend > 0 ? <TrendingUp size={11} /> : <TrendingDown size={11} />}

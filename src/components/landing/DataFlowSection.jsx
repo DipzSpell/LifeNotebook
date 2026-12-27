@@ -25,7 +25,7 @@ function AppTile({ file }) {
     <div
       title={name}
       className="flex-shrink-0 w-12 h-12 sm:w-16 sm:h-16 mx-2 rounded-2xl flex items-center justify-center
-                 bg-white/[0.04] border border-white/10 shadow-lg backdrop-blur-sm"
+                 bg-[var(--bg-card)]"
     >
       <img src={iconSrc(file)} alt={name} className="w-7 h-7 sm:w-9 sm:h-9 object-contain rounded-md" />
     </div>
@@ -86,7 +86,7 @@ function FlowPath({ d, delay = 0 }) {
 const RAYS = [
   "M10,0 Q10,62 50,100",
   "M30,0 Q30,72 50,100",
-  "M50,0 L50,100",
+  "M50,0 L50.01,100",
   "M70,0 Q70,72 50,100",
   "M90,0 Q90,62 50,100",
 ];
@@ -115,7 +115,7 @@ export default function DataFlowSection() {
           className="mt-3 text-sm sm:text-base"
           style={{ color: "var(--text-secondary)" }}
         >
-          Your watch syncs to Google Fit — LNBook pulls it all in automatically.
+          Your watch app shares steps, sleep and heart rate, and LifeNotebook fills them in for you.
         </motion.p>
       </div>
 
@@ -125,7 +125,7 @@ export default function DataFlowSection() {
           <MarqueeRow files={ROW_1} direction="left" />
           <MarqueeRow files={ROW_2} direction="right" />
         </div>
-        <p className="text-center text-[11px] tracking-wide uppercase mt-3 mb-2" style={{ color: "var(--text-muted)" }}>
+        <p className="text-center text-sm mt-3 mb-2" style={{ color: "var(--text-muted)" }}>
           Smartwatch apps
         </p>
 
@@ -147,19 +147,11 @@ export default function DataFlowSection() {
         {/* ── Google Fit hub ── */}
         <div className="flex justify-center -mt-2">
           <div className="relative">
-            <motion.div
-              aria-hidden="true"
-              className="absolute inset-[-14px] rounded-full"
-              style={{ background: "radial-gradient(circle, rgba(var(--accent-rgb)/0.35) 0%, transparent 70%)" }}
-              animate={reduced ? {} : { opacity: [0.5, 0.9, 0.5], scale: [1, 1.12, 1] }}
-              transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
-            />
             <div
               className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center"
               style={{
                 background: "var(--bg-elevated)",
                 border: "1px solid var(--border-glass)",
-                boxShadow: "0 8px 24px rgba(0,0,0,0.35)",
               }}
             >
               <img src={iconSrc("Google Fit.png")} alt="Google Fit" className="w-9 h-9 sm:w-11 sm:h-11 object-contain rounded-lg" />
@@ -188,8 +180,8 @@ export default function DataFlowSection() {
           >
             <Logo size={36} className="rounded-xl" />
             <div className="text-left">
-              <p className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>LNBook</p>
-              <p className="text-xs" style={{ color: "var(--text-muted)" }}>Data syncs in seconds ⚡</p>
+              <p className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>LifeNotebook</p>
+              <p className="text-xs" style={{ color: "var(--text-muted)" }}>Steps, sleep, heart rate</p>
             </div>
           </motion.div>
         </div>

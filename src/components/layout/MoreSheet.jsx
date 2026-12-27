@@ -1,93 +1,48 @@
 /**
- * MoreSheet.jsx — Mobile "More" bottom sheet
- *
- * Slides up from the bottom (full width, rounded top corners, drag-handle
- * bar) listing the pages that don't fit in the 5-item BottomNav: Daily
- * Log, Fitness, Habits, Tasks, Profile.
+ * MoreSheet.jsx — bottom sheet with every page that isn't in the BottomNav.
  */
-import { motion, AnimatePresence } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
-import { BookOpen, Dumbbell, ListChecks, CheckSquare, User, X } from 'lucide-react'
+import { BookOpen, BookMarked, Dumbbell, CheckSquare, LineChart, Watch, User } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
+import Modal from '../ui/Modal'
 
-const SECONDARY_ITEMS = [
-  { key: 'log',     path: '/log',     icon: BookOpen,    label: 'Daily Log', sub: 'Log your day' },
-  { key: 'fitness', path: '/fitness', icon: Dumbbell,    label: 'Fitness',   sub: 'Workouts & steps' },
-  { key: 'habits',  path: '/habits',  icon: ListChecks,  label: 'Habits',    sub: 'Streaks & routines' },
-  { key: 'todo',    path: '/todo',    icon: CheckSquare, label: 'Tasks',     sub: 'To-dos & priorities' },
-  { key: 'profile', path: '/profile', icon: User,        label: 'Profile',  sub: 'Settings & stats' },
+const ITEMS = [
+  { path: '/todo',            icon: CheckSquare, label: 'Tasks',     sub: 'To-dos and reminders', tint: 'var(--tint-tasks)' },
+  { path: '/log',             icon: BookOpen,    label: 'Daily Log', sub: 'Your full day',        tint: 'var(--tint-mood)' },
+  { path: '/journal',         icon: BookMarked,  label: 'Journal',   sub: 'Notes and thoughts',   tint: 'var(--bg-glass)' },
+  { path: '/fitness',         icon: Dumbbell,    label: 'Fitness',   sub: 'Workouts and weight',  tint: 'var(--tint-steps)' },
+  { path: '/trading-journal', icon: LineChart,   label: 'Trades',    sub: 'Trading journal',      tint: 'var(--tint-water)' },
+  { path: '/health-sync',     icon: Watch,       label: 'Health',    sub: 'Watch and sync',       tint: 'var(--tint-sleep)' },
+  { path: '/profile',         icon: User,        label: 'Profile',   sub: 'Settings and badges',  tint: 'var(--bg-glass)' },
 ]
+
+// Pages that light up "More" in the bottom menu
+export const MORE_PATHS = [...ITEMS.map(i => i.path), '/love']
 
 export default function MoreSheet({ isOpen, onClose }) {
   const navigate = useNavigate()
   const { settings } = useApp()
-  const fitnessEnabled = settings?.fitnessTrackerEnabled !== false
-
-  const items = SECONDARY_ITEMS.filter(i => i.key !== 'fitness' || fitnessEnabled)
-
-  const go = (path) => {
-    onClose()
-    navigate(path)
-  }
+  const items = ITEMS.filter(i => i.path !== '/fitness' || settings?.fitnessTrackerEnabled !== false)
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm lg:hidden"
-          />
-          <motion.div
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%' }}
-            transition={{ type: 'spring', stiffness: 340, damping: 34 }}
-            className="fixed bottom-0 left-0 right-0 z-50 max-w-lg mx-auto lg:hidden
-                       bg-card border-t border-white/10 rounded-t-3xl pb-safe shadow-2xl"
+    <Modal isOpen={isOpen} onClose={onClose} title="More">
+      <div className="grid grid-cols-2 gap-3 !mt-0">
+        {items.map(({ path, icon: Icon, label, sub, tint }) => (
+          <button
+            key={path}
+            id={`more-sheet-${label.toLowerCase().replace(/\s+/g, '-')}`}
+            onClick={() => { onClose(); navigate(path) }}
+            className="flex flex-col items-start gap-3 p-4 text-left active:scale-[0.98] transition-transform"
+            style={{ background: tint, borderRadius: 18, color: 'var(--text-primary)' }}
           >
-            {/* Drag handle */}
-            <div className="flex justify-center pt-2.5 pb-1">
-              <div className="w-10 h-1.5 rounded-full bg-white/20" />
-            </div>
-
-            <div className="flex items-center justify-between px-5 pt-1 pb-3">
-              <h2 className="text-sm font-bold text-white">More</h2>
-              <button
-                onClick={onClose}
-                aria-label="Close"
-                className="w-9 h-9 rounded-full bg-white/5 flex items-center justify-center
-                           active:scale-90 transition-transform duration-150"
-              >
-                <X size={15} className="text-white/60" />
-              </button>
-            </div>
-
-            <div className="px-4 pb-5 grid grid-cols-2 gap-2.5">
-              {items.map(({ path, icon: Icon, label, sub }) => (
-                <button
-                  key={path}
-                  id={`more-sheet-${label.toLowerCase().replace(/\s+/g, '-')}`}
-                  onClick={() => go(path)}
-                  className="flex flex-col items-start gap-2 p-3.5 rounded-2xl bg-white/5 border border-white/8
-                             min-h-[88px] active:scale-95 transition-transform duration-150 text-left"
-                >
-                  <div className="w-9 h-9 rounded-xl bg-cyan-400/15 flex items-center justify-center flex-shrink-0">
-                    <Icon size={17} className="text-cyan-400" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold text-white leading-tight">{label}</p>
-                    <p className="text-[10px] text-white/35 leading-tight mt-0.5">{sub}</p>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+            <Icon size={22} />
+            <span>
+              <span className="block text-base font-bold leading-tight">{label}</span>
+              <span className="block text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>{sub}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </Modal>
   )
 }

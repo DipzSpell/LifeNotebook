@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Box } from "lucide-react";
+import { scrollToSection } from "../../lib/scrollToSection";
 import SplineEmbed from "./SplineEmbed";
 
 /** Mobile-only: don't auto-mount the (heavy) iframe on page load — show a
@@ -32,7 +33,7 @@ function TapToLoadScene() {
       >
         <Box size={22} style={{ color: "var(--accent)" }} />
       </div>
-      <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>Tap to explore in 3D ✨</p>
+      <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>Tap to explore in 3D</p>
       <p className="text-xs" style={{ color: "var(--text-muted)" }}>Drag to rotate</p>
     </button>
   );
@@ -41,9 +42,6 @@ function TapToLoadScene() {
 export default function HeroSection() {
   const reduced = useReducedMotion();
 
-  // Transparent section — the continuous background (base color + fixed
-  // blob layer) is painted once at the LandingPage root, so this section
-  // must not paint its own or a seam appears at its bottom edge.
   return (
     <section>
       <div
@@ -56,10 +54,10 @@ export default function HeroSection() {
             initial={{ opacity: 0, y: reduced ? 0 : 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
-            className="inline-block text-xs font-medium px-3 py-1.5 rounded-full"
-            style={{ background: "var(--bg-glass)", color: "var(--text-secondary)", border: "1px solid var(--border-subtle)" }}
+            className="inline-block text-sm font-semibold px-4 py-2 rounded-full"
+            style={{ background: "var(--tint-mood)", color: "var(--text-primary)" }}
           >
-            Free for everyone — for now ✨
+            Free for everyone, for now
           </motion.span>
 
           <motion.h1
@@ -67,23 +65,11 @@ export default function HeroSection() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
             className="mt-5 text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.12]"
-            style={{
-              // Logo palette: cyan glyph (#00FDFD) → azure badge (#0080FD),
-              // same family as the Spline cubes beside it.
-              background: "linear-gradient(90deg, #00FDFD, #0080FD)",
-              WebkitBackgroundClip: "text",
-              backgroundClip: "text",
-              color: "transparent",
-              // background-clip:text only paints within the element's box —
-              // without descender room the tail of "g" falls outside it and
-              // renders transparent (looks "cut off").
-              paddingBottom: "0.12em",
-              marginBottom: "-0.12em",
-            }}
+            style={{ color: "var(--text-primary)" }}
           >
             Track everything.
             <br />
-            Miss nothing.
+            <span style={{ color: "var(--accent)" }}>Miss nothing.</span>
           </motion.h1>
 
           <motion.p
@@ -93,7 +79,7 @@ export default function HeroSection() {
             className="mt-6 text-lg max-w-md mx-auto lg:mx-0"
             style={{ color: "var(--text-secondary)" }}
           >
-            Habits, journal, trades, fitness, and tasks — all synced, all in one place.
+            Habits, journal, trades, fitness and tasks, all in one place and on all your devices.
           </motion.p>
 
           <motion.div
@@ -102,11 +88,11 @@ export default function HeroSection() {
             transition={{ duration: 0.5, delay: 0.34 }}
             className="mt-9 flex flex-wrap items-center justify-center lg:justify-start gap-3"
           >
-            <Link to="/login" className="glass-btn glass-btn-accent inline-flex items-center gap-2" style={{ padding: "0.85rem 1.5rem", fontSize: 14, fontWeight: 700 }}>
-              Get Started Free
+            <Link to="/login" className="glass-btn glass-btn-accent inline-flex items-center gap-2" style={{ padding: "0.85rem 1.5rem", fontSize: 16, fontWeight: 700 }}>
+              Get started free
               <ArrowRight size={16} />
             </Link>
-            <a href="#features" className="glass-btn inline-flex items-center gap-2" style={{ padding: "0.85rem 1.5rem", fontSize: 14, fontWeight: 600 }}>
+            <a href="#features" onClick={scrollToSection("features")} className="glass-btn inline-flex items-center gap-2" style={{ padding: "0.85rem 1.5rem", fontSize: 16, fontWeight: 600 }}>
               See how it works
             </a>
           </motion.div>

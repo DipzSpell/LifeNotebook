@@ -1,116 +1,38 @@
-/**
- * PublicPageCard.jsx — shared chrome for pre-login informational pages
- * (feature About pages, Terms, Privacy): same blob backdrop as Login, a
- * "Back to Sign In" link, logo, title, and a content card underneath.
- */
+/** Layout of the pages you can read without an account: about, terms, privacy. */
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import Logo from "./Logo";
-import PublicPageBackground, { FONT_STACK } from "./PublicPageBackground";
 
 export default function PublicPageCard({ icon, title, subtitle, children }) {
-  const shouldReduceMotion = useReducedMotion();
-
   return (
-    <PublicPageBackground reduced={!!shouldReduceMotion} align="start">
-      <div
-        style={{
-          position: "relative",
-          zIndex: 10,
-          width: "100%",
-          maxWidth: 640,
-          padding: "2.5rem 0 3rem",
-          margin: "0 auto",
-        }}
-      >
-        <Link
-          to="/login"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-            fontSize: "0.8rem",
-            fontWeight: 500,
-            color: "rgba(228,228,231,0.7)",
-            textDecoration: "none",
-            marginBottom: "1.5rem",
-          }}
-        >
-          <ArrowLeft size={15} />
-          Back to Sign In
+    <main className="min-h-dvh px-4 pb-8" style={{ background: "var(--bg-base)", color: "var(--text-primary)", paddingTop: "calc(1rem + env(safe-area-inset-top))" }}>
+      <div className="max-w-2xl mx-auto">
+        <Link to="/login" className="inline-flex items-center gap-2 min-h-[44px] mb-2 text-sm font-semibold" style={{ color: "var(--accent)" }}>
+          <ArrowLeft size={18} /> Back to sign in
         </Link>
-
-        <motion.div
-          initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: "easeOut" }}
-          style={{
-            width: "100%",
-            background: "rgba(255,255,255,0.04)",
-            border: "1px solid rgba(255,255,255,0.09)",
-            borderRadius: 24,
-            padding: "2rem",
-            boxSizing: "border-box",
-            backdropFilter: "blur(20px)",
-            WebkitBackdropFilter: "blur(20px)",
-            boxShadow: "0 8px 32px rgba(0,0,0,0.4), 0 1px 0 rgba(255,255,255,0.05) inset",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: title ? "0.5rem" : 0 }}>
-            {icon ? (
-              <span
-                aria-hidden="true"
-                style={{
-                  fontSize: "1.6rem",
-                  width: 48,
-                  height: 48,
-                  borderRadius: 14,
-                  background: "rgba(20,184,166,0.12)",
-                  border: "1px solid rgba(20,184,166,0.25)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                }}
-              >
-                {icon}
-              </span>
-            ) : (
-              <Logo size={40} className="rounded-2xl" />
-            )}
+        <div className="glass-card p-5 sm:p-8">
+          <div className="flex items-center gap-4 mb-6">
+            {icon
+              ? <span aria-hidden="true" className="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl flex-shrink-0" style={{ background: "var(--tint-mood)" }}>{icon}</span>
+              : <Logo size={48} className="rounded-2xl" />}
             <div>
-              <h1
-                style={{
-                  fontSize: "1.5rem",
-                  fontWeight: 800,
-                  letterSpacing: "-0.02em",
-                  color: "#ffffff",
-                  margin: 0,
-                  lineHeight: 1.2,
-                  fontFamily: FONT_STACK,
-                }}
-              >
-                {title}
-              </h1>
-              {subtitle && (
-                <p
-                  style={{
-                    fontSize: "0.82rem",
-                    fontWeight: 500,
-                    color: "rgba(20,184,166,0.9)",
-                    margin: "0.15rem 0 0",
-                  }}
-                >
-                  {subtitle}
-                </p>
-              )}
+              <h1 className="page-title">{title}</h1>
+              {subtitle && <p className="text-sm" style={{ color: "var(--text-secondary)" }}>{subtitle}</p>}
             </div>
           </div>
-
-          <div style={{ marginTop: "1.5rem" }}>{children}</div>
-        </motion.div>
+          {children}
+        </div>
       </div>
-    </PublicPageBackground>
+    </main>
+  );
+}
+
+/** A titled paragraph of the terms and privacy pages. */
+export function TextSection({ title, children }) {
+  return (
+    <section className="mb-6 last:mb-0">
+      <h2 className="text-lg font-bold mb-1">{title}</h2>
+      <p className="text-[15px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>{children}</p>
+    </section>
   );
 }

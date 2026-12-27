@@ -20,7 +20,6 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { dateKey } from '../lib/storage'
 import { useThemeColors } from '../hooks/useThemeColors'
 
-const MONO = "'JetBrains Mono', ui-monospace, monospace"
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -40,7 +39,7 @@ function levelStyle(pct, heat) {
 function StatusPill({ color, children }) {
   return (
     <span style={{
-      fontSize: 10, fontWeight: 700, fontFamily: MONO,
+      fontSize: 13, fontWeight: 700,
       padding: '2px 8px', borderRadius: 20, whiteSpace: 'nowrap',
       background: `${color}1F`, color, border: `1px solid ${color}40`,
     }}>
@@ -137,7 +136,7 @@ export default function MonthlyHeatmap({ habits = {}, pointsHistory = {} }) {
       if (status === 'clean') return <StatusPill color={T.success}>Resisted</StatusPill>
       if (status === 'done') return <StatusPill color={T.danger}>Slipped</StatusPill>
     }
-    return <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: MONO }}>—</span>
+    return <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>—</span>
   }
 
   const detailHabits = selectedHabit ? [selectedHabit] : habitList
@@ -165,7 +164,7 @@ export default function MonthlyHeatmap({ habits = {}, pointsHistory = {} }) {
       </div>
 
       {/* ── Summary line ─────────────────────────────────────────────── */}
-      <p style={{ fontFamily: MONO, fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 12px' }}>
+      <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '0 0 12px' }}>
         {summary.activeDays} active days · {summary.points} points this month
       </p>
 
@@ -215,7 +214,6 @@ export default function MonthlyHeatmap({ habits = {}, pointsHistory = {} }) {
                   borderRadius: 10,
                   fontSize: 13,
                   fontWeight: 600,
-                  fontFamily: MONO,
                   color: isFuture ? 'var(--text-muted)' : 'var(--text-secondary)',
                   opacity: isFuture ? 0.4 : 1,
                   cursor: isFuture ? 'default' : 'pointer',
@@ -236,11 +234,11 @@ export default function MonthlyHeatmap({ habits = {}, pointsHistory = {} }) {
 
         {/* ── Legend ─────────────────────────────────────────────────── */}
         <div className="flex items-center justify-end" style={{ gap: 4, marginTop: 12 }}>
-          <span style={{ fontSize: 11, color: 'var(--text-muted)', marginRight: 3 }}>Less</span>
+          <span style={{ fontSize: 13, color: 'var(--text-muted)', marginRight: 3 }}>Less</span>
           {LEGEND_RAMP.map((st, i) => (
             <div key={i} style={{ width: 12, height: 12, borderRadius: 3, ...st, boxShadow: 'none' }} />
           ))}
-          <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 3 }}>More</span>
+          <span style={{ fontSize: 13, color: 'var(--text-muted)', marginLeft: 3 }}>More</span>
         </div>
       </div>
 
@@ -258,10 +256,10 @@ export default function MonthlyHeatmap({ habits = {}, pointsHistory = {} }) {
             <div className="glass-card" style={{ padding: '0.9rem 1rem', marginTop: 14, background: 'var(--bg-glass)' }}>
               <div className="flex items-center justify-between gap-2 flex-wrap" style={{ paddingBottom: 8, marginBottom: 10, borderBottom: '1px solid var(--border-subtle)' }}>
                 <div>
-                  <p style={{ fontSize: 12.5, fontWeight: 600, color: T.accent, margin: 0 }}>
+                  <p style={{ fontSize: 13, fontWeight: 600, color: T.accent, margin: 0 }}>
                     {format(new Date(currentYear, currentMonth, parseInt(selectedDate.slice(-2), 10)), 'EEEE, MMM d, yyyy')}
                   </p>
-                  <p style={{ fontFamily: MONO, fontSize: 11.5, color: (pointsHistory[selectedDate] || 0) > 0 ? T.success : 'var(--text-muted)', margin: '3px 0 0' }}>
+                  <p style={{ fontSize: 13, color: (pointsHistory[selectedDate] || 0) > 0 ? T.success : 'var(--text-muted)', margin: '3px 0 0' }}>
                     {(pointsHistory[selectedDate] || 0) > 0 ? `+${pointsHistory[selectedDate]} pts` : '0 pts'}
                   </p>
                 </div>
@@ -271,7 +269,7 @@ export default function MonthlyHeatmap({ habits = {}, pointsHistory = {} }) {
               </div>
 
               {detailHabits.length === 0 ? (
-                <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--text-muted)', padding: '0.75rem 0', margin: 0 }}>
+                <p style={{ textAlign: 'center', fontSize: 13, color: 'var(--text-muted)', padding: '0.75rem 0', margin: 0 }}>
                   No habits configured yet.
                 </p>
               ) : (
@@ -280,7 +278,7 @@ export default function MonthlyHeatmap({ habits = {}, pointsHistory = {} }) {
                     <div key={h.id} className="flex items-center gap-2.5"
                       style={{ padding: '0.45rem 0.1rem', borderBottom: i < detailHabits.length - 1 ? '1px solid var(--border-subtle)' : 'none' }}>
                       <span style={{ fontSize: 15, flexShrink: 0 }}>{h.icon}</span>
-                      <span className="truncate flex-1" style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)' }}>
+                      <span className="truncate flex-1" style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
                         {h.name}
                       </span>
                       {statusBadge(h)}
@@ -296,7 +294,7 @@ export default function MonthlyHeatmap({ habits = {}, pointsHistory = {} }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            style={{ textAlign: 'center', fontSize: 11.5, color: 'var(--text-muted)', margin: '12px 0 0' }}
+            style={{ textAlign: 'center', fontSize: 13, color: 'var(--text-muted)', margin: '12px 0 0' }}
           >
             Tap a day to see details
           </motion.p>
