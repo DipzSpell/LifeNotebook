@@ -5,13 +5,15 @@
 import { useState } from 'react'
 import { format, isValid } from 'date-fns'
 import { useNavigate } from 'react-router-dom'
-import { ChevronRight, Droplets, Flame, Footprints, Gift, Minus, Moon, PenLine, Plus } from 'lucide-react'
+import { ChevronRight, Droplets, Footprints, Gift, Minus, Moon, PenLine, Plus } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { useQuickActions } from '../hooks/useQuickActions'
 import { todayKey } from '../lib/storage'
 import { sleepMinutes } from '../lib/dayRules'
+import { dayProgress, isRestDay } from '../lib/habits'
 import CheckCircle from '../components/ui/CheckCircle'
+import HabitNote from '../components/HabitNote'
 import NotificationBell from '../components/layout/NotificationBell'
 import PointsPill from '../components/layout/PointsPill'
 import ProfileSetupModal from '../components/ProfileSetupModal'
@@ -55,24 +57,26 @@ function EmptyNote({ children, action, onAction }) {
   )
 }
 
-function HabitsCard({ habits, today, getHabitStreak, onToggle, onOpen }) {
-  const done = habits.filter(h => h.entries?.[today]?.status === 'done').length
-  const more = habits.length - HABITS_SHOWN
+function HabitsCard({ habits, today, onToggle, onOpen }) {
+  const { done, total } = dayProgress(habits, today)
+  const planned = habits.filter(h => !isRestDay(h, today))
+  const more = planned.length - HABITS_SHOWN
 
   return (
     <section className="glass-card p-4 sm:p-5">
-      <SectionHead title="Habits" note={habits.length > 0 && `${done} of ${habits.length}`} action={habits.length > 0 && 'All'} onAction={onOpen} />
+      <SectionHead title="Habits" note={total > 0 && `${done} of ${total}`} action={habits.length > 0 && 'All'} onAction={onOpen} />
       {habits.length === 0 ? (
         <EmptyNote action="Add a habit" onAction={onOpen}>No habits yet.</EmptyNote>
+      ) : planned.length === 0 ? (
+        <p className="text-[15px] py-1" style={{ color: 'var(--text-secondary)' }}>Nothing planned today. Enjoy the rest.</p>
       ) : (
         <>
           <div className="progress-bar mb-2">
-            <div className="progress-fill" style={{ width: `${(done / habits.length) * 100}%` }} />
+            <div className="progress-fill" style={{ width: `${total ? (done / total) * 100 : 100}%` }} />
           </div>
           <ul>
-            {habits.slice(0, HABITS_SHOWN).map(h => {
+            {planned.slice(0, HABITS_SHOWN).map(h => {
               const checked = h.entries?.[today]?.status === 'done'
-              const streak = getHabitStreak(h.id)
               return (
                 <li key={h.id}>
                   <button
@@ -85,11 +89,7 @@ function HabitsCard({ habits, today, getHabitStreak, onToggle, onOpen }) {
                     <span className="w-8 text-center text-2xl leading-none" aria-hidden="true">{h.icon}</span>
                     <span className="flex-1 min-w-0">
                       <span className="block text-base font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{h.name}</span>
-                      {streak > 0 && (
-                        <span className="flex items-center gap-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                          <Flame size={13} /> {streak} {streak === 1 ? 'day' : 'days'}
-                        </span>
-                      )}
+                      <HabitNote habit={h} />
                     </span>
                     <CheckCircle checked={checked} />
                   </button>
@@ -243,7 +243,7 @@ function TasksCard({ todos, onToggle, onOpen }) {
 export default function Dashboard() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { todos, habits, dailyLogs, fitnessLogs, getHabitStreak, settings, profile } = useApp()
+  const { todos, habits, dailyLogs, fitnessLogs, settings, profile } = useApp()
   const { logHabit, toggleTask, addWater, setMood, waterGoal } = useQuickActions()
   const { toasts, addToast, removeToast } = useToast()
   const [quickLogOpen, setQuickLogOpen] = useState(false)
@@ -293,7 +293,7 @@ export default function Dashboard() {
       )}
 
       <HabitsCard
-        habits={goodHabits} today={today} getHabitStreak={getHabitStreak}
+        habits={goodHabits} today={today}
         onToggle={logHabit} onOpen={() => navigate('/habits')}
       />
 

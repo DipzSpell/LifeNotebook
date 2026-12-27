@@ -4,6 +4,7 @@
  */
 import { useApp } from '../context/AppContext'
 import { todayKey } from '../lib/storage'
+import { habitStreak, isDone, streakText } from '../lib/habits'
 import { playVictorySound } from '../lib/sounds'
 
 export const PRIORITY_POINTS = { high: 20, medium: 10, low: 5 }
@@ -11,7 +12,7 @@ export const PRIORITY_POINTS = { high: 20, medium: 10, low: 5 }
 export function useQuickActions() {
   const {
     dispatch, habits, dailyLogs, fitnessLogs, settings,
-    notify, recalcPoints, getHabitStreak,
+    notify, recalcPoints,
   } = useApp()
 
   const waterGoal = settings?.waterGoal || 8
@@ -22,11 +23,11 @@ export function useQuickActions() {
   const logHabit = (habit, status) => {
     dispatch({ type: 'LOG_HABIT', payload: { habitId: habit.id, date: todayKey(), status } })
     updatePoints()
-    const success = habit.type === 'good' ? status === 'done' : status === 'clean'
-    if (!success) return
+    const updated = { ...habit, entries: { ...habit.entries, [todayKey()]: { status } } }
+    if (!isDone(updated, todayKey())) return
     cheer()
-    const days = getHabitStreak(habit.id) + 1
-    notify('Habit done', `${habit.icon} ${habit.name}${days > 1 ? ` — ${days} days in a row` : ' — nice start'}`, 'streak')
+    const streak = habitStreak(updated)
+    notify('Habit done', `${habit.icon} ${habit.name}${streak.count > 1 ? ` — ${streakText(streak)} in a row` : ' — nice start'}`, 'streak')
   }
 
   const toggleTask = (task) => {

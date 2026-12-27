@@ -3,6 +3,8 @@ import { format } from 'date-fns'
 import { useApp } from '../context/AppContext'
 import { todayKey } from '../lib/storage'
 import { deriveSleepFlags } from '../lib/dayRules'
+import { dayProgress } from '../lib/habits'
+import { useQuickActions } from '../hooks/useQuickActions'
 import { playLevelUpSound, playVictorySound } from '../lib/sounds'
 import { useCelebration } from '../hooks/useCelebration'
 import EmojiMoodPicker from '../components/ui/EmojiMoodPicker'
@@ -57,7 +59,6 @@ function SectionSkeleton({ rows = 2 }) {
 export default function DailyLog() {
   const {
     dispatch, dailyLogs, habits, settings, recalcPoints, initialized,
-    getHabitStreak, notify,
   } = useApp()
   const { toasts, addToast, removeToast } = useToast()
   const { celebrate } = useCelebration()
@@ -135,31 +136,14 @@ export default function DailyLog() {
   const allHabits = useMemo(() => [...goodHabits, ...badHabits], [goodHabits, badHabits])
 
   // Habit checklist completion counts
-  const habitsDoneCount = goodHabits.filter(h => h.entries?.[today]?.status === 'done').length
+  const habitsToday = dayProgress(goodHabits, today)
 
   // Folded at first: Today is the quick place to tick habits
   const [habitsExpanded, setHabitsExpanded] = useState(false)
 
   // ── Habit toggle handler ─────────────────────────────────────────────────────
-  const handleHabitToggle = useCallback((habitId, status) => {
-    dispatch({ type: 'LOG_HABIT', payload: { habitId, date: today, status } })
-    setTimeout(recalcPoints, 100)
-    const habit = habits[habitId]
-    if (!habit) return
-
-    const isSuccess = habit.type === 'good' ? status === 'done' : status === 'clean'
-    if (isSuccess && settings?.soundEffectsEnabled !== false) {
-      playVictorySound()
-    }
-    if (isSuccess) {
-      const streak = getHabitStreak(habitId)
-      notify(
-        'Habit done',
-        `${habit.icon} "${habit.name}" ${streak >= 1 ? `— ${streak + 1} day streak!` : 'done for today!'}`,
-        'streak',
-      )
-    }
-  }, [dispatch, habits, today, settings, getHabitStreak, notify, recalcPoints])
+  const { logHabit } = useQuickActions()
+  const handleHabitToggle = (habitId, status) => logHabit(habits[habitId], status)
 
   const workoutTypes = settings?.workoutTypes || []
   const waterGoal = settings?.waterGoal || 8
@@ -293,7 +277,7 @@ export default function DailyLog() {
           >
             <ListChecks size={20} style={{ color: 'var(--accent)' }} />
             <span className="flex-1 text-lg font-bold" style={{ color: 'var(--text-primary)' }}>Habits</span>
-            <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>{habitsDoneCount} of {goodHabits.length}</span>
+            <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>{habitsToday.done} of {habitsToday.total}</span>
             <ChevronDown size={20} className={`transition-transform ${habitsExpanded ? 'rotate-180' : ''}`} style={{ color: 'var(--text-secondary)' }} />
           </button>
           {habitsExpanded && (

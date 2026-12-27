@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { BADGES, checkBadges, currentRun, metWaterGoal } from '../lib/points'
+import { WEEKDAYS, changeSchedule, dayProgress, habitStreak, scheduleText, streakDays } from '../lib/habits'
 import Toast, { useToast } from '../components/ui/Toast'
 import { useNotificationSetup } from '../hooks/useNotificationSetup'
 import { isNative, openExactAlarmSettings, showNow } from '../lib/notifications'
@@ -311,11 +312,40 @@ function WorkoutTypeManager({ settings, updateSetting, addToast }) {
   )
 }
 
+/** The Gym habit's weekdays; the same plan as "Certain days" on the Habits page. */
+function GymDaysPicker({ habit, onChange }) {
+  const { schedule } = habit
+  const everyDay = WEEKDAYS.map(([day]) => day)
+  const days = schedule?.type === 'days' ? schedule.days : schedule ? [] : everyDay
+
+  const toggle = (day) => {
+    const next = days.includes(day) ? days.filter(d => d !== day) : [...days, day]
+    if (next.length === 0) return // a habit needs at least one day
+    onChange(changeSchedule(habit, next.length === 7 ? undefined : { type: 'days', days: next.sort() }))
+  }
+
+  return (
+    <div>
+      <h3 className="section-label mb-2">Gym days</h3>
+      <div className="flex flex-wrap gap-2">
+        {WEEKDAYS.map(([day, label]) => (
+          <button key={day} id={`settings-gym-${day}`} onClick={() => toggle(day)} aria-pressed={days.includes(day)} className="choice">
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="text-sm mt-2" style={{ color: 'var(--text-secondary)' }}>
+        {schedule?.type === 'weekly' ? `Now set to ${scheduleText(schedule).toLowerCase()}, on any days.` : 'Other days are rest days for your Gym habit.'}
+      </p>
+    </div>
+  )
+}
+
 export default function Profile() {
 
   const navigate = useNavigate()
   const { user, logout, updateProfile } = useAuth()
-  const { dispatch, settings, dailyLogs, habits, todos, totalPoints, pointsHistory, fitnessLogs, resetAppState, getHabitStreak, loveTracker, notifications } = useApp()
+  const { dispatch, settings, dailyLogs, habits, todos, totalPoints, pointsHistory, fitnessLogs, resetAppState, loveTracker, notifications } = useApp()
   const { toasts, addToast, removeToast } = useToast()
   const theme = settings?.theme || 'light'
 
@@ -357,11 +387,11 @@ export default function Profile() {
       }
       case 'CLEAN_WEEK': {
         const goodHabits = Object.values(habits).filter(h => h.type === 'good')
-        const cleanDays = currentRun(d =>
-          goodHabits.length > 0 && goodHabits.every(h => h.entries?.[d]?.status === 'done'))
+        const allDone = d => { const { done, total } = dayProgress(goodHabits, d); return total > 0 && done === total }
+        const cleanDays = currentRun(allDone, d => goodHabits.length > 0 && dayProgress(goodHabits, d).total === 0)
         const current = isEarned ? 7 : cleanDays
         const pct = isEarned ? 100 : Math.min(100, Math.round((cleanDays / 7) * 100))
-        const todayAllDone = goodHabits.length > 0 && goodHabits.every(h => h.entries?.[today]?.status === 'done')
+        const todayAllDone = allDone(today)
         return {
           current,
           target: 7,
@@ -431,7 +461,8 @@ export default function Profile() {
         const habitList = Object.values(habits)
         let maxStreak = 0
         habitList.forEach(h => {
-          const streak = getHabitStreak(h.id)
+          const { count, unit } = habitStreak(h)
+          const streak = streakDays(count, unit)
           if (streak > maxStreak) maxStreak = streak
         })
         const current = isEarned ? 30 : maxStreak
@@ -812,30 +843,12 @@ export default function Profile() {
                           className="glass-input text-sm"
                         />
                       </div>
-                      <div>
-                        <label className="section-label block mb-2">Gym days</label>
-                        <div className="flex flex-wrap gap-2">
-                          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => {
-                            const isSelected = (settings.gymDays || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']).includes(day)
-                            return (
-                              <button
-                                key={day}
-                                onClick={() => {
-                                  const current = settings.gymDays || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
-                                  const updated = isSelected
-                                    ? current.filter(d => d !== day)
-                                    : [...current, day]
-                                  updateSetting('gymDays', updated)
-                                }}
-                                aria-pressed={isSelected}
-                                className="choice"
-                              >
-                                {day}
-                              </button>
-                            )
-                          })}
-                        </div>
-                      </div>
+                      {habits.habit_gym && (
+                        <GymDaysPicker
+                          habit={habits.habit_gym}
+                          onChange={updates => dispatch({ type: 'UPDATE_HABIT', payload: { id: 'habit_gym', updates } })}
+                        />
+                      )}
 
                       {/* ── Workout types ── */}
                       <WorkoutTypeManager

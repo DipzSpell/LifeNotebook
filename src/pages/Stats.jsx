@@ -5,6 +5,7 @@ import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContai
 import { useApp } from '../context/AppContext'
 import { dateKey, getLast30Days, getLast7Days } from '../lib/storage'
 import { sleepMinutes } from '../lib/dayRules'
+import { dayProgress, habitStreak } from '../lib/habits'
 import { generateDailyInsight } from '../lib/dailyInsight'
 import HabitWeek from '../components/HabitWeek'
 import Section from '../components/ui/Section'
@@ -132,8 +133,8 @@ function HabitHeatmap({ habitsData, logHabit }) {
   const getCellColor = (date) => {
     if (selectedFilter === 'all') {
       if (!goodHabits.length) return 'bg-white/5'
-      const done = goodHabits.filter(h => h.entries?.[date]?.status === 'done').length
-      const pct = done / goodHabits.length
+      const { done, total } = dayProgress(goodHabits, date)
+      const pct = total ? done / total : 0
       if (pct === 0) return 'bg-white/5'
       if (pct < 0.33) return 'bg-lime-400/15'
       if (pct < 0.66) return 'bg-lime-400/30'
@@ -145,7 +146,8 @@ function HabitHeatmap({ habitsData, logHabit }) {
       const status = habit.entries?.[date]?.status
       if (habit.type === 'good') {
         if (status === 'done') return 'bg-lime-400 text-on-accent'
-        if (status === 'skipped') return 'bg-[rgb(var(--warning-rgb)/0.3)]'
+        if (status === 'skipped' && !habitStreak(habit).frozen.has(date)) return 'bg-[rgb(var(--warning-rgb)/0.3)]'
+        if (habitStreak(habit).frozen.has(date)) return 'bg-cyan-400/30'
         if (status === 'failed') return 'bg-red-400 text-on-accent'
         return 'bg-white/5'
       } else {
@@ -158,6 +160,7 @@ function HabitHeatmap({ habitsData, logHabit }) {
 
   const selectedHabit = selectedFilter !== 'all' ? habitsData[selectedFilter] : null
   const selectedDateObj = parseLocalDate(selectedDate)
+  const selectedDay = dayProgress(goodHabits, selectedDate)
 
   const handlePrevMonth = () => {
     if (currentMonth === 0) {
@@ -285,6 +288,9 @@ function HabitHeatmap({ habitsData, logHabit }) {
             <span className="flex items-center gap-1">
               <span className="w-2.5 h-2.5 rounded-sm bg-red-400" /> Missed
             </span>
+            <span className="flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded-sm bg-cyan-400/30" /> Freeze used
+            </span>
           </div>
         ) : (
           <div className="flex items-center gap-3 flex-wrap">
@@ -309,9 +315,9 @@ function HabitHeatmap({ habitsData, logHabit }) {
               {format(selectedDateObj, 'EEEE, MMM d, yyyy')}
             </p>
           </div>
-          {selectedFilter === 'all' && goodHabits.length > 0 && (
+          {selectedFilter === 'all' && selectedDay.total > 0 && (
             <span className="text-xs px-2.5 py-0.5 rounded-full bg-lime-400/20 text-white border border-lime-400/20 font-bold">
-              {goodHabits.filter(h => h.entries?.[selectedDate]?.status === 'done').length} / {goodHabits.length} Done
+              {selectedDay.done} / {selectedDay.total} Done
             </span>
           )}
         </div>
@@ -563,10 +569,11 @@ export default function Stats() {
   const goodHabits = Object.values(habitsData).filter(h => h.type === 'good')
   const badHabits = Object.values(habitsData).filter(h => h.type === 'bad')
   const today = days[days.length - 1]
-  const countToday = (list, status) => list.filter(h => h.entries?.[today]?.status === status).length
+  const buildingToday = dayProgress(goodHabits, today)
+  const stoppingToday = dayProgress(badHabits, today)
   const todayRows = [
-    { label: 'Building', total: goodHabits.length, value: countToday(goodHabits, 'done'), unit: 'done' },
-    { label: 'Stopping', total: badHabits.length, value: countToday(badHabits, 'clean'), unit: 'avoided' },
+    { label: 'Building', total: buildingToday.total, value: buildingToday.done, unit: 'done' },
+    { label: 'Stopping', total: stoppingToday.total, value: stoppingToday.done, unit: 'avoided' },
   ].filter(r => r.total > 0)
 
   // Export CSV

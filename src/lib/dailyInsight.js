@@ -1,6 +1,8 @@
 /**
  * dailyInsight.js — one short note for the day, written from yesterday's log.
  */
+import { dayProgress } from './habits'
+
 const VARIANTS = {
   // ── HIGH mood + HIGH habits ──────────────────────────────────────────────
   glowing: [
@@ -124,8 +126,9 @@ export function generateDailyInsight(yesterdayLog, yesterdayFitness, goodHabits,
   const noteSnippet = rawNotes.length > 60 ? rawNotes.slice(0, 57) + '…' : rawNotes
 
   // Habits %
-  const yDone = goodHabits.filter(h => h.entries?.[yesterdayKey]?.status === 'done').length
-  const habitsPct = goodHabits.length ? (yDone / goodHabits.length) * 100 : 0
+  const { done, total } = dayProgress(goodHabits, yesterdayKey)
+  // A day with nothing planned is a day kept
+  const habitsPct = total ? (done / total) * 100 : goodHabits.length ? 100 : 0
 
   // Seed for deterministic-per-day randomness: sum of char codes in yesterdayKey
   const seed = yesterdayKey.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0)

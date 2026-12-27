@@ -5,6 +5,7 @@
  * hooks/useReminders.js (timing). Dates are local, like everything else here.
  */
 import { dateKey } from './storage.js'
+import { habitStreak, isDue } from './habits.js'
 
 const HOUR = 60 * 60_000
 const DATE_ONLY_TIME = '23:59' // what Todo.jsx stores when no time is picked
@@ -15,9 +16,6 @@ const GRACE = { task: 24 * HOUR, morning: 3 * HOUR, evening: 3 * HOUR, streak: 4
 
 const atHour = (now, dayOffset, hour) =>
   new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, hour)
-
-const succeeded = (habit, day) =>
-  habit.entries?.[day]?.status === (habit.type === 'bad' ? 'clean' : 'done')
 
 export function taskReminderTime(task) {
   if (!task.dueDate) return null
@@ -66,8 +64,8 @@ export function buildReminders({ settings, todos = [], habits = {}, dailyLogs = 
     for (const i of [0, 1]) {
       const at = atHour(now, i, 20)
       const day = dateKey(at)
-      const before = dateKey(atHour(now, i - 1, 20))
-      const atRisk = Object.values(habits).filter(h => succeeded(h, before) && !h.entries?.[day]?.status)
+      const atRisk = Object.values(habits).filter(h =>
+        !h.entries?.[day]?.status && isDue(h, day) && habitStreak(h, day).count > 0)
       if (!atRisk.length) continue
       const names = atRisk.slice(0, 3).map(h => h.name).join(', ')
       const more = atRisk.length > 3 ? ` +${atRisk.length - 3} more` : ''

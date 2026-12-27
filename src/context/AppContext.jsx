@@ -1,5 +1,5 @@
 import { createContext, useContext, useReducer, useEffect, useCallback, useRef, useState } from 'react'
-import { storage, todayKey, dateKey } from '../lib/storage'
+import { storage, todayKey } from '../lib/storage'
 import { calculateDayPoints, sumPoints } from '../lib/points'
 import { useAuth } from './AuthContext'
 import { supabase } from '../lib/supabase'
@@ -16,7 +16,7 @@ const AppContext = createContext(null)
 const getDefaultState = () => ({
   // Daily logs: { [dateKey]: { ... } }
   dailyLogs: {},
-  // Habits: { [id]: { id, name, type, icon, category, createdAt, entries: { [dateKey]: { status } } } }
+  // Habits: { [id]: { id, name, type, icon, category, createdAt, schedule?, entries: { [dateKey]: { status } } } } — see lib/habits.js
   habits: {},
   // Todos: [{ id, title, desc, dueDate, priority, category, status, recurring, completedDate }]
   todos: [],
@@ -34,7 +34,6 @@ const getDefaultState = () => ({
     sleepGoal: '23:00',
     waterGoal: 8,
     stepGoal: 8000,
-    gymDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
     darkMode: true,
     theme: 'light',
     look: 2,
@@ -434,38 +433,6 @@ export function AppProvider({ children }) {
 
   const todayPoints = state.pointsHistory[todayKey()] || 0
 
-  const getHabitStreak = useCallback((habitId) => {
-    const habit = state.habits[habitId]
-    if (!habit) return 0
-    const isGood = habit.type === 'good'
-
-    let streak = 0
-    const d = new Date()
-
-    // If today hasn't been logged yet, start checking from yesterday to preserve the active streak
-    const todayK = dateKey(d)
-    const todayEntry = habit.entries?.[todayK]
-    const todayLogged = todayEntry && todayEntry.status !== null && todayEntry.status !== undefined
-
-    if (!todayLogged) {
-      d.setDate(d.getDate() - 1)
-    }
-
-    while (true) {
-      const k = dateKey(d)
-      const entry = habit.entries?.[k]
-      const isSuccess = isGood ? entry?.status === 'done' : entry?.status === 'clean'
-
-      if (isSuccess) {
-        streak++
-        d.setDate(d.getDate() - 1)
-      } else {
-        break
-      }
-    }
-    return streak
-  }, [state.habits])
-
   const getTodayLog = useCallback(() => state.dailyLogs[todayKey()] || null, [state.dailyLogs])
 
   const getTodayFitness = useCallback(() => state.fitnessLogs[todayKey()] || {}, [state.fitnessLogs])
@@ -586,7 +553,6 @@ export function AppProvider({ children }) {
     dispatch,
     totalPoints,
     todayPoints,
-    getHabitStreak,
     getTodayLog,
     getTodayFitness,
     getUpcomingTodos,

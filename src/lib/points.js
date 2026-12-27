@@ -3,6 +3,7 @@
  */
 
 import { dateKey } from './storage.js'
+import { dayProgress, habitStreak, streakDays } from './habits.js'
 
 export const POINTS_RULES = {
   // Positive
@@ -349,8 +350,9 @@ export function checkBadges(history = {}, _habits = {}, todos = [], totalPoints 
   const goodHabits = Object.values(_habits).filter(h => h.type === 'good')
   let cleanHabitStreak = 0
   for (const d of days) {
-    const allDone = goodHabits.length > 0 && goodHabits.every(h => h.entries?.[d]?.status === 'done')
-    if (allDone) {
+    const { done, total } = dayProgress(goodHabits, d)
+    if (total === 0) continue // nothing planned: neither adds nor breaks
+    if (done === total) {
       cleanHabitStreak++
       if (cleanHabitStreak >= 7) { earned.add('CLEAN_WEEK'); break }
     } else {
@@ -359,21 +361,11 @@ export function checkBadges(history = {}, _habits = {}, todos = [], totalPoints 
   }
 
   // Diamond Streak (30-day habit streak for any habit)
-  const habitList = Object.values(_habits)
-  for (const h of habitList) {
-    let streak = 0
-    for (const d of days) {
-      const entry = h.entries?.[d]
-      const isSuccess = h.type === 'good' ? entry?.status === 'done' : entry?.status === 'clean'
-      if (isSuccess) {
-        streak++
-        if (streak >= 30) { earned.add('DIAMOND'); break }
-      } else {
-        streak = 0
-      }
-    }
-    if (earned.has('DIAMOND')) break
-  }
+  const longest = Object.values(_habits).map(h => {
+    const { best, unit } = habitStreak(h)
+    return streakDays(best, unit)
+  })
+  if (longest.some(days => days >= 30)) earned.add('DIAMOND')
 
   return [...earned]
 }
