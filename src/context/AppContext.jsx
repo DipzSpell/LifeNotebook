@@ -10,6 +10,8 @@ import { useTheme } from './ThemeContext'
 import { useReminders } from '../hooks/useReminders'
 import { useWatchSync } from '../hooks/useWatchSync'
 import { useWidget } from '../hooks/useWidget'
+import { useSheetSync } from '../hooks/useSheetSync'
+import { applySheet, markSent } from '../lib/sheetSync'
 
 const AppContext = createContext(null)
 
@@ -27,6 +29,8 @@ const getDefaultState = () => ({
   pointsHistory: {},
   // Weekly review: { [monday dateKey]: { text, result } } — see lib/weeklyReview.js
   weekGoals: {},
+  // The connected habit sheet, or null — see lib/sheetSync.js
+  sheet: null,
   // Earned badges: string[]
   earnedBadges: [],
   // Love tracker: { entries: [...], specialDates: [...], pin: { salt, iterations, hash } | null }
@@ -191,6 +195,21 @@ function reduce(state, action) {
       const { week, updates } = action.payload
       return { ...state, weekGoals: { ...state.weekGoals, [week]: { ...state.weekGoals[week], ...updates } } }
     }
+
+    // Habit sheet
+    case 'CONNECT_SHEET':
+      return { ...state, sheet: { links: {}, cells: {}, study: null, ...action.payload } }
+    case 'APPLY_SHEET':
+      return applySheet(state, action.payload)
+    case 'SHEET_SENT':
+      return markSent(state, action.payload)
+    case 'UNLINK_SHEET_HABIT': {
+      const links = { ...state.sheet?.links }
+      delete links[action.payload]
+      return state.sheet ? { ...state, sheet: { ...state.sheet, links } } : state
+    }
+    case 'DISCONNECT_SHEET':
+      return { ...state, sheet: null }
 
     // Badges
     case 'SET_BADGES':
@@ -542,6 +561,7 @@ export function AppProvider({ children }) {
     uid, initialized: state.initialized, stateRef, dispatch, recalcPoints, whenFresh,
   })
   useWidget({ state, uid, stateRef, dispatch, recalcPoints, whenFresh })
+  const sheetSync = useSheetSync({ state, uid, stateRef, dispatch, recalcPoints, whenFresh })
 
   const markAllNotificationsRead = useCallback(() => {
     dispatch({ type: 'MARK_ALL_NOTIFICATIONS_READ' })
@@ -581,6 +601,7 @@ export function AppProvider({ children }) {
     resetAppState,
     completeProfileOnboarding,
     watch,
+    sheetSync,
     // Notification API
     notify,
     addNotification,

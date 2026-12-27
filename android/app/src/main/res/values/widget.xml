@@ -1,22 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Same colours as src/styles/theme.css; the dark set is in values-night -->
-    <color name="widget_background">#FFFFFF</color>
-    <color name="widget_text">#1E1A36</color>
-    <color name="widget_text_soft">#565175</color>
-    <color name="widget_accent">#5B45E0</color>
-    <color name="widget_on_accent">#FFFFFF</color>
-    <color name="widget_ring">#B9B3DC</color>
-    <color name="widget_water">#D9F0FF</color>
+    <!-- The widgets are dark on every wallpaper and in both phone themes -->
+    <color name="widget_background">#1E0B2C</color>
+    <color name="widget_text">#FFFFFF</color>
+    <color name="widget_text_soft">#C9B9D8</color>
+    <color name="widget_off">#8D7A9E</color>
+    <color name="widget_ring">#8A739E</color>
+    <color name="widget_track">#43264F</color>
+    <color name="widget_orange">#FFA24D</color>
+    <color name="widget_orange_dim">#55303A</color>
+    <color name="widget_green">#6FDE8C</color>
+    <color name="widget_green_dim">#24482F</color>
+    <color name="widget_on_green">#10240F</color>
+    <color name="widget_pink">#FF8FCB</color>
+    <color name="widget_pink_dim">#51274C</color>
+    <color name="widget_blue">#8FD3FF</color>
+    <color name="widget_blue_dim">#1F3350</color>
 
     <string name="widget_name">Today</string>
-    <string name="widget_description">Tick off habits and count water without opening the app.</string>
+    <string name="widget_description">Tick off tasks and habits, and count water.</string>
+    <string name="widget_habits_name">Habits this month</string>
+    <string name="widget_habits_description">How full each day was, and how often you did each habit.</string>
+    <string name="widget_gym_name">Gym this month</string>
+    <string name="widget_gym_description">Your gym days, with a button for today.</string>
+
+    <string name="widget_next">Next task · %1$s</string>
+    <string name="widget_tomorrow">Tomorrow</string>
+    <string name="widget_late">Late</string>
+    <string name="widget_tasks">Tasks</string>
+    <string name="widget_gym">Gym</string>
+    <string name="widget_habits">Habits</string>
+    <string name="widget_bar">%1$s %2$d/%3$d</string>
     <string name="widget_count">%1$d of %2$d</string>
     <string name="widget_glasses">💧 %1$d of %2$d</string>
     <string name="widget_glasses_spoken">%1$d of %2$d glasses of water</string>
     <string name="widget_add_water">Add a glass of water</string>
-    <string name="widget_open_app">Open LNbook to load your habits.</string>
+    <string name="widget_gym_week">Gym %1$d/%2$d</string>
+    <string name="widget_open_app">Open LNbook to load this widget.</string>
     <string name="widget_nothing">Nothing planned today. Enjoy the rest.</string>
-    <string name="widget_habit_done">%1$s, done. Tap to undo.</string>
-    <string name="widget_habit_open">%1$s, not done yet. Tap to mark as done.</string>
+    <string name="widget_item_done">%1$s, done. Tap to undo.</string>
+    <string name="widget_item_open">%1$s, not done yet. Tap to mark as done.</string>
+
+    <string name="widget_habits_in">Habits in %1$s</string>
+    <string name="widget_percent">%1$d%%</string>
+    <string name="widget_habits_note">average · today %1$d of %2$d</string>
+    <string name="widget_total">%1$d/%2$d</string>
+    <string name="widget_habits_month">Calendar of how many habits were done each day</string>
+
+    <string name="widget_gym_in">Gym in %1$s</string>
+    <string name="widget_gym_done">Done</string>
+    <string name="widget_gym_is_done">✓ Done today</string>
+    <string name="widget_gym_undo">Undo</string>
+    <string name="widget_gym_month">Calendar of gym days</string>
+    <plurals name="widget_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
 </resources>

@@ -9,6 +9,7 @@ import { todayKey, getLast7Days } from '../lib/storage'
 import Toast, { useToast } from '../components/ui/Toast'
 import ProgressRing from '../components/bevel/ProgressRing'
 import Section from '../components/ui/Section'
+import GymPlan from '../components/GymPlan'
 import WaterGlasses from '../components/ui/WaterGlasses'
 import { Save, Dumbbell, Droplets, Scale, Footprints, HeartPulse } from 'lucide-react'
 
@@ -168,6 +169,8 @@ export default function Fitness() {
   return (
     <div className="space-y-4">
       <h1 className="page-title">Fitness</h1>
+
+      <GymPlan addToast={addToast} />
 
       <Section icon={Footprints} title="Steps">
         <div className="flex items-center gap-4 mb-4">

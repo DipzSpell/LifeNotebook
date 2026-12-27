@@ -1,6 +1,6 @@
 /**
- * useWidget.js — keeps the Android home screen widget up to date and brings in
- * the taps made on it while the app was closed. Used once, by AppProvider.
+ * useWidget.js — keeps the Android home screen widgets up to date and brings in
+ * the taps made on them while the app was closed. Used once, by AppProvider.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
@@ -9,11 +9,13 @@ import { tapActions, widgetSnapshot } from '../lib/widget'
 export const hasWidget = Capacitor.getPlatform() === 'android'
 const TodayWidget = registerPlugin('TodayWidget')
 
-/** Ask Android to place the widget. Resolves to false if the launcher can't. */
-export const addWidgetToHome = async () => (await TodayWidget.pin()).supported
+export const WIDGETS = [['today', 'Today'], ['habits', 'Habits'], ['gym', 'Gym']]
+
+/** Ask Android to place a widget. Resolves to false if the launcher can't. */
+export const addWidgetToHome = async (widget) => (await TodayWidget.pin({ widget })).supported
 
 export function useWidget({ state, uid, stateRef, dispatch, recalcPoints, whenFresh }) {
-  const { initialized, habits, dailyLogs, fitnessLogs, settings } = state
+  const { initialized, habits, dailyLogs, fitnessLogs, todos, settings, sheet } = state
   const active = hasWidget && initialized && uid !== 'guest'
 
   // Taps already in the app state, to be dropped from the phone's queue
@@ -62,12 +64,12 @@ export function useWidget({ state, uid, stateRef, dispatch, recalcPoints, whenFr
     if (!active) return
     const timer = setTimeout(() => {
       const applied = [...appliedRef.current]
-      TodayWidget.update({ snapshot: widgetSnapshot({ habits, dailyLogs, fitnessLogs, settings }, uid), applied })
+      TodayWidget.update({ snapshot: widgetSnapshot({ habits, dailyLogs, fitnessLogs, todos, settings, sheet }, uid), applied })
         .then(() => applied.forEach(id => appliedRef.current.delete(id)))
         .catch(err => console.warn('[Widget] Not updated:', err))
     }, 150)
     return () => clearTimeout(timer)
-  }, [active, uid, habits, dailyLogs, fitnessLogs, settings, resumed])
+  }, [active, uid, habits, dailyLogs, fitnessLogs, todos, settings, sheet, resumed])
 
   // Signed out: nobody else should see these habits on the home screen
   useEffect(() => {

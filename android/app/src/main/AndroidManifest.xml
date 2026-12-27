@@ -25,7 +25,7 @@
 
         </activity>
 
-        <!-- Not exported: only Android itself and this app may update it -->
+        <!-- Not exported: only Android itself and this app may update these -->
         <receiver
             android:name=".TodayWidget"
             android:exported="false"
@@ -37,6 +37,36 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/today_widget_info" />
         </receiver>
+
+        <receiver
+            android:name=".HabitsWidget"
+            android:exported="false"
+            android:label="@string/widget_habits_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/habits_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".GymWidget"
+            android:exported="false"
+            android:label="@string/widget_gym_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/gym_widget_info" />
+        </receiver>
+
+        <!-- Keeps the widgets and the habit sheet the same while the app is closed -->
+        <service
+            android:name=".SheetSyncJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -52,6 +82,9 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The hourly sheet sync survives a restart -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- The health plugin asks for everything; this app only reads steps, heart
          rate, sleep and active calories -->

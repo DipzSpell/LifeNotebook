@@ -1,52 +1,144 @@
 /**
- * widget.js — what the Android home screen widget shows, and what its taps
- * mean for the app state. The widget itself is in android/…/TodayWidget.java;
+ * widget.js — what the Android home screen widgets show, and what taps on them
+ * mean for the app state. The widgets are in android/app/src/main/java;
  * hooks/useWidget.js connects the two.
  *
- * The widget works without the app, so it is given a week in advance. Its taps
+ * Widgets work without the app, so they are given a week in advance. Their taps
  * wait in a queue on the phone until the app next opens.
  */
-import { addDays, todayKey } from './storage.js'
-import { isDone, isDue, isRestDay } from './habits.js'
+import { addDays, mondayOf, todayKey } from './storage.js'
+import { isDone, isDue, isRestDay, timesPerWeek } from './habits.js'
 import { waterActions, waterOn } from './water.js'
+import { gymPlan, hasLocalChanges } from './sheetSync.js'
 
 const DAYS_AHEAD = 7
+const MAX_TASKS = 30
+const GYM_HABIT = 'habit_gym'
+
+const dueDay = (task) => task.dueDate?.split('T')[0]
+const byDue = (a, b) => a.dueDate.localeCompare(b.dueDate)
+
+/** 'done', 'rest', 'skipped' or undefined. 'workout' is a gym day that comes
+ *  from the workout log, so a widget can't undo it. */
+function gymOn({ dailyLogs, fitnessLogs, habits }, day) {
+  if (fitnessLogs[day]?.workoutType) return 'workout'
+  if (habits[GYM_HABIT] && isDone(habits[GYM_HABIT], day)) return 'done'
+  return dailyLogs[day]?.gymStatus || undefined
+}
+
+/** Still open on that day (late ones included), or finished on it. */
+const tasksOn = (tasks, day, inSheet) => tasks
+  .filter(t => (t.status === 'done' ? t.completedDate === day : dueDay(t) <= day))
+  .sort(byDue).slice(0, MAX_TASKS)
+  .map(t => ({ id: t.id, title: t.title, due: t.dueDate, done: t.status === 'done', sheet: Boolean(inSheet[t.id]) }))
 
 export function widgetSnapshot(state, uid, today = todayKey()) {
   const habits = Object.values(state.habits).filter(h => h.type === 'good')
+  const tasks = (state.todos || []).filter(t => t.dueDate)
+  const habitDone = (h, day) => isDone(h, day) || (h.id === GYM_HABIT && /done|workout/.test(gymOn(state, day)))
+
+  const inSheet = state.sheet?.study || {}
+  const gymName = (h, day) => {
+    const plan = gymPlan(state.sheet, day)?.title
+    return plan ? `${h.name} · ${plan}` : h.name
+  }
+
   const days = {}
   for (let i = 0; i < DAYS_AHEAD; i++) {
     const day = addDays(today, i)
     days[day] = {
       water: waterOn(state, day),
-      habits: habits.filter(h => !isRestDay(h, day)).map(h => ({
-        id: h.id, name: h.name, icon: h.icon, done: isDone(h, day), due: isDue(h, day),
+      tasks: tasksOn(tasks, day, inSheet),
+      habits: habits.filter(h => habitDone(h, day) || !isRestDay(h, day)).map(h => ({
+        id: h.id, name: h.id === GYM_HABIT ? gymName(h, day) : h.name, icon: h.icon,
+        done: habitDone(h, day), due: isDue(h, day), gym: h.id === GYM_HABIT,
       })),
     }
   }
-  return { uid, waterGoal: state.settings?.waterGoal || 8, days }
+
+  // This month and this week. log: 1 = done, 0 = planned but not done
+  const log = {}
+  const gym = {}
+  const monthStart = `${today.slice(0, 7)}-01`
+  const monday = mondayOf(today)
+  for (let day = monday < monthStart ? monday : monthStart; day < addDays(today, DAYS_AHEAD); day = addDays(day, 1)) {
+    log[day] = {}
+    for (const h of habits) {
+      if (habitDone(h, day)) log[day][h.id] = 1
+      else if (isDue(h, day)) log[day][h.id] = 0
+    }
+    const status = gymOn(state, day)
+    if (status) gym[day] = status
+  }
+
+  return {
+    uid,
+    waterGoal: state.settings?.waterGoal || 8,
+    days,
+    upcoming: tasks.filter(t => t.status !== 'done' && dueDay(t) >= today).sort(byDue).slice(0, MAX_TASKS)
+      .map(t => ({ id: t.id, title: t.title, due: t.dueDate, sheet: Boolean(inSheet[t.id]) })),
+    habits: habits.map(h => ({ id: h.id, name: h.name, icon: h.icon })),
+    log,
+    gym,
+    gymTarget: state.habits[GYM_HABIT] ? timesPerWeek(state.habits[GYM_HABIT].schedule) : 0,
+    // For SheetSyncJob.java, which talks to the sheet while the app is closed.
+    // `current`: the sheet knows everything the app does, so it can be shown as is
+    sheet: state.sheet?.id ? {
+      url: state.sheet.url,
+      key: state.sheet.key,
+      links: Object.fromEntries(Object.entries(state.sheet.links).filter(([, id]) => state.habits[id])),
+      current: !hasLocalChanges(state, today),
+    } : null,
+  }
+}
+
+const changedAfter = (loggedAt, at) => !!loggedAt && new Date(loggedAt).getTime() > at
+
+function gymActions({ dailyLogs, habits }, { date, done, at }) {
+  const entry = habits[GYM_HABIT]?.entries?.[date]
+  if (changedAfter(entry?.loggedAt, at)) return []
+  const actions = [{ type: 'SAVE_DAILY_LOG', payload: { date, log: { gymStatus: done ? 'done' : '' } } }]
+  if (!done && !dailyLogs[date]?.gymStatus) actions.pop()
+  if (habits[GYM_HABIT]) actions.push({ type: 'LOG_HABIT', payload: { habitId: GYM_HABIT, date, status: done ? 'done' : null } })
+  return actions
 }
 
 /**
  * Turns queued taps into reducer actions.
- * @param taps [{ kind: 'habit', habitId, done, date, at } | { kind: 'water', date, at }], oldest first
+ * @param taps oldest first, each with { kind, date, at } and
+ *   'habit': habitId, done · 'task': taskId, done · 'gym': done · 'water': nothing more
  */
 export function tapActions(state, taps) {
   const water = {}
-  const habits = {}
+  const last = {}
   for (const tap of taps) {
     if (tap.kind === 'water') water[tap.date] = (water[tap.date] || 0) + 1
-    else habits[`${tap.date} ${tap.habitId}`] = tap // the last tap on a habit decides
+    // The last tap decides. A task is one thing, whichever day it was tapped on
+    else if (tap.kind === 'task') last[`task ${tap.taskId}`] = tap
+    else last[`${tap.kind} ${tap.date} ${tap.habitId || ''}`] = tap
   }
 
+  // `sent`: SheetSyncJob already told the sheet, so a newer change there counts
+  const sent = taps.filter(t => t.sent)
   const actions = Object.entries(water).flatMap(([date, glasses]) => waterActions(state, date, glasses).actions)
-  for (const { habitId, done, date, at } of Object.values(habits)) {
-    const habit = state.habits[habitId]
-    if (!habit) continue // deleted since
-    const entry = habit.entries?.[date]
-    // Changed in the app, or on another device, after the tap
-    if (entry?.loggedAt && new Date(entry.loggedAt).getTime() > at) continue
-    actions.push({ type: 'LOG_HABIT', payload: { habitId, date, status: done ? 'done' : null } })
+  for (const tap of Object.values(last)) {
+    const { kind, date, done, at } = tap
+    if (kind === 'gym') {
+      actions.push(...gymActions(state, tap))
+    } else if (kind === 'task') {
+      const task = state.todos.find(t => t.id === tap.taskId)
+      if (!task || (task.status === 'done') === done) continue
+      actions.push({
+        type: 'UPDATE_TODO',
+        payload: { id: task.id, status: done ? 'done' : 'pending', completedDate: done ? date : null },
+      })
+    } else {
+      const habit = state.habits[tap.habitId]
+      // Deleted since, or changed in the app or on another device after the tap
+      if (!habit || changedAfter(habit.entries?.[date]?.loggedAt, at)) continue
+      actions.push({ type: 'LOG_HABIT', payload: { habitId: habit.id, date, status: done ? 'done' : null } })
+    }
   }
+  if (sent.length) actions.push({ type: 'SHEET_SENT', payload: sent })
   return actions
 }

@@ -1,0 +1,123 @@
+package com.lifetracker.app;
+
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.widget.RemoteViews;
+import java.util.Calendar;
+import org.json.JSONObject;
+
+/** What the home screen widgets share: when they redraw, their size, their taps. */
+abstract class LnWidget extends AppWidgetProvider {
+
+    private static final String ACTION_TAP = "com.lifetracker.app.widget.TAP";
+    private static final String ACTION_REFRESH = "com.lifetracker.app.widget.REFRESH";
+    private static final LnWidget[] ALL = { new TodayWidget(), new HabitsWidget(), new GymWidget() };
+
+    /**
+     * @param data from WidgetStore.load; null when signed out
+     * @param width in dp, like height
+     */
+    abstract RemoteViews build(Context context, JSONObject data, String today, int width, int height);
+
+    static void refreshAll(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        boolean any = false;
+        for (LnWidget widget : ALL) {
+            int[] ids = manager.getAppWidgetIds(new ComponentName(context, widget.getClass()));
+            any |= ids.length > 0;
+            widget.draw(context, manager, ids);
+        }
+        if (any) refreshAtMidnight(context);
+    }
+
+    @Override
+    public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
+        draw(context, manager, ids);
+        refreshAtMidnight(context);
+    }
+
+    @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) {
+        draw(context, manager, id);
+    }
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        String action = intent.getAction();
+        if (ACTION_TAP.equals(action)) {
+            Uri tap = intent.getData();
+            String date = tap == null ? null : tap.getQueryParameter("date");
+            // Drawn before midnight and tapped after: show the new day, count nothing
+            if (WidgetStore.today().equals(date)) {
+                WidgetStore.addTap(context, date, tap.getAuthority(), tap.getQueryParameter("id"), tap.getBooleanQueryParameter("done", true));
+                SheetSyncJob.runSoon(context);
+            }
+            refreshAll(context);
+        } else if (ACTION_REFRESH.equals(action)) {
+            refreshAll(context);
+        } else {
+            super.onReceive(context, intent);
+        }
+    }
+
+    private void draw(Context context, AppWidgetManager manager, int... ids) {
+        if (ids.length == 0) return;
+        JSONObject data = WidgetStore.load(context);
+        String today = WidgetStore.today();
+        for (int id : ids) {
+            Bundle size = manager.getAppWidgetOptions(id);
+            // One for each way of holding the device; turning it doesn't ask for a redraw
+            RemoteViews landscape = build(context, data, today,
+                dp(size, AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 250), dp(size, AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 180));
+            RemoteViews portrait = build(context, data, today,
+                dp(size, AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), dp(size, AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180));
+            manager.updateAppWidget(id, new RemoteViews(landscape, portrait));
+        }
+    }
+
+    private static int dp(Bundle size, String key, int unknown) {
+        int value = size.getInt(key);
+        return value > 0 ? value : unknown;
+    }
+
+    /** Some minutes late is fine, so this needs no exact-alarm permission. */
+    private static void refreshAtMidnight(Context context) {
+        Calendar midnight = Calendar.getInstance();
+        midnight.add(Calendar.DAY_OF_MONTH, 1);
+        midnight.set(Calendar.HOUR_OF_DAY, 0);
+        midnight.set(Calendar.MINUTE, 0);
+        midnight.set(Calendar.SECOND, 5);
+        Intent intent = new Intent(context, TodayWidget.class).setAction(ACTION_REFRESH);
+        PendingIntent refresh = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        AlarmManager alarms = context.getSystemService(AlarmManager.class);
+        if (alarms != null) alarms.set(AlarmManager.RTC, midnight.getTimeInMillis(), refresh);
+    }
+
+    /** The data makes each intent distinct; extras alone would not. */
+    static PendingIntent tap(Context context, String date, String kind, String id, boolean done) {
+        Uri.Builder data = new Uri.Builder().scheme("lnbook").authority(kind)
+            .appendQueryParameter("date", date)
+            .appendQueryParameter("done", String.valueOf(done));
+        if (id != null) data.appendQueryParameter("id", id);
+        Intent intent = new Intent(context, TodayWidget.class).setAction(ACTION_TAP).setData(data.build());
+        return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static PendingIntent openApp(Context context) {
+        Intent intent = new Intent(context, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static RemoteViews signedOut(Context context) {
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_signed_out);
+        views.setOnClickPendingIntent(android.R.id.background, openApp(context));
+        return views;
+    }
+}

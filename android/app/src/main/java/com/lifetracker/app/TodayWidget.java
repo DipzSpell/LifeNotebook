@@ -1,153 +1,216 @@
 package com.lifetracker.app;
 
-import android.app.PendingIntent;
-import android.appwidget.AppWidgetManager;
-import android.appwidget.AppWidgetProvider;
-import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
-import android.content.res.Configuration;
-import android.net.Uri;
-import android.os.Bundle;
+import android.text.format.DateFormat;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Home screen widget: today's habits and water, each one tap. */
-public class TodayWidget extends AppWidgetProvider {
+/** Today's tasks, gym, habits and water, each one tap. Two columns when wide. */
+public class TodayWidget extends LnWidget {
 
-    private static final String ACTION_HABIT = "com.lifetracker.app.widget.HABIT";
-    private static final String ACTION_WATER = "com.lifetracker.app.widget.WATER";
-
-    // Heights in dp, matching res/layout/widget_today.xml and widget_habit.xml
-    private static final int FRAME_HEIGHT = 112;
+    // Heights in dp, matching res/layout/widget_today.xml and widget_item.xml
+    private static final int SMALL_FRAME = 116;
+    private static final int LARGE_FRAME = 204;
     private static final int ROW_HEIGHT = 44;
     private static final int MAX_ROWS = 12;
 
-    static void refresh(Context context) {
-        AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        for (int id : manager.getAppWidgetIds(new ComponentName(context, TodayWidget.class))) draw(context, manager, id);
-    }
+    private static final int TWO_COLUMNS_FROM = 420;
 
-    @Override
-    public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
-        for (int id : ids) draw(context, manager, id);
-    }
+    /** A row: a task, the gym or a habit. */
+    private static final class Item {
 
-    @Override
-    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) {
-        draw(context, manager, id);
-    }
+        final String kind;
+        final String id;
+        final String name;
+        final String note;
+        final boolean done;
+        final boolean wasDone;
+        final boolean counts;
 
-    @Override
-    public void onReceive(Context context, Intent intent) {
-        String action = intent.getAction();
-        if (!ACTION_HABIT.equals(action) && !ACTION_WATER.equals(action)) {
-            super.onReceive(context, intent);
-            return;
+        Item(String kind, JSONObject from, String name, String note) {
+            this.kind = kind;
+            this.id = from.optString("id");
+            this.name = name;
+            this.note = note;
+            this.done = from.optBoolean("done");
+            this.wasDone = from.optBoolean("wasDone", done);
+            this.counts = done || from.optBoolean("due", true);
         }
-        Uri tap = intent.getData();
-        String date = tap == null ? null : tap.getQueryParameter("date");
-        // Drawn before midnight and tapped after: show the new day, count nothing
-        if (WidgetStore.today().equals(date)) {
-            if (ACTION_WATER.equals(action)) WidgetStore.tapWater(context, date);
-            else WidgetStore.tapHabit(context, date, tap.getQueryParameter("id"), tap.getBooleanQueryParameter("done", true));
-        }
-        refresh(context);
     }
 
-    private static void draw(Context context, AppWidgetManager manager, int widgetId) {
-        String today = WidgetStore.today();
-        WidgetStore.Day day = WidgetStore.day(context, today);
+    @Override
+    RemoteViews build(Context context, JSONObject data, String today, int width, int height) {
+        JSONObject day = data == null ? null : data.optJSONObject("days").optJSONObject(today);
+        if (day == null) return signedOut(context); // or the app hasn't been opened for a week
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_today);
         views.setOnClickPendingIntent(android.R.id.background, openApp(context));
-        views.removeAllViews(R.id.widget_habits);
 
-        boolean ready = day != null;
-        views.setViewVisibility(R.id.widget_water, ready ? View.VISIBLE : View.GONE);
-        boolean empty = !ready || day.habits.length() == 0;
-        views.setViewVisibility(R.id.widget_message, empty ? View.VISIBLE : View.GONE);
-        views.setTextViewText(R.id.widget_message, context.getString(ready ? R.string.widget_nothing : R.string.widget_open_app));
-        views.setTextViewText(R.id.widget_count, "");
+        boolean large = width >= 280 && height >= LARGE_FRAME + 2 * ROW_HEIGHT;
+        boolean wide = width >= TWO_COLUMNS_FROM;
+        List<Item> items = items(context, day, today);
 
-        if (ready) {
-            drawHabits(context, views, day, today, rowsThatFit(context, manager, widgetId));
-            views.setTextViewText(R.id.widget_glasses, context.getString(R.string.widget_glasses, day.water, day.waterGoal));
-            views.setContentDescription(R.id.widget_glasses, context.getString(R.string.widget_glasses_spoken, day.water, day.waterGoal));
-            views.setOnClickPendingIntent(R.id.widget_add_water, tap(context, ACTION_WATER, new Uri.Builder().scheme("lnbook").authority("water").appendQueryParameter("date", today).build()));
+        views.setViewVisibility(R.id.widget_small_header, large ? View.GONE : View.VISIBLE);
+        views.setViewVisibility(R.id.widget_large_header, large ? View.VISIBLE : View.GONE);
+        if (large) {
+            drawNext(context, views, data, today);
+            drawBar(context, views, items, "task", R.id.bar_tasks, R.id.bar_tasks_label, R.id.bar_tasks_line, R.string.widget_tasks);
+            drawBar(context, views, items, "gym", R.id.bar_gym, R.id.bar_gym_label, R.id.bar_gym_line, R.string.widget_gym);
+            drawBar(context, views, items, "habit", R.id.bar_habits, R.id.bar_habits_label, R.id.bar_habits_line, R.string.widget_habits);
+        } else {
+            views.setTextViewText(R.id.widget_count, count(context, items, null));
         }
-        manager.updateAppWidget(widgetId, views);
+
+        int rows = Math.max(1, Math.min(MAX_ROWS, (height - (large ? LARGE_FRAME : SMALL_FRAME)) / ROW_HEIGHT));
+        drawItems(context, views, items, today, rows, wide);
+        views.setViewVisibility(R.id.widget_message, items.isEmpty() ? View.VISIBLE : View.GONE);
+
+        int glasses = day.optInt("water");
+        int goal = data.optInt("waterGoal", 8);
+        views.setTextViewText(R.id.widget_glasses, context.getString(R.string.widget_glasses, glasses, goal));
+        views.setContentDescription(R.id.widget_glasses, context.getString(R.string.widget_glasses_spoken, glasses, goal));
+        views.setOnClickPendingIntent(R.id.widget_add_water, tap(context, today, "water", null, true));
+
+        drawGymWeek(context, views, data, today, wide);
+        return views;
     }
 
-    private static void drawHabits(Context context, RemoteViews views, WidgetStore.Day day, String today, int rows) {
-        List<JSONObject> all = new ArrayList<>();
+    private static List<Item> items(Context context, JSONObject day, String today) {
+        List<Item> tasks = new ArrayList<>();
+        List<Item> gym = new ArrayList<>();
+        List<Item> habits = new ArrayList<>();
+        JSONArray list = day.optJSONArray("tasks");
+        for (int i = 0; list != null && i < list.length(); i++) {
+            JSONObject task = list.optJSONObject(i);
+            if (task == null || task.optBoolean("hidden")) continue;
+            String due = task.optString("due");
+            // A task from another day is late, or was finished today
+            String note = due.startsWith(today) ? time(context, due) : task.optBoolean("done") ? "" : context.getString(R.string.widget_late);
+            tasks.add(new Item("task", task, task.optString("title"), note));
+        }
+        list = day.optJSONArray("habits");
+        for (int i = 0; list != null && i < list.length(); i++) {
+            JSONObject habit = list.optJSONObject(i);
+            if (habit == null) continue;
+            boolean isGym = habit.optBoolean("gym");
+            (isGym ? gym : habits).add(new Item(isGym ? "gym" : "habit", habit, habit.optString("name"), habit.optString("icon")));
+        }
+        tasks.addAll(gym);
+        tasks.addAll(habits);
+        return tasks;
+    }
+
+    /** "6:30 PM", or nothing for a task that only has a day. */
+    private static String time(Context context, String due) {
+        if (due.length() < 16 || due.startsWith("23:59", 11)) return "";
+        Calendar at = WidgetArt.calendar(due);
+        at.set(Calendar.HOUR_OF_DAY, Integer.parseInt(due.substring(11, 13)));
+        at.set(Calendar.MINUTE, Integer.parseInt(due.substring(14, 16)));
+        return DateFormat.getTimeFormat(context).format(at.getTime());
+    }
+
+    private static String date(String day, String skeleton) {
+        String pattern = DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), skeleton);
+        return DateFormat.format(pattern, WidgetArt.calendar(day)).toString();
+    }
+
+    /** The next task with its time in big letters; without one, just the date. */
+    private static void drawNext(Context context, RemoteViews views, JSONObject data, String today) {
+        String label = date(today, "EEEEdMMMM");
+        String title = context.getString(R.string.widget_name);
+        String now = WidgetStore.now();
+        JSONArray upcoming = data.optJSONArray("upcoming");
+        for (int i = 0; upcoming != null && i < upcoming.length(); i++) {
+            JSONObject task = upcoming.optJSONObject(i);
+            if (task == null || task.optBoolean("done") || task.optString("due").compareTo(now) < 0) continue;
+            String due = task.optString("due");
+            String day = due.substring(0, 10);
+            String when = day.equals(today) ? context.getString(R.string.widget_name)
+                : day.equals(WidgetArt.addDays(today, 1)) ? context.getString(R.string.widget_tomorrow)
+                : date(day, "EEEdMMM");
+            label = context.getString(R.string.widget_next, (when + " " + time(context, due)).trim());
+            title = task.optString("title");
+            break;
+        }
+        views.setTextViewText(R.id.widget_next_label, label);
+        views.setTextViewText(R.id.widget_next_title, title);
+    }
+
+    /** Done and total for one kind of row, or for all of them. */
+    private static int[] tally(List<Item> items, String kind) {
         int done = 0;
         int total = 0;
-        for (int i = 0; i < day.habits.length(); i++) {
-            JSONObject habit = day.habits.optJSONObject(i);
-            if (habit == null) continue;
-            boolean isDone = habit.optBoolean("done");
-            all.add(habit);
-            if (isDone) done++;
-            if (isDone || habit.optBoolean("due", true)) total++;
+        for (Item item : items) {
+            if (kind != null && !kind.equals(item.kind)) continue;
+            if (item.done) done++;
+            if (item.counts) total++;
         }
-        if (total > 0) views.setTextViewText(R.id.widget_count, context.getString(R.string.widget_count, done, total));
+        return new int[] { done, total };
+    }
 
+    private static String count(Context context, List<Item> items, String kind) {
+        int[] tally = tally(items, kind);
+        return tally[1] == 0 ? "" : context.getString(R.string.widget_count, tally[0], tally[1]);
+    }
+
+    private static void drawBar(Context context, RemoteViews views, List<Item> items, String kind, int bar, int label, int line, int name) {
+        int[] tally = tally(items, kind);
+        views.setViewVisibility(bar, tally[1] == 0 ? View.GONE : View.VISIBLE);
+        if (tally[1] == 0) return;
+        views.setTextViewText(label, context.getString(R.string.widget_bar, context.getString(name), tally[0], tally[1]));
+        views.setProgressBar(line, tally[1], tally[0], false);
+    }
+
+    private static void drawItems(Context context, RemoteViews views, List<Item> items, String today, int rows, boolean wide) {
+        int room = wide ? rows * 2 : rows;
         // When some don't fit, what's left to do comes first. That order ignores
         // taps, so a row never moves away under the finger, until every row on
         // show is done and there is more to do.
-        List<JSONObject> shown = all;
-        if (all.size() > rows) {
-            shown = openFirst(all, "wasDone").subList(0, rows);
+        List<Item> shown = items;
+        if (items.size() > room) {
+            shown = new ArrayList<>(items);
+            shown.sort((a, b) -> Boolean.compare(a.wasDone, b.wasDone));
+            shown = shown.subList(0, room);
             boolean finished = true;
-            for (JSONObject habit : shown) finished &= habit.optBoolean("done");
-            if (finished) shown = openFirst(all, "done").subList(0, rows);
+            for (Item item : shown) finished &= item.done;
+            if (finished) {
+                shown = new ArrayList<>(items);
+                shown.sort((a, b) -> Boolean.compare(a.done, b.done));
+                shown = shown.subList(0, room);
+            }
         }
 
-        for (JSONObject habit : shown) {
-            boolean isDone = habit.optBoolean("done");
-            String name = habit.optString("name");
-            RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_habit);
-            row.setTextViewText(R.id.habit_icon, habit.optString("icon"));
-            row.setTextViewText(R.id.habit_name, name);
-            row.setImageViewResource(R.id.habit_check, isDone ? R.drawable.widget_check_on : R.drawable.widget_check_off);
-            row.setContentDescription(R.id.habit_row, context.getString(isDone ? R.string.widget_habit_done : R.string.widget_habit_open, name));
-            Uri data = new Uri.Builder().scheme("lnbook").authority("habit")
-                .appendQueryParameter("date", today)
-                .appendQueryParameter("id", habit.optString("id"))
-                .appendQueryParameter("done", String.valueOf(!isDone))
-                .build();
-            row.setOnClickPendingIntent(R.id.habit_row, tap(context, ACTION_HABIT, data));
-            views.addView(R.id.widget_habits, row);
+        views.removeAllViews(R.id.widget_column_1);
+        views.removeAllViews(R.id.widget_column_2);
+        views.setViewVisibility(R.id.widget_column_2, wide ? View.VISIBLE : View.GONE);
+        for (int i = 0; i < shown.size(); i++) {
+            Item item = shown.get(i);
+            RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_item);
+            row.setTextViewText(R.id.item_name, item.name);
+            row.setTextViewText(R.id.item_note, item.note);
+            row.setImageViewResource(R.id.item_check, item.done ? R.drawable.widget_check_on : R.drawable.widget_check_off);
+            int color = item.kind.equals("task") ? R.color.widget_orange : item.kind.equals("gym") ? R.color.widget_green : R.color.widget_pink;
+            row.setInt(R.id.item_check, "setColorFilter", context.getColor(color));
+            row.setContentDescription(R.id.item_row, context.getString(item.done ? R.string.widget_item_done : R.string.widget_item_open, item.name));
+            row.setOnClickPendingIntent(R.id.item_row, tap(context, today, item.kind, item.kind.equals("gym") ? null : item.id, !item.done));
+            views.addView(wide && i % 2 == 1 ? R.id.widget_column_2 : R.id.widget_column_1, row);
         }
     }
 
-    private static List<JSONObject> openFirst(List<JSONObject> habits, String doneKey) {
-        List<JSONObject> sorted = new ArrayList<>(habits);
-        sorted.sort((a, b) -> Boolean.compare(a.optBoolean(doneKey), b.optBoolean(doneKey)));
-        return sorted;
-    }
-
-    private static int rowsThatFit(Context context, AppWidgetManager manager, int widgetId) {
-        Bundle options = manager.getAppWidgetOptions(widgetId);
-        boolean portrait = context.getResources().getConfiguration().orientation != Configuration.ORIENTATION_LANDSCAPE;
-        // Launchers report the portrait height as the "max" one
-        int height = options.getInt(portrait ? AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
-        if (height == 0) return 3; // not measured yet
-        return Math.max(1, Math.min(MAX_ROWS, (height - FRAME_HEIGHT) / ROW_HEIGHT));
-    }
-
-    /** The data makes each row's intent distinct; extras alone would not. */
-    private static PendingIntent tap(Context context, String action, Uri data) {
-        Intent intent = new Intent(context, TodayWidget.class).setAction(action).setData(data);
-        return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    }
-
-    private static PendingIntent openApp(Context context) {
-        Intent intent = new Intent(context, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
-        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    private static void drawGymWeek(Context context, RemoteViews views, JSONObject data, String today, boolean wide) {
+        int target = data.optInt("gymTarget");
+        views.setViewVisibility(R.id.widget_gym_week, wide && target > 0 ? View.VISIBLE : View.GONE);
+        if (!wide || target == 0) return;
+        JSONObject gym = data.optJSONObject("gym");
+        int done = 0;
+        String day = WidgetArt.mondayOf(today);
+        for (int i = 0; i < 7; i++, day = WidgetArt.addDays(day, 1)) if (WidgetArt.isGymDay(gym, day)) done++;
+        views.setTextViewText(R.id.widget_gym_count, context.getString(R.string.widget_gym_week, done, target));
+        views.setImageViewBitmap(R.id.widget_gym_dots, WidgetArt.gymWeek(context, gym, today));
     }
 }

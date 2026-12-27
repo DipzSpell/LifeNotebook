@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="26dp" android:height="26dp" android:viewportWidth="26" android:viewportHeight="26">
-    <path android:strokeColor="@color/widget_ring" android:strokeWidth="2" android:pathData="M13,2 a11,11 0 1,0 0.01,0 z" />
+    <!-- White: each kind of row tints it in its own colour -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="2.4" android:pathData="M8,2 H18 A6,6 0 0,1 24,8 V18 A6,6 0 0,1 18,24 H8 A6,6 0 0,1 2,18 V8 A6,6 0 0,1 8,2 Z" />
 </vector>

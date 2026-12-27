@@ -26,7 +26,7 @@ function scheduleOn(habit, day) {
   return past ? past.schedule : habit.schedule
 }
 
-const timesPerWeek = (schedule) =>
+export const timesPerWeek = (schedule) =>
   schedule?.type === 'weekly' ? schedule.times : schedule?.type === 'days' ? schedule.days.length : 7
 
 /** Times done from Monday up to, but not including, `end`. */
@@ -48,6 +48,7 @@ export function weekProgress(habit, day = todayKey()) {
  *  left in the week are all needed. */
 export function isDue(habit, day) {
   if (habit.createdAt && day < dateKey(habit.createdAt)) return false // didn't exist yet
+  if (statusOn(habit, day) === 'off') return false // “-” in the habit sheet: doesn't apply that day
   const schedule = scheduleOn(habit, day)
   if (schedule?.type === 'days') return schedule.days.includes(keyToDate(day).getDay())
   if (schedule?.type === 'weekly') {

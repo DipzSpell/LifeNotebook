@@ -2,7 +2,7 @@
  * MoreSheet.jsx — bottom sheet with every page that isn't in the BottomNav.
  */
 import { useNavigate } from 'react-router-dom'
-import { BookOpen, BookMarked, Dumbbell, CalendarCheck, CheckSquare, LineChart, Watch, User } from 'lucide-react'
+import { BookOpen, BookMarked, Dumbbell, CalendarCheck, CheckSquare, FileSpreadsheet, LineChart, Watch, User } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import Modal from '../ui/Modal'
 
@@ -14,6 +14,7 @@ const ITEMS = [
   { path: '/trading-journal', icon: LineChart,   label: 'Trades',    sub: 'Trading journal',      tint: 'var(--tint-water)' },
   { path: '/health-sync',     icon: Watch,       label: 'Health',    sub: 'Watch and sync',       tint: 'var(--tint-sleep)' },
   { path: '/review',          icon: CalendarCheck, label: 'Weekly review', sub: 'Look back, pick a goal', tint: 'var(--tint-mood)' },
+  { path: '/sheet',           icon: FileSpreadsheet, label: 'Google Sheet', sub: 'Sync and download', tint: 'var(--tint-tasks)' },
   { path: '/profile',         icon: User,        label: 'Profile',   sub: 'Settings and badges',  tint: 'var(--bg-glass)' },
 ]
 

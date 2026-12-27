@@ -2,7 +2,7 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Sun, ListChecks, CheckSquare, BookOpen, BookMarked, Dumbbell,
-  CalendarCheck, LineChart, Watch, BarChart2, User, Flame, Plus,
+  CalendarCheck, FileSpreadsheet, LineChart, Watch, BarChart2, User, Flame, Plus,
 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { useAuth } from '../../context/AuthContext'
@@ -20,6 +20,7 @@ const ITEMS = [
   { path: '/health-sync',     Icon: Watch,       label: 'Health Sync' },
   { path: '/stats',           Icon: BarChart2,   label: 'Stats' },
   { path: '/review',          Icon: CalendarCheck, label: 'Weekly review' },
+  { path: '/sheet',           Icon: FileSpreadsheet, label: 'Google Sheet' },
   { path: '/profile',         Icon: User,        label: 'Profile' },
 ]
 

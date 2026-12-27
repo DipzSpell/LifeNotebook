@@ -7,79 +7,254 @@
     android:background="@drawable/widget_background"
     android:clipToOutline="true"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="14dp">
 
     <LinearLayout
+        android:id="@+id/widget_small_header"
         android:layout_width="match_parent"
-        android:layout_height="32dp"
+        android:layout_height="36dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="4dp"
-        android:paddingEnd="4dp">
+        android:paddingHorizontal="2dp">
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:maxLines="1"
             android:text="@string/widget_name"
+            android:textStyle="bold"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:textColor="@color/widget_text"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:textSize="18sp" />
 
         <TextView
             android:id="@+id/widget_count"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/widget_text_soft"
             android:textSize="14sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_large_header"
+        android:layout_width="match_parent"
+        android:layout_height="124dp"
+        android:orientation="vertical"
+        android:paddingHorizontal="2dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/widget_next_label"
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/widget_text_soft"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/widget_next_title"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:includeFontPadding="false"
+            android:gravity="center_vertical"
+            android:textStyle="bold"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/widget_text"
+            android:textSize="27sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/bar_tasks"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/bar_tasks_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="20dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text_soft"
+                    android:textSize="13sp" />
+
+                <ProgressBar
+                    android:id="@+id/bar_tasks_line"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="10dp"
+                    android:layout_marginTop="2dp"
+                    android:importantForAccessibility="no"
+                    android:progressDrawable="@drawable/widget_bar_orange" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/bar_gym"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/bar_gym_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="20dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text_soft"
+                    android:textSize="13sp" />
+
+                <ProgressBar
+                    android:id="@+id/bar_gym_line"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="10dp"
+                    android:layout_marginTop="2dp"
+                    android:importantForAccessibility="no"
+                    android:progressDrawable="@drawable/widget_bar_green" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/bar_habits"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/bar_habits_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="20dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text_soft"
+                    android:textSize="13sp" />
+
+                <ProgressBar
+                    android:id="@+id/bar_habits_line"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="10dp"
+                    android:layout_marginTop="2dp"
+                    android:importantForAccessibility="no"
+                    android:progressDrawable="@drawable/widget_bar_pink" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 
     <TextView
         android:id="@+id/widget_message"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="4dp"
+        android:paddingHorizontal="2dp"
+        android:paddingVertical="6dp"
+        android:text="@string/widget_nothing"
+        android:visibility="gone"
+        android:ellipsize="end"
+        android:maxLines="2"
         android:textColor="@color/widget_text_soft"
-        android:textSize="14sp"
-        android:visibility="gone" />
+        android:textSize="14sp" />
 
     <LinearLayout
-        android:id="@+id/widget_habits"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:orientation="vertical" />
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/widget_column_1"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical" />
+
+        <LinearLayout
+            android:id="@+id/widget_column_2"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="16dp"
+            android:layout_weight="1"
+            android:orientation="vertical" />
+    </LinearLayout>
 
     <LinearLayout
-        android:id="@+id/widget_water"
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_marginTop="4dp"
-        android:background="@drawable/widget_water_background"
         android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="12dp">
+        android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/widget_glasses"
+        <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/widget_text"
-            android:textSize="15sp" />
-
-        <ImageView
-            android:id="@+id/widget_add_water"
-            android:layout_width="56dp"
             android:layout_height="match_parent"
-            android:background="?android:attr/selectableItemBackground"
-            android:contentDescription="@string/widget_add_water"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="8dp"
-            android:src="@drawable/widget_plus" />
+            android:layout_weight="1"
+            android:background="@drawable/widget_pill"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingEnd="0dp">
+
+            <TextView
+                android:id="@+id/widget_glasses"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/widget_text"
+                android:textSize="15sp" />
+
+            <ImageView
+                android:id="@+id/widget_add_water"
+                android:layout_width="56dp"
+                android:layout_height="match_parent"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/widget_add_water"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp"
+                android:src="@drawable/widget_plus" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_gym_week"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="16dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/widget_gym_count"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/widget_text_soft"
+                android:textSize="14sp" />
+
+            <ImageView
+                android:id="@+id/widget_gym_dots"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:importantForAccessibility="no" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

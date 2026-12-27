@@ -7,7 +7,7 @@ import { BADGES, checkBadges, currentRun, metWaterGoal } from '../lib/points'
 import { WEEKDAYS, changeSchedule, dayProgress, habitStreak, scheduleText, streakDays } from '../lib/habits'
 import Toast, { useToast } from '../components/ui/Toast'
 import { useNotificationSetup } from '../hooks/useNotificationSetup'
-import { addWidgetToHome, hasWidget } from '../hooks/useWidget'
+import { WIDGETS, addWidgetToHome, hasWidget } from '../hooks/useWidget'
 import { isNative, openExactAlarmSettings, showNow } from '../lib/notifications'
 import Modal from '../components/ui/Modal'
 import Logo from '../components/Logo'
@@ -889,22 +889,30 @@ export default function Profile() {
                   {id === 'control-center' && (
                     <div className="space-y-1">
                       {hasWidget && (
-                        <SettingRow
-                          icon={LayoutGrid}
-                          label="Home screen widget"
-                          sublabel="Tick habits and add water without opening the app"
-                        >
-                          <button
-                            id="add-widget"
-                            className="glass-btn flex-shrink-0 ml-3 px-4 text-sm"
-                            onClick={async () => {
-                              const asked = await addWidgetToHome().catch(() => false)
-                              if (!asked) addToast('Hold an empty spot on your home screen, tap Widgets, then LNbook.', 'info')
-                            }}
-                          >
-                            Add
-                          </button>
-                        </SettingRow>
+                        <div className="pb-3 border-b border-white/5">
+                          <div>
+                            <SettingRow
+                              icon={LayoutGrid}
+                              label="Home screen widgets"
+                              sublabel="Tick things off without opening the app. Tap one to add it."
+                            />
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {WIDGETS.map(([widget, name]) => (
+                              <button
+                                key={widget}
+                                id={`add-widget-${widget}`}
+                                className="glass-btn px-4 text-sm"
+                                onClick={async () => {
+                                  const asked = await addWidgetToHome(widget).catch(() => false)
+                                  if (!asked) addToast('Hold an empty spot on your home screen, tap Widgets, then LNbook.', 'info')
+                                }}
+                              >
+                                <Plus size={16} aria-hidden="true" /> {name}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
                       )}
                       <SettingRow
                         icon={Moon}

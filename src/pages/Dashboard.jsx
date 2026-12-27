@@ -5,12 +5,13 @@
 import { useState } from 'react'
 import { format, isValid } from 'date-fns'
 import { useNavigate } from 'react-router-dom'
-import { CalendarCheck, ChevronRight, Droplets, Footprints, Gift, Minus, Moon, PenLine, Plus, Target } from 'lucide-react'
+import { CalendarCheck, ChevronRight, Download, Droplets, Footprints, Gift, Minus, Moon, PenLine, Plus, Target } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { useQuickActions } from '../hooks/useQuickActions'
 import { mondayOf, todayKey } from '../lib/storage'
 import { pendingReview } from '../lib/weeklyReview'
+import { endedMonth, monthName } from '../lib/sheetSync'
 import { sleepMinutes } from '../lib/dayRules'
 import { dayProgress, isRestDay } from '../lib/habits'
 import CheckCircle from '../components/ui/CheckCircle'
@@ -244,7 +245,7 @@ function TasksCard({ todos, onToggle, onOpen }) {
 export default function Dashboard() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { todos, habits, dailyLogs, fitnessLogs, pointsHistory, settings, profile, weekGoals } = useApp()
+  const { todos, habits, dailyLogs, fitnessLogs, pointsHistory, settings, profile, weekGoals, sheet } = useApp()
   const { logHabit, toggleTask, addWater, setMood, waterGoal } = useQuickActions()
   const { toasts, addToast, removeToast } = useToast()
   const [quickLogOpen, setQuickLogOpen] = useState(false)
@@ -262,6 +263,7 @@ export default function Dashboard() {
   const showSleep = settings?.sleepTrackerEnabled !== false
 
   const weekGoal = weekGoals[mondayOf(today)]
+  const monthReady = endedMonth(sheet, today)
   const reviewDue = pendingReview({ dailyLogs, pointsHistory, habits, weekGoals }, today)
 
   const name = (profile?.displayName || user?.displayName || '').split(' ')[0]
@@ -301,6 +303,14 @@ export default function Dashboard() {
           <CalendarCheck size={22} className="flex-shrink-0" />
           <p className="flex-1 text-sm font-medium">Your weekly review is ready.</p>
           <button id="today-review" onClick={() => navigate('/review')} className="glass-btn glass-btn-accent px-4 text-sm font-bold flex-shrink-0">Review</button>
+        </div>
+      )}
+
+      {monthReady && (
+        <div className="flex items-center gap-3 p-4" style={{ background: 'var(--tint-tasks)', borderRadius: 20, color: 'var(--text-primary)' }}>
+          <Download size={22} className="flex-shrink-0" />
+          <p className="flex-1 text-sm font-medium">{monthName(monthReady)} is over. Save a copy of your tracker.</p>
+          <button id="today-month" onClick={() => navigate('/sheet')} className="glass-btn glass-btn-accent px-4 text-sm font-bold flex-shrink-0">Download</button>
         </div>
       )}
 

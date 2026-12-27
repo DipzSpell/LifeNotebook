@@ -14,7 +14,7 @@ const PRIORITIES = [
   { val: 'medium', label: 'Medium', tint: 'var(--tint-steps)' },
   { val: 'low', label: 'Low', tint: 'var(--tint-tasks)' },
 ]
-const CATEGORIES = ['Personal', 'Work', 'Health', 'Finance', 'Other']
+const CATEGORIES = ['Personal', 'Study', 'Work', 'Health', 'Finance', 'Other']
 const REPEATS = [{ val: 'none', label: 'Once' }, { val: 'daily', label: 'Daily' }, { val: 'weekly', label: 'Weekly' }]
 const FILTERS = [
   { val: 'all', label: 'All' },

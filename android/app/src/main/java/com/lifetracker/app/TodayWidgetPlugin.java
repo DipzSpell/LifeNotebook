@@ -11,7 +11,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.util.HashSet;
 import java.util.Set;
 
-/** The web app's side of the home screen widget; used by src/hooks/useWidget.js. */
+/** The web app's side of the home screen widgets; used by src/hooks/useWidget.js. */
 @CapacitorPlugin(name = "TodayWidget")
 public class TodayWidgetPlugin extends Plugin {
 
@@ -26,7 +26,8 @@ public class TodayWidgetPlugin extends Plugin {
         Set<String> applied = new HashSet<>();
         for (int i = 0; i < ids.length(); i++) applied.add(ids.optString(i));
         WidgetStore.update(getContext(), snapshot, applied);
-        TodayWidget.refresh(getContext());
+        SheetSyncJob.keepScheduled(getContext(), snapshot.optJSONObject("sheet") != null);
+        LnWidget.refreshAll(getContext());
         call.resolve();
     }
 
@@ -38,7 +39,8 @@ public class TodayWidgetPlugin extends Plugin {
     @PluginMethod
     public void clear(PluginCall call) {
         WidgetStore.clear(getContext());
-        TodayWidget.refresh(getContext());
+        SheetSyncJob.keepScheduled(getContext(), false);
+        LnWidget.refreshAll(getContext());
         call.resolve();
     }
 
@@ -46,9 +48,11 @@ public class TodayWidgetPlugin extends Plugin {
     @PluginMethod
     public void pin(PluginCall call) {
         AppWidgetManager manager = AppWidgetManager.getInstance(getContext());
+        String name = call.getString("widget", "today");
+        Class<?> widget = "habits".equals(name) ? HabitsWidget.class : "gym".equals(name) ? GymWidget.class : TodayWidget.class;
         boolean supported =
             manager.isRequestPinAppWidgetSupported() &&
-            manager.requestPinAppWidget(new ComponentName(getContext(), TodayWidget.class), null, null);
+            manager.requestPinAppWidget(new ComponentName(getContext(), widget), null, null);
         call.resolve(new JSObject().put("supported", supported));
     }
 }
