@@ -489,7 +489,7 @@ export default function Profile() {
       fitnessLogs,
       pointsHistory,
       settings,
-      loveTracker: loveTracker || {},
+      loveTracker: { ...loveTracker, pin: undefined }, // no PIN hash in exported files
       earnedBadges: earned,
       notifications: notifications || [],
     }

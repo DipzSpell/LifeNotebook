@@ -1,32 +1,92 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { format, differenceInDays } from 'date-fns'
 import { Navigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
+import { useAuth } from '../context/AuthContext'
+import Toast, { useToast } from '../components/ui/Toast'
+import { supabase } from '../lib/supabase'
+import { hashPin, verifyPin, lockedUntil, recordFailure, clearFailures, signedInRecently } from '../lib/pinLock'
 import Modal from '../components/ui/Modal'
 import EmojiMoodPicker from '../components/ui/EmojiMoodPicker'
-import { Heart, Lock, Plus, Calendar, BookOpen, Trash2 } from 'lucide-react'
+import { Heart, KeyRound, Lock, Plus, Calendar, BookOpen, Trash2 } from 'lucide-react'
 
-const CORRECT_PIN = '0000' // Default PIN — changeable in settings
+const HEADINGS = {
+  enter:   ['Private Space', 'Enter your 4-digit PIN'],
+  create:  ['Set your PIN', 'Choose a 4-digit PIN for your private space'],
+  confirm: ['Confirm your PIN', 'Enter the same PIN again'],
+}
 
-function PinLock({ onUnlock }) {
+/**
+ * mode 'unlock' asks for the saved PIN; 'setup' creates or replaces it.
+ */
+function PinLock({ mode, savedPin, onUnlock, onSave, onForgot, onCancel }) {
+  const { user } = useAuth()
   const [pin, setPin] = useState('')
-  const [error, setError] = useState(false)
+  const [firstPin, setFirstPin] = useState(null) // setup: the PIN awaiting confirmation
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [until, setUntil] = useState(() => (mode === 'unlock' ? lockedUntil(user?.uid) : 0))
+  const [now, setNow] = useState(() => Date.now())
 
-  const handleDigit = (d) => {
-    if (pin.length < 4) {
-      const newPin = pin + d
-      setPin(newPin)
-      if (newPin.length === 4) {
-        if (newPin === CORRECT_PIN) {
-          onUnlock()
-        } else {
-          setError(true)
-          setTimeout(() => { setPin(''); setError(false) }, 700)
+  const waitSeconds = Math.max(0, Math.ceil((until - now) / 1000))
+  useEffect(() => {
+    if (!until) return
+    const timer = setInterval(() => {
+      setNow(Date.now())
+      if (Date.now() >= until) setUntil(0)
+    }, 500)
+    return () => clearInterval(timer)
+  }, [until])
+
+  const fail = (message) => {
+    setError(message)
+    setTimeout(() => { setPin(''); setBusy(false) }, 700)
+  }
+
+  const submit = async (entered) => {
+    setBusy(true)
+    try {
+      if (mode === 'unlock') {
+        if (await verifyPin(entered, savedPin)) {
+          clearFailures(user?.uid)
+          return onUnlock()
         }
+        const lock = recordFailure(user?.uid)
+        setNow(Date.now())
+        setUntil(lock)
+        return fail('Wrong PIN')
       }
+      if (firstPin === null) {
+        setFirstPin(entered)
+        setPin('')
+        return setBusy(false)
+      }
+      if (entered !== firstPin) {
+        setFirstPin(null)
+        return fail("PINs didn't match — start again")
+      }
+      const hashed = await hashPin(entered)
+      clearFailures(user?.uid)
+      onSave(hashed)
+    } catch (err) {
+      // Web Crypto only exists on https:// and localhost
+      console.error('[LoveTracker] PIN check failed:', err)
+      fail('PIN needs a secure (https) connection')
     }
   }
+
+  const disabled = busy || waitSeconds > 0
+  const handleDigit = (d) => {
+    if (disabled || pin.length >= 4) return
+    const next = pin + d
+    setError('')
+    setPin(next)
+    if (next.length === 4) submit(next)
+  }
+
+  const [title, subtitle] = HEADINGS[mode === 'unlock' ? 'enter' : firstPin === null ? 'create' : 'confirm']
+  const message = waitSeconds > 0 ? `Too many wrong tries — wait ${waitSeconds}s` : error
 
   return (
     <div className="min-h-[calc(100vh-8rem)] flex flex-col items-center justify-center text-center">
@@ -35,9 +95,9 @@ function PinLock({ onUnlock }) {
                         flex items-center justify-center shadow-lg">
           <Lock size={28} className="text-white" />
         </div>
-        <h2 className="text-xl font-display font-bold text-white">Private Space</h2>
-        <p className="text-sm text-white/40 mt-1">Enter your 4-digit PIN</p>
-        <p className="text-xs text-white/20 mt-1">Default PIN: 0000</p>
+        <h2 className="text-xl font-display font-bold text-white">{title}</h2>
+        <p className="text-sm text-white/40 mt-1">{subtitle}</p>
+        <p role="alert" className="text-xs text-red-400 mt-1 min-h-[1rem]">{message}</p>
       </motion.div>
 
       {/* PIN dots */}
@@ -57,9 +117,10 @@ function PinLock({ onUnlock }) {
       {/* Numpad */}
       <div className="grid grid-cols-3 gap-3 w-56">
         {[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map((d, i) => (
-          <button key={i} onClick={() => d === '⌫' ? setPin(p => p.slice(0, -1)) : d !== '' && handleDigit(String(d))}
-            disabled={d === ''}
-            className={`h-14 rounded-2xl text-lg font-bold transition-all active:scale-90 ${
+          <button key={i} type="button" aria-label={d === '⌫' ? 'Delete digit' : undefined}
+            onClick={() => d === '⌫' ? !disabled && setPin(p => p.slice(0, -1)) : handleDigit(String(d))}
+            disabled={d === '' || waitSeconds > 0}
+            className={`h-14 rounded-2xl text-lg font-bold transition-all active:scale-90 disabled:opacity-40 ${
               d === '' ? 'invisible' :
               d === '⌫' ? 'bg-white/10 text-white/60 hover:bg-white/15' :
               'bg-white/8 text-white border border-white/10 hover:bg-white/15'
@@ -68,6 +129,17 @@ function PinLock({ onUnlock }) {
           </button>
         ))}
       </div>
+
+      {onForgot && (
+        <button type="button" onClick={onForgot} className="mt-6 text-xs text-white/40 hover:text-white/70 underline">
+          Forgot PIN?
+        </button>
+      )}
+      {onCancel && (
+        <button type="button" onClick={onCancel} className="mt-6 text-xs text-white/40 hover:text-white/70 underline">
+          Cancel
+        </button>
+      )}
     </div>
   )
 }
@@ -197,8 +269,12 @@ function AddSpecialDateModal({ isOpen, onClose }) {
 }
 
 export default function LoveTracker() {
-  const { loveTracker, settings, dispatch } = useApp()
+  const { loveTracker, settings, dispatch, initialized } = useApp()
+  const { logout } = useAuth()
+  const { toasts, addToast, removeToast } = useToast()
   const [unlocked, setUnlocked] = useState(false)
+  const [settingPin, setSettingPin] = useState(false)
+  const [forgot, setForgot] = useState(false)
   const [addEntry, setAddEntry] = useState(false)
   const [addDate, setAddDate] = useState(false)
   const [tab, setTab] = useState('journal')
@@ -207,7 +283,51 @@ export default function LoveTracker() {
     return <Navigate to="/dashboard" replace />
   }
 
-  if (!unlocked) return <PinLock onUnlock={() => setUnlocked(true)} />
+  // Until the saved state is here we can't tell "no PIN yet" from "not loaded"
+  if (!initialized) return null
+
+  const savedPin = loveTracker.pin
+  if (settingPin || !savedPin) {
+    return (
+      <PinLock key="setup" mode="setup"
+        onSave={(pin) => {
+          dispatch({ type: 'SET_LOVE_PIN', payload: pin })
+          setSettingPin(false)
+          setUnlocked(true)
+          addToast('PIN saved 🔐', 'success')
+        }}
+        onCancel={savedPin ? () => setSettingPin(false) : undefined} />
+    )
+  }
+
+  // A forgotten PIN needs proof of account ownership: a fresh sign-in
+  const handleForgot = async () => {
+    const { data } = await supabase.auth.getSession()
+    if (signedInRecently(data?.session?.user?.last_sign_in_at)) setSettingPin(true)
+    else setForgot(true)
+  }
+
+  if (!unlocked) {
+    return (
+      <>
+        <PinLock key="unlock" mode="unlock" savedPin={savedPin}
+          onUnlock={() => setUnlocked(true)} onForgot={handleForgot} />
+        <Toast toasts={toasts} removeToast={removeToast} />
+        <Modal isOpen={forgot} onClose={() => setForgot(false)} title="Forgot PIN?" footer={
+          <button type="button"
+            onClick={() => logout().catch(err => addToast(err.message || 'Could not log out', 'error'))}
+            className="w-full bg-red-400/25 border border-red-400/30 text-pink-300 font-medium py-2.5 px-4 rounded-xl">
+            Log out
+          </button>
+        }>
+          <p className="text-sm text-white/70 leading-relaxed">
+            Log out and sign in again, then open Love Tracker and tap “Forgot PIN?” within
+            10 minutes to set a new one. Your entries are kept.
+          </p>
+        </Modal>
+      </>
+    )
+  }
 
   const daysUntil = (dateStr) => {
     const now = new Date()
@@ -226,10 +346,16 @@ export default function LoveTracker() {
           </h1>
           <p className="text-xs text-white/40">Your private space 🔐</p>
         </div>
-        <button onClick={() => tab === 'journal' ? setAddEntry(true) : setAddDate(true)}
-          className="w-9 h-9 rounded-xl bg-red-400/20 border border-red-400/30 flex items-center justify-center hover:bg-red-400/30 transition-all active:scale-90">
-          <Plus size={18} className="text-red-400" />
-        </button>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => setSettingPin(true)} aria-label="Change PIN" title="Change PIN"
+            className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-all active:scale-90">
+            <KeyRound size={16} className="text-white/60" />
+          </button>
+          <button onClick={() => tab === 'journal' ? setAddEntry(true) : setAddDate(true)}
+            className="w-9 h-9 rounded-xl bg-red-400/20 border border-red-400/30 flex items-center justify-center hover:bg-red-400/30 transition-all active:scale-90">
+            <Plus size={18} className="text-red-400" />
+          </button>
+        </div>
       </div>
 
       {/* Tab toggle */}
@@ -316,6 +442,7 @@ export default function LoveTracker() {
         </div>
       )}
 
+      <Toast toasts={toasts} removeToast={removeToast} />
       <AddEntryModal isOpen={addEntry} onClose={() => setAddEntry(false)} />
       <AddSpecialDateModal isOpen={addDate} onClose={() => setAddDate(false)} />
     </div>

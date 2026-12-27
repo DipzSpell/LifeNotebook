@@ -26,8 +26,8 @@ const getDefaultState = () => ({
   pointsHistory: {},
   // Earned badges: string[]
   earnedBadges: [],
-  // Love tracker: { entries: [...], specialDates: [...] }
-  loveTracker: { entries: [], specialDates: [] },
+  // Love tracker: { entries: [...], specialDates: [...], pin: { salt, iterations, hash } | null }
+  loveTracker: { entries: [], specialDates: [], pin: null },
   // Settings
   settings: {
     wakeGoal: '06:00',
@@ -35,8 +35,6 @@ const getDefaultState = () => ({
     waterGoal: 8,
     stepGoal: 8000,
     gymDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
-    pinEnabled: false,
-    pin: null,
     darkMode: true,
     theme: 'dark',
     notificationsEnabled: false,
@@ -180,6 +178,9 @@ function reduce(state, action) {
       return { ...state, earnedBadges: action.payload }
 
     // Love tracker
+    case 'SET_LOVE_PIN':
+      return { ...state, loveTracker: { ...state.loveTracker, pin: action.payload } }
+
     case 'ADD_LOVE_ENTRY':
       return {
         ...state,

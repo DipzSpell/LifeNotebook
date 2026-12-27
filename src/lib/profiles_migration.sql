@@ -135,46 +135,11 @@ grant execute on function public.is_username_available(text) to anon, authentica
 
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- STEP 6: resolve_login_email(identifier)
---   Given an email, username, or phone number typed into the login form,
---   returns the real Supabase Auth email to sign in with (or null).
---   SECURITY DEFINER so `anon` can read auth.users.email pre-login without
---   the client ever being granted direct access to the auth schema.
---   Only ever returns a single email string — no other row data leaks.
+-- STEP 6: Username / phone login
+--   Lives in login_security_migration.sql — run that file after this one.
+--   (The version that used to be here gave out users' emails without a
+--   password; it is deliberately gone so re-running this can't restore it.)
 -- ─────────────────────────────────────────────────────────────────────────────
-create or replace function public.resolve_login_email(identifier text)
-returns text
-language plpgsql
-security definer
-set search_path = auth, public, pg_temp
-stable
-as $$
-declare
-  found_email text;
-begin
-  -- 1. Direct email match (auth.users is the source of truth for email)
-  select email into found_email
-  from auth.users
-  where lower(email) = lower(identifier)
-  limit 1;
-
-  if found_email is not null then
-    return found_email;
-  end if;
-
-  -- 2. Username or phone match via profiles, joined back to auth.users
-  select u.email into found_email
-  from public.profiles p
-  join auth.users u on u.id = p.user_id
-  where lower(p.username) = lower(identifier)
-     or p.phone = identifier
-  limit 1;
-
-  return found_email; -- null if nothing matched
-end;
-$$;
-
-grant execute on function public.resolve_login_email(text) to anon, authenticated;
 
 
 -- ─────────────────────────────────────────────────────────────────────────────

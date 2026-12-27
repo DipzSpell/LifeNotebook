@@ -183,12 +183,17 @@ export function AuthProvider({ children }) {
   // ── Password login — identifier is an email, username, or phone number ─────────
   // A bare email is used directly; anything else is resolved to its real
   // email server-side first (public.resolve_login_email RPC), since
-  // Supabase's own signInWithPassword only accepts an email or phone.
+  // Supabase's own signInWithPassword only accepts an email or phone. The RPC
+  // checks the password too, so it can't be used to look up other people's email.
   const login = async (identifier, password) => {
     let email = identifier
     if (!identifier.includes('@')) {
-      const { data: resolved, error: rpcError } = await supabase.rpc('resolve_login_email', { identifier })
-      if (rpcError || !resolved) throw new Error('Invalid email/username/mobile number or password.')
+      const { data: resolved, error: rpcError } = await supabase.rpc('resolve_login_email', { identifier, password })
+      if (rpcError) {
+        console.error('[Auth] resolve_login_email failed:', rpcError.message)
+        throw new Error('Username/mobile login is not available right now. Please sign in with your email.')
+      }
+      if ( !resolved) throw new Error('Invalid username/mobile number or password. After too many tries, wait 15 minutes or use your email.')
       email = resolved
     }
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
