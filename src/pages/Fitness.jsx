@@ -108,6 +108,12 @@ export default function Fitness() {
     setForm(buildForm())
   }, [initialized]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Same for steps arriving from a watch while the page is open
+  const savedSteps = fitnessLogs[today]?.steps ?? dailyLogs[today]?.steps
+  useEffect(() => {
+    setForm(f => (savedSteps > (parseInt(f.steps) || 0) ? { ...f, steps: savedSteps } : f))
+  }, [savedSteps])
+
   // ── Derived: is the selected workout type a cardio type? ─────────────────────
   const isCardio = CARDIO_TYPES.has(form.workoutType)
 

@@ -1,5 +1,5 @@
 /**
- * HealthSync.jsx — Bluetooth + Google Fit device sync (design-system UI).
+ * HealthSync.jsx — watch (Health Connect), Bluetooth + Google Fit sync (design-system UI).
  *
  * Presentation only — Bluetooth GATT connection, Google Fit OAuth/sync,
  * Supabase health_readings read/write, all auto-reconnect logic unchanged.
@@ -9,18 +9,20 @@
  */
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { motion } from 'framer-motion'
-import { formatDistanceToNow } from 'date-fns'
+import { format, formatDistanceToNow } from 'date-fns'
 import {
   Watch, Bluetooth, BluetoothConnected, Battery, HeartPulse, RefreshCw,
   CheckCircle2, Footprints, Moon, WifiOff, Link2Off, Zap, Flame,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { supabase } from '../lib/supabase'
-import { todayKey } from '../lib/storage'
+import { dateKey, todayKey } from '../lib/storage'
 import { isBluetoothSupported, connectHealthDevice } from '../lib/bluetoothService'
 import {
   isGoogleFitConfigured, requestGoogleFitAccessToken, syncGoogleFitLast7Days, GoogleFitAuthError,
 } from '../lib/googleFitService'
+import { isWatchSyncSupported, openHealthConnect } from '../lib/healthConnectService'
+import { FASTRACK_ID, sourceLabel } from '../lib/watchData'
 import Toast, { useToast } from '../components/ui/Toast'
 import ProgressRing from '../components/bevel/ProgressRing'
 
@@ -47,8 +49,8 @@ function daysAgoKey(days) {
 /* ─────────────────────────────────────────────────────────────────────────
    HERO CARD — overall connection status (dark glass + cyan glow when live)
 ───────────────────────────────────────────────────────────────────────── */
-function HeroCard({ bleConnected, gfConnected }) {
-  const anyConnected = bleConnected || gfConnected
+function HeroCard({ watchConnected, bleConnected, gfConnected }) {
+  const anyConnected = watchConnected || bleConnected || gfConnected
   return (
     <motion.div
       initial={{ opacity: 0, y: 14 }}
@@ -78,6 +80,16 @@ function HeroCard({ bleConnected, gfConnected }) {
       <div className="flex items-center gap-2 mt-4 relative flex-wrap">
         <span className="flex items-center gap-1.5" style={{
           fontSize: 11, fontWeight: 700, fontFamily: MONO,
+          color: watchConnected ? C.cyan : 'var(--text-muted)',
+          background: watchConnected ? 'rgb(var(--accent-rgb)/0.12)' : 'var(--bg-glass)',
+          border: `1px solid ${watchConnected ? 'rgb(var(--accent-rgb)/0.35)' : 'var(--border-subtle)'}`,
+          padding: '4px 10px', borderRadius: 20,
+        }}>
+          <Watch size={12} />
+          Watch {watchConnected ? 'Connected' : 'Off'}
+        </span>
+        <span className="flex items-center gap-1.5" style={{
+          fontSize: 11, fontWeight: 700, fontFamily: MONO,
           color: bleConnected ? C.cyan : 'var(--text-muted)',
           background: bleConnected ? 'rgb(var(--accent-rgb)/0.12)' : 'var(--bg-glass)',
           border: `1px solid ${bleConnected ? 'rgb(var(--accent-rgb)/0.35)' : 'var(--border-subtle)'}`,
@@ -98,6 +110,77 @@ function HeroCard({ bleConnected, gfConnected }) {
         </span>
       </div>
     </motion.div>
+  )
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   WATCH CARD — Fastrack & others, through their own app and Health Connect
+───────────────────────────────────────────────────────────────────────── */
+const WATCH_STEPS = [
+  'Pair the watch in the Fastrack Smart World app and sync it there.',
+  'In that app’s settings, turn on Health Connect and allow all data.',
+  'Come back here and tap Connect Watch.',
+]
+
+function WatchCard({ watch, onConnect, onSync, onDisconnect, onOpenSettings }) {
+  const { connected, syncing, lastSynced, sources = [] } = watch
+  const button = { padding: '0.65rem', fontSize: 12.5, fontWeight: 700 }
+  return (
+    <div className="glass-card" style={{ padding: '1.2rem' }}>
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <img src="./icons/apps/Fastrack%20Smart%20World.png" alt="" style={{ width: 34, height: 34, borderRadius: 12 }} />
+          <span className="section-label">Fastrack Watch</span>
+        </div>
+        {connected && <CheckCircle2 size={16} style={{ color: C.lime }} />}
+      </div>
+
+      {connected ? (
+        <div className="space-y-3">
+          <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0, lineHeight: 1.6 }}>
+            Last synced: <strong style={{ color: 'var(--text-primary)' }}>{lastSynced ? formatDistanceToNow(lastSynced, { addSuffix: true }) : 'never'}</strong>
+            <br />
+            Data from: <strong style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{sources.length ? sources.map(sourceLabel).join(', ') : 'no app yet'}</strong>
+          </p>
+          {!sources.includes(FASTRACK_ID) && (
+            <p style={{ fontSize: 12, color: 'var(--warning)', margin: 0, lineHeight: 1.5 }}>
+              Nothing from Fastrack yet. Sync the watch in Fastrack Smart World and check that Health Connect is turned on there.
+            </p>
+          )}
+          <div className="flex gap-2 flex-wrap">
+            <button id="watch-sync-btn" onClick={onSync} disabled={syncing}
+              className="glass-btn glass-btn-accent flex-1 disabled:opacity-60" style={button}>
+              <RefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
+              {syncing ? 'Syncing…' : 'Sync Now'}
+            </button>
+            <button onClick={onOpenSettings} className="glass-btn" style={{ ...button, color: 'var(--text-secondary)' }}>
+              Health Connect
+            </button>
+            <button onClick={onDisconnect} aria-label="Stop watch sync" title="Stop watch sync"
+              className="glass-btn" style={{ ...button, color: C.coral }}>
+              <Link2Off size={13} />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <ol style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6, margin: '0 0 12px', paddingLeft: 18, listStyle: 'decimal' }}>
+            {WATCH_STEPS.map(step => <li key={step}>{step}</li>)}
+          </ol>
+          {isWatchSyncSupported ? (
+            <button id="watch-connect-btn" onClick={onConnect} disabled={syncing}
+              className="glass-btn glass-btn-accent w-full disabled:opacity-60" style={button}>
+              {syncing ? <RefreshCw size={14} className="animate-spin" /> : <Watch size={14} />}
+              {syncing ? 'Connecting…' : 'Connect Watch'}
+            </button>
+          ) : (
+            <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
+              Do this in the LifeNotebook Android app. Your watch data then shows up here too.
+            </p>
+          )}
+        </>
+      )}
+    </div>
   )
 }
 
@@ -177,7 +260,7 @@ function BluetoothCard({
       ) : (
         <>
           <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, marginBottom: 12 }}>
-            Connect a heart rate monitor, band, or watch over Bluetooth (GATT). Live readings sync straight to your account.
+            For heart rate monitors that use standard Bluetooth. Fastrack and most smartwatches don’t — use the watch card above.
           </p>
           <button
             id="ble-connect-btn"
@@ -309,7 +392,7 @@ const READING_META = {
   sleep:      { icon: Moon,       color: C.violet, label: 'Sleep' },
   calories:   { icon: Flame,      color: C.lime,   label: 'Calories' },
 }
-const SOURCE_LABEL = { google_fit: 'Google Fit', bluetooth: 'Bluetooth', manual: 'Manual' }
+const SOURCE_LABEL = { google_fit: 'Google Fit', bluetooth: 'Bluetooth', manual: 'Manual', health_connect: 'Watch' }
 
 function SyncHistory({ rows }) {
   return (
@@ -337,8 +420,10 @@ function SyncHistory({ rows }) {
                 <span style={{ fontSize: 12.5, fontWeight: 700, fontFamily: MONO, color: meta.color, flexShrink: 0 }}>
                   {row.value}{row.unit === 'bpm' ? ' bpm' : row.unit === 'hours' ? 'h' : ''}
                 </span>
-                <span style={{ fontSize: 10.5, color: 'var(--text-muted)', fontFamily: MONO, marginLeft: 'auto', textAlign: 'right', flexShrink: 0 }}>
-                  {SOURCE_LABEL[row.source] || row.source} · {formatDistanceToNow(new Date(row.created_at), { addSuffix: true })}
+                <span style={{ fontSize: 10.5, color: 'var(--text-muted)', fontFamily: MONO, marginLeft: 'auto', textAlign: 'right', minWidth: 0 }}>
+                  {SOURCE_LABEL[row.source] || row.source} · {row.reading_date === todayKey()
+                    ? formatDistanceToNow(new Date(row.created_at), { addSuffix: true })
+                    : format(new Date(`${row.reading_date}T12:00`), 'd MMM')}
                 </span>
               </div>
             )
@@ -353,7 +438,7 @@ function SyncHistory({ rows }) {
    MAIN PAGE
 ───────────────────────────────────────────────────────────────────────── */
 export default function HealthSync() {
-  const { uid, settings } = useApp()
+  const { uid, settings, watch } = useApp()
   const { toasts, addToast, removeToast } = useToast()
 
   const bleControllerRef = useRef(null)
@@ -395,7 +480,7 @@ export default function HealthSync() {
       supabase.from('health_readings').select('value').eq('user_id', uid).eq('reading_type', 'steps').eq('reading_date', today).order('created_at', { ascending: false }).limit(1).maybeSingle(),
       supabase.from('health_readings').select('value').eq('user_id', uid).eq('reading_type', 'heart_rate').order('reading_time', { ascending: false }).limit(1).maybeSingle(),
       supabase.from('health_readings').select('value').eq('user_id', uid).eq('reading_type', 'sleep').order('reading_time', { ascending: false }).limit(1).maybeSingle(),
-      supabase.from('health_readings').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(5),
+      supabase.from('health_readings').select('*').eq('user_id', uid).order('created_at', { ascending: false }).order('reading_date', { ascending: false }).limit(5),
     ])
 
     setPreviewSteps(stepsRes.data?.value || 0)
@@ -404,7 +489,26 @@ export default function HealthSync() {
     setHistory(historyRes.data || [])
   }, [uid])
 
-  useEffect(() => { loadPreviewAndHistory() }, [loadPreviewAndHistory])
+  // Also after each watch sync, which may run in the background
+  useEffect(() => { loadPreviewAndHistory() }, [loadPreviewAndHistory, watch.lastSynced])
+
+  /* ── Watch handlers ─────────────────────────────────────────────────── */
+  const runWatch = async (action) => {
+    try {
+      const result = await action()
+      if (!result) return
+      const today = result.days[todayKey()] || {}
+      const parts = [
+        today.steps && `${today.steps.toLocaleString()} steps`,
+        today.heartRate && `HR ${today.heartRate} bpm`,
+        today.sleep && `${today.sleep.hours}h sleep`,
+      ].filter(Boolean)
+      if (result.warning) addToast(result.warning, 'error')
+      else addToast(parts.length ? `Synced: ${parts.join(', ')}` : 'Synced, but no data for today yet.', parts.length ? 'success' : 'info')
+    } catch (err) {
+      addToast(err.message || 'Could not read watch data', 'error')
+    }
+  }
 
   /* ── Bluetooth handlers ─────────────────────────────────────────────── */
   const handleConnectBluetooth = useCallback(async () => {
@@ -546,6 +650,9 @@ export default function HealthSync() {
 
   useEffect(() => () => { bleControllerRef.current?.disconnect() }, [])
 
+  // Straight from the watch, in case the readings table couldn't be updated
+  const watchToday = (watch.lastSynced && dateKey(new Date(watch.lastSynced)) === todayKey() && watch.today) || {}
+
   return (
     <div className="relative">
       <Toast toasts={toasts} removeToast={removeToast} />
@@ -556,7 +663,15 @@ export default function HealthSync() {
           <h1 style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-primary)', marginTop: 4 }}>Health Sync</h1>
         </motion.div>
 
-        <HeroCard bleConnected={bleConnected} gfConnected={gfConnected} />
+        <HeroCard watchConnected={!!watch.connected} bleConnected={bleConnected} gfConnected={gfConnected} />
+
+        <WatchCard
+          watch={watch}
+          onConnect={() => runWatch(watch.connect)}
+          onSync={() => runWatch(watch.sync)}
+          onDisconnect={() => { watch.disconnect(); addToast('Watch sync stopped', 'info') }}
+          onOpenSettings={() => openHealthConnect().catch(err => addToast(err.message, 'error'))}
+        />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <BluetoothCard
@@ -582,10 +697,10 @@ export default function HealthSync() {
         </div>
 
         <SyncedPreview
-          steps={previewSteps}
+          steps={Math.max(previewSteps, watchToday.steps || 0)}
           stepGoal={settings?.stepGoal || 8000}
-          heartRate={bleHeartRate ?? previewHR}
-          sleepHours={previewSleep}
+          heartRate={bleHeartRate ?? previewHR ?? watchToday.heartRate}
+          sleepHours={previewSleep ?? watchToday.sleep?.hours}
         />
 
         <SyncHistory rows={history} />

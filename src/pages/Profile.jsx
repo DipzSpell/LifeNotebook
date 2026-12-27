@@ -501,7 +501,8 @@ export default function Profile() {
   // Stats
   const thisWeekPts = getLast7Days().reduce((s, d) => s + (pointsHistory[d] || 0), 0)
 
-  const totalDaysLogged = Object.keys(dailyLogs).length
+  // Days that only hold watch data weren't logged by the user
+  const totalDaysLogged = Object.values(dailyLogs).filter(l => l.loggedAt).length
   const gymDaysTotal = Object.values(dailyLogs).filter(l => l.gymStatus === 'done').length
 
   // Export full data as JSON — lifenotebook_backup.json
@@ -1192,7 +1193,7 @@ export default function Profile() {
                         <p className="text-xs font-medium text-white mb-2">📦 Data Summary</p>
                         <div className="space-y-1">
                           {[
-                            { label: 'Days Logged', val: Object.keys(dailyLogs).length },
+                            { label: 'Days Logged', val: totalDaysLogged },
                             { label: 'Fitness Logs', val: Object.keys(fitnessLogs).length },
                             { label: 'Habits', val: Object.keys(habits).length },
                             { label: 'Tasks', val: todos.length },

@@ -8,6 +8,7 @@ import { updateTodos } from '../lib/recurring'
 import { chooseState } from '../lib/syncPolicy'
 import { useTheme } from './ThemeContext'
 import { useReminders } from '../hooks/useReminders'
+import { useWatchSync } from '../hooks/useWatchSync'
 
 const AppContext = createContext(null)
 
@@ -358,6 +359,19 @@ export function AppProvider({ children }) {
     }
   }, [uid, loadAttempt, markSynced])
 
+  // True when this copy is saved and still the newest one. If another device has
+  // saved since, loads that version and returns false (ask again afterwards).
+  const ensureFresh = useCallback(async () => {
+    const meta = syncMetaRef.current
+    if (!cloudReadyRef.current || (stateRef.current.updatedAt ?? null) !== (meta?.stamp ?? null)) return false
+    const { data, error } = await supabase
+      .from('user_states').select('updated_at').eq('user_id', uid).maybeSingle()
+    if (error) return false
+    if (!data || data.updated_at === meta?.base) return true
+    setLoadAttempt(n => n + 1)
+    return false
+  }, [uid])
+
   // Back online: finish the load that failed, or push edits made meanwhile
   useEffect(() => {
     const handleOnline = () => {
@@ -529,6 +543,9 @@ export function AppProvider({ children }) {
   }, [addNotification, _fireSystemNotif])
 
   useReminders(state, uid, addNotification)
+  const watch = useWatchSync({
+    uid, initialized: state.initialized, stateRef, dispatch, recalcPoints, ensureFresh,
+  })
 
   const markAllNotificationsRead = useCallback(() => {
     dispatch({ type: 'MARK_ALL_NOTIFICATIONS_READ' })
@@ -568,6 +585,7 @@ export function AppProvider({ children }) {
     uid,
     resetAppState,
     completeProfileOnboarding,
+    watch,
     // Notification API
     notify,
     addNotification,

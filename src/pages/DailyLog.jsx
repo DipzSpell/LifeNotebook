@@ -189,6 +189,18 @@ export default function DailyLog() {
     }
   }, [initialized, today]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A watch sync can finish while this page is open: take over what it added,
+  // or saving the form would put the old values back
+  const { steps: savedSteps, sleepTime: savedSleep, wakeTime: savedWake } = existing
+  useEffect(() => {
+    setForm(f => ({
+      ...f,
+      steps: savedSteps > (parseInt(f.steps) || 0) ? String(savedSteps) : f.steps,
+      sleepTime: f.sleepTime || savedSleep || '',
+      wakeTime: f.wakeTime || savedWake || '',
+    }))
+  }, [savedSteps, savedSleep, savedWake])
+
   // ── Anti-exploit guards ──────────────────────────────────────────────────────
   const [isSubmitting, setIsSubmitting]   = useState(false)
   const alreadyLoggedRef                  = useRef(!!existing.loggedAt)

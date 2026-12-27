@@ -479,7 +479,7 @@ export default function Stats() {
 
   const days = range === 'week' ? getLast7Days() : getLast30Days()
 
-  const hasLogs = Object.values(dailyLogs).some(log => log.loggedAt)
+  const hasLogs = Object.values(dailyLogs).some(log => log.loggedAt || log.steps || log.sleepTime)
 
   const calculateSleepDurationHours = (sleepTime, wakeTime) => {
     if (!sleepTime || !wakeTime) return 0

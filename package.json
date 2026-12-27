@@ -15,6 +15,7 @@
     "@capacitor/cli": "^8.3.4",
     "@capacitor/core": "^8.3.4",
     "@capacitor/local-notifications": "^8.3.2",
+    "@capgo/capacitor-health": "^8.14.1",
     "@splinetool/react-spline": "^4.1.0",
     "@splinetool/runtime": "^1.12.98",
     "@supabase/supabase-js": "^2.106.2",

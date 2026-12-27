@@ -44,18 +44,9 @@ export default function QuickLogModal({ isOpen, onClose }) {
         waterGlasses: existing.waterGlasses || 0,
       })
     }
-  }, [
-    isOpen,
-    existing.gymStatus,
-    existing.brushed,
-    existing.bathed,
-    existing.meditated,
-    existing.wakeTime,
-    existing.sleepTime,
-    existing.mood,
-    existing.notes,
-    existing.waterGlasses
-  ])
+    // Only on opening: a watch sync meanwhile must not reset what's being typed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen])
 
   const handleSave = () => {
     try {

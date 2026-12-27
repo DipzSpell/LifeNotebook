@@ -1,0 +1,57 @@
+/**
+ * healthConnectService.js — reads watch data from Android's Health Connect.
+ *
+ * Watches such as Fastrack only talk to their own app over Bluetooth. That app
+ * shares the data with Health Connect, and this reads it from there:
+ *   watch → Fastrack Smart World → Health Connect → LifeNotebook
+ * Works in the Android app only; browsers have no access to Health Connect.
+ */
+import { Capacitor } from '@capacitor/core'
+import { Health } from '@capgo/capacitor-health'
+import { buildDays } from './watchData.js'
+
+export const isWatchSyncSupported = Capacitor.getPlatform() === 'android'
+
+const TYPES = ['steps', 'heartRate', 'sleep', 'calories']
+const DAYS = 7
+
+/** Shows Android's permission sheet. Throws with a readable message. */
+export async function connectHealthConnect() {
+  const { available } = await Health.isAvailable()
+  if (!available) throw new Error('Install or update "Health Connect" from the Play Store, then try again.')
+  const { readAuthorized } = await Health.requestAuthorization({ read: TYPES, write: [] })
+  if (!readAuthorized.length) throw new Error('No permission given. Allow LNbook in Health Connect → App permissions.')
+}
+
+export const openHealthConnect = () => Health.openHealthConnectSettings()
+
+/** @returns {{ days, sources: string[] }} the last 7 days, and the apps the data came from */
+export async function readWatchData() {
+  const { readAuthorized } = await Health.checkAuthorization({ read: TYPES, write: [] })
+  if (!readAuthorized.length) throw new Error('Health Connect permission was removed. Connect again.')
+  const can = (type) => readAuthorized.includes(type)
+
+  const now = new Date()
+  const midnight = (daysAgo) =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo).toISOString()
+  const endDate = now.toISOString()
+
+  // Totals come from Health Connect itself, which doesn't count the same steps
+  // twice when both the phone and the watch recorded them
+  const perDay = async (dataType, aggregation) => can(dataType)
+    ? (await Health.queryAggregated({ dataType, startDate: midnight(DAYS - 1), endDate, bucket: 'day', aggregation })).samples
+    : []
+  const raw = async (dataType, startDate) => can(dataType)
+    ? (await Health.readSamples({ dataType, startDate, endDate, limit: 2000, ascending: true })).samples
+    : []
+
+  const [steps, calories, heartRate, sleep, hrToday, stepsToday] = await Promise.all([
+    perDay('steps', 'sum'), perDay('calories', 'sum'), perDay('heartRate', 'average'),
+    raw('sleep', midnight(DAYS)), raw('heartRate', midnight(0)), raw('steps', midnight(0)),
+  ])
+
+  const latestHeartRate = hrToday.reduce(
+    (last, s) => (!last || Date.parse(s.startDate) > Date.parse(last.startDate) ? s : last), null)
+  const sources = [...new Set([...sleep, ...hrToday, ...stepsToday].map(s => s.sourceId).filter(Boolean))]
+  return { days: buildDays({ steps, calories, heartRate, latestHeartRate, sleep }), sources }
+}
