@@ -1,0 +1,25 @@
+import { hasWidget } from '../hooks/useWidget'
+import appVersion from './appVersion.json'
+
+/** Already public on the terms and privacy pages. */
+export const SUPPORT_EMAIL = 'dipzspell.ai@gmail.com'
+
+const place = hasWidget ? 'Android app' : 'website'
+export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('LNbook feedback')}&body=${encodeURIComponent(`\n\n\n—\nLNbook ${appVersion.name}, ${place}`)}`
+
+/** Newest first. Add an entry with every new appVersion.json. */
+export const CHANGES = [
+  {
+    version: '1.5',
+    items: [
+      'A new Profile page, with your photo, password and settings in clear groups',
+      'Four new home screen widgets: Water, Tasks, Streaks and This week',
+      'Forgot your password? You can now set a new one yourself',
+      'Your download now includes your journal and trades, and works in the Android app',
+      'The back button goes back a page instead of closing the app',
+      'A help page with answers to common questions',
+    ],
+  },
+  { version: '1.4', items: ['The Android app tells you when a newer version is ready'] },
+  { version: '1.3', items: ['A new app icon', 'Install LNbook from the website'] },
+]

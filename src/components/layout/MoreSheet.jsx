@@ -16,11 +16,11 @@ const ITEMS = [
   { path: '/review',          icon: CalendarCheck, label: 'Weekly review', sub: 'Look back, pick a goal', tint: 'var(--tint-mood)' },
   { path: '/sheet',           icon: FileSpreadsheet, label: 'Sheet and Excel', sub: 'Sync, upload, download', tint: 'var(--tint-tasks)' },
   { path: '/widgets',         icon: LayoutGrid,  label: 'Widgets',   sub: 'For your home screen', tint: 'var(--tint-steps)' },
-  { path: '/profile',         icon: User,        label: 'Profile',   sub: 'Settings and badges',  tint: 'var(--bg-glass)' },
+  { path: '/profile',         icon: User,        label: 'Profile',   sub: 'Account and settings',  tint: 'var(--bg-glass)' },
 ]
 
 // Pages that light up "More" in the bottom menu
-export const MORE_PATHS = [...ITEMS.map(i => i.path), '/love']
+export const MORE_PATHS = [...ITEMS.map(i => i.path), '/love', '/help']
 
 export default function MoreSheet({ isOpen, onClose }) {
   const navigate = useNavigate()

@@ -48,4 +48,18 @@ export const supabase = createClient(
   }
 )
 
+/**
+ * Emails a link for choosing a new password. The link opens the website, also when
+ * asked for in the Android app: it must work wherever the email is opened, and a
+ * PKCE link works only on the device that asked. So this uses its own client.
+ */
+export async function requestPasswordReset(email) {
+  const mailer = createClient(supabaseUrl, supabaseAnonKey, {
+    auth: { flowType: 'implicit', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'password-reset' },
+  })
+  const redirectTo = Capacitor.isNativePlatform() ? 'https://lnbook.vercel.app' : window.location.origin
+  const { error } = await mailer.auth.resetPasswordForEmail(email, { redirectTo })
+  if (error) throw error
+}
+
 export default supabase

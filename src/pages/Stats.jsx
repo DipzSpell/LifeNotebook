@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { format, parseISO } from 'date-fns'
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import { useApp } from '../context/AppContext'
+import { csvRow, saveFile } from '../lib/phone'
 import { dateKey, getLast30Days, getLast7Days } from '../lib/storage'
 import { sleepMinutes } from '../lib/dayRules'
 import { dayProgress, habitStreak } from '../lib/habits'
@@ -590,12 +591,7 @@ export default function Stats() {
         pointsHistory[d] || 0,
       ])
     })
-    const csv = rows.map(r => r.join(',')).join('\n')
-    const blob = new Blob([csv], { type: 'text/csv' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `life-tracker-${range}-${today}.csv`
-    a.click()
+    saveFile(`lnbook-${range}-${today}.csv`, rows.map(csvRow).join('\n'), 'text/csv').catch(err => console.error('[Stats] Export failed:', err))
   }
 
   if (!initialized) {

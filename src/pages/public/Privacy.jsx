@@ -8,12 +8,14 @@ import PublicPageCard, { TextSection as Section } from "../../components/PublicP
 
 export default function Privacy() {
   return (
-    <PublicPageCard title="Privacy Policy" subtitle="Last updated: July 2026">
+    <PublicPageCard title="Privacy Policy" subtitle="Last updated: December 2026">
       <Section title="What we collect">
         Account info you provide at signup (name, userid, email, and optionally a mobile number — email is always
         required), or whatever your OAuth provider (Google/GitHub) shares when you sign in that way — typically
         your name, email, and profile photo. Beyond that, we only store what you actively log inside the app:
-        habits, journal entries, fitness data, trades, and tasks.
+        habits, journal entries, fitness data, trades, and tasks. If you add a profile photo, date of birth, height or
+        weight, those are stored too. The Android app also reads steps, heart rate, sleep and active calories from
+        Health Connect, only after you allow it.
       </Section>
       <Section title="What we don't collect">
         No ad network, no third-party analytics-for-sale, no cross-site trackers. Your mobile number, if you add
@@ -26,13 +28,13 @@ export default function Privacy() {
         password.
       </Section>
       <Section title="Third parties">
-        Sign-in only: if you choose "Continue with Google" or "Continue with GitHub," those providers process your
-        authentication per their own privacy policies. Supabase is the backend infrastructure provider. Neither is
-        paid to share your data onward, and nothing in this app sells or rents your data to anyone.
+        If you choose "Continue with Google" or "Continue with GitHub," those providers process your
+        authentication per their own privacy policies. Supabase is the backend infrastructure provider. If you connect a Google Sheet, your data is
+        sent to that sheet. Nobody is paid to share your data onward, and nothing in this app sells or rents your data to anyone.
       </Section>
       <Section title="Your control over your data">
-        You can export your logged data to CSV from the Stats page at any time. To request full account deletion,
-        contact us at the email below.
+        In your Profile you can download everything as a file, delete all your data, or delete your whole account.
+        You can also ask us to delete your account at the email below.
       </Section>
       <Section title="Changes">
         This policy may be updated as the app evolves. Material changes will be reflected here with an updated

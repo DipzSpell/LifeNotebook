@@ -66,16 +66,20 @@ function ProviderButton({ id, icon: Icon, label, loading, disabled, onClick }) {
 const USERNAME_RE = /^[a-zA-Z0-9_.]{3,20}$/;
 
 export default function Login() {
-  const { login, signUpWithDetails, checkUsernameAvailable, signInWithGoogle, signInWithGithub, linkError } = useAuth();
+  const { login, signUpWithDetails, checkUsernameAvailable, signInWithGoogle, signInWithGithub, linkError, requestPasswordReset } = useAuth();
 
   const [loadingProvider, setLoadingProvider] = useState(null); // null|'google'|'github'|'signin'|'signup'
   const [error, setError] = useState(null);
-  const [mode, setMode] = useState("signin"); // 'signin' | 'signup'
+  const [mode, setMode] = useState("signin"); // 'signin' | 'signup' | 'forgot'
   const [confirmEmailSent, setConfirmEmailSent] = useState(false);
 
   // Sign-in fields
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+
+  // Forgot password
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetSent, setResetSent] = useState(false);
 
   // Sign-up fields
   const [name, setName] = useState("");
@@ -169,12 +173,33 @@ export default function Login() {
     }
   };
 
+  const openForgot = () => {
+    setError(null);
+    setResetSent(false);
+    if (identifier.includes("@")) setResetEmail(identifier.trim());
+    setMode("forgot");
+  };
+
+  const handleForgot = async (e) => {
+    e.preventDefault();
+    setError(null);
+    setLoadingProvider("forgot");
+    try {
+      await requestPasswordReset(resetEmail.trim());
+      setResetSent(true);
+    } catch (err) {
+      setError(err.status === 429 ? "Too many emails were asked for. Wait a while, then try again." : "The email could not be sent. Check your internet and try again.");
+    } finally {
+      setLoadingProvider(null);
+    }
+  };
+
   const passwordsMismatch = confirmPassword.length > 0 && suPassword !== confirmPassword;
   const signupDisabled =
     !name.trim() ||
     usernameStatus !== "available" ||
     !suEmail.trim() ||
-    suPassword.length < 6 ||
+    suPassword.length < 8 ||
     suPassword !== confirmPassword;
 
   const handleSignUp = async (e) => {
@@ -251,6 +276,24 @@ export default function Login() {
                 Back to sign in
               </button>
             </div>
+          ) : mode === "forgot" ? (
+            <form onSubmit={handleForgot} className="space-y-4">
+              <div>
+                <h2 className="text-xl font-bold mb-1">{resetSent ? "Check your inbox" : "Forgot your password?"}</h2>
+                <p className="text-[15px] leading-relaxed" style={{ color: "var(--text-secondary)", overflowWrap: "anywhere" }}>
+                  {resetSent
+                    ? `If ${resetEmail.trim()} has an account, a link is on its way. Open it to choose a new password, then sign in here. It can take a few minutes; look in your spam folder too.`
+                    : "Enter your email and we’ll send you a link for choosing a new one."}
+                </p>
+              </div>
+              {!resetSent && (
+                <>
+                  <FormField id="forgot-email" label="Email" type="email" autoComplete="email" autoFocus value={resetEmail} onChange={(e) => setResetEmail(e.target.value)} placeholder="you@example.com" />
+                  <SubmitButton id="forgot-submit" disabled={isLoading || !resetEmail.trim()} loading={loadingProvider === "forgot"}>Send the link</SubmitButton>
+                </>
+              )}
+              <button type="button" id="forgot-back" onClick={() => { setError(null); setMode("signin"); }} className="glass-btn w-full text-sm font-semibold">Back to sign in</button>
+            </form>
           ) : (
             <>
               <div className="space-y-3">
@@ -281,6 +324,9 @@ export default function Login() {
                   <SubmitButton id="login-signin-submit" disabled={isLoading || !identifier.trim() || !password} loading={loadingProvider === "signin"}>
                     Sign in
                   </SubmitButton>
+                  <button type="button" id="login-forgot" onClick={openForgot} className="w-full min-h-[44px] text-[15px] font-semibold" style={{ color: "var(--accent)" }}>
+                    Forgot password?
+                  </button>
                 </form>
               ) : (
                 <form onSubmit={handleSignUp} className="space-y-4">
@@ -297,7 +343,7 @@ export default function Login() {
                   />
                   <FormField
                     id="signup-password" label="Password" type="password" autoComplete="new-password"
-                    value={suPassword} onChange={(e) => setSuPassword(e.target.value)} placeholder="At least 6 characters"
+                    value={suPassword} onChange={(e) => setSuPassword(e.target.value)} placeholder="At least 8 characters"
                   />
                   <FormField
                     id="signup-confirm-password" label="Password again" type="password" autoComplete="new-password"

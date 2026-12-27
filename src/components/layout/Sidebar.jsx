@@ -7,6 +7,7 @@ import {
 import { useApp } from '../../context/AppContext'
 import { useAuth } from '../../context/AuthContext'
 import Logo from '../Logo'
+import Avatar from '../ui/Avatar'
 import NotificationBell from './NotificationBell'
 
 const ITEMS = [
@@ -26,13 +27,13 @@ const ITEMS = [
 ]
 
 export default function Sidebar({ onQuickLog }) {
-  const { settings, totalPoints } = useApp()
+  const { settings, totalPoints, profile } = useApp()
   const { user } = useAuth()
   const { pathname } = useLocation()
   const navigate = useNavigate()
 
   const items = ITEMS.filter(i => i.path !== '/fitness' || settings?.fitnessTrackerEnabled !== false)
-  const displayName = user?.displayName || user?.email?.split('@')[0] || 'You'
+  const displayName = profile?.displayName || user?.displayName || user?.email?.split('@')[0] || 'You'
 
   return (
     <aside
@@ -76,16 +77,7 @@ export default function Sidebar({ onQuickLog }) {
         onClick={() => navigate('/profile')}
         className="flex items-center gap-3 p-2 rounded-xl text-left hover:bg-white/5 transition-colors"
       >
-        {user?.avatar ? (
-          <img src={user.avatar} alt="" className="w-10 h-10 rounded-full object-cover flex-shrink-0" />
-        ) : (
-          <span
-            className="w-10 h-10 rounded-full flex items-center justify-center text-base font-bold flex-shrink-0"
-            style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
-          >
-            {displayName[0]?.toUpperCase()}
-          </span>
-        )}
+        <Avatar />
         <span className="min-w-0">
           <span className="block text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>{displayName}</span>
           <span className="flex items-center gap-1 text-xs" style={{ color: 'var(--text-secondary)' }}>

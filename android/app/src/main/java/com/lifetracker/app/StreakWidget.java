@@ -15,7 +15,7 @@ public class StreakWidget extends LnWidget {
     private static final int PADDING = 14;
     private static final int ROW_HEIGHT = 32;
 
-    private static final int LIST_FROM = 250;
+    private static final int LIST_FROM = 230;
 
     private static final class Streak {
 

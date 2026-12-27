@@ -46,6 +46,9 @@ import HealthSync from './pages/HealthSync'
 import WeeklyReview from './pages/WeeklyReview'
 import SheetSync from './pages/SheetSync'
 import Widgets from './pages/Widgets'
+import Help from './pages/Help'
+import NewPassword from './pages/NewPassword'
+import ErrorBoundary from './components/ErrorBoundary'
 import PageLayout from './components/layout/PageLayout'
 
 
@@ -101,13 +104,14 @@ function ProtectedRoute({ children }) {
 
 // ── Route definitions ─────────────────────────────────────────────────────────
 function AppRoutes() {
-  const { user, loading } = useAuth()
+  const { user, loading, recovering } = useAuth()
 
   // ✅ While Supabase is resolving the session (incl. OAuth token in URL),
   //    show the global loader rather than letting any route render.
   //    This is the HashRouter guard — prevents HashRouter from processing
   //    "#access_token=..." as a route before Supabase can parse it.
   if (loading) return <GlobalLoader />
+  if (user && recovering) return <NewPassword />
 
   return (
     <Routes>
@@ -145,6 +149,7 @@ function AppRoutes() {
                 <Route path="/sheet"   element={<SheetSync />} />
                 <Route path="/widgets" element={<Widgets />} />
                 <Route path="/profile" element={<Profile />} />
+                <Route path="/help"    element={<Help />} />
                 <Route path="/love"    element={<LoveTracker />} />
                 <Route path="/journal"          element={<Journal />} />
                 <Route path="/trading-journal" element={<TradingJournal />} />
@@ -166,7 +171,9 @@ export default function App() {
       <ScrollToTop />
       <ThemeProvider>
         <AuthProvider>
-          <AppRoutes />
+          <ErrorBoundary>
+            <AppRoutes />
+          </ErrorBoundary>
         </AuthProvider>
       </ThemeProvider>
     </HashRouter>

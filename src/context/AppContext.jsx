@@ -2,6 +2,7 @@ import { createContext, useContext, useReducer, useEffect, useCallback, useRef, 
 import { storage, todayKey } from '../lib/storage'
 import { calculateDayPoints, sumPoints } from '../lib/points'
 import { useAuth } from './AuthContext'
+import { deleteRecords } from '../lib/account'
 import { supabase } from '../lib/supabase'
 import { playClickSound } from '../lib/sounds'
 import { updateTodos } from '../lib/recurring'
@@ -289,6 +290,9 @@ function reduce(state, action) {
       }
     }
 
+    case 'UPDATE_PROFILE':
+      return { ...state, profile: { ...state.profile, ...action.payload } }
+
     // ── Notifications ────────────────────────────────────────────────────
     case 'ADD_NOTIFICATION':
       // Prepend new notification; cap list at 50 to avoid bloating stored state
@@ -446,6 +450,7 @@ export function AppProvider({ children }) {
     const stamp = state.updatedAt ?? null
     if (!cloudReadyRef.current || stamp === syncMetaRef.current?.stamp) return
 
+    let retry
     const timer = setTimeout(async () => {
       try {
         const { data, error } = await supabase
@@ -457,10 +462,11 @@ export function AppProvider({ children }) {
         markSynced(data.updated_at, stamp)
       } catch (err) {
         console.error('Failed to sync to Supabase:', err)
+        retry = setTimeout(() => setSyncTick(n => n + 1), 30_000)
       }
     }, 1500)
 
-    return () => clearTimeout(timer)
+    return () => { clearTimeout(timer); clearTimeout(retry) }
   }, [state, uid, syncTick, markSynced])
 
   // Recalculate a day's points, today's by default. Reads the ref, not the
@@ -523,15 +529,7 @@ export function AppProvider({ children }) {
   const resetAppState = async () => {
     if (!uid || uid === 'guest') return
     
-    // Explicit Supabase deletes across user data tables
-    const tables = ['habits', 'tasks', 'logs', 'notebooks', 'user_states']
-    for (const table of tables) {
-      // supabase-js reports failures in `error` instead of throwing
-      const { error } = await supabase.from(table).delete().eq('user_id', uid)
-      if (!error) continue
-      if (table === 'user_states') throw error
-      console.warn(`[Reset] Supabase delete failed for table "${table}":`, error)
-    }
+    await deleteRecords(uid)
 
     // Reset local react-driven application state
     dispatch({ type: 'RESET_STATE' })

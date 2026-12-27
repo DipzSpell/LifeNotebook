@@ -1,0 +1,62 @@
+/** Help.jsx — answers to common questions. */
+import { ChevronDown, MessageSquare } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { hasWidget as isAndroidApp } from '../hooks/useWidget'
+import { feedbackLink } from '../lib/support'
+
+const LINK = 'font-semibold underline'
+
+const TOPICS = [
+  ['Getting started', [
+    ['How do I earn points?', 'You get points for good habits, workouts, steps, water, sleep and finished tasks. Your total is at the top of the page, and Stats shows how each day went.'],
+    ['What is a streak freeze?', 'It keeps a habit’s streak alive when you miss a day. Every habit has two a month, and they are used on their own.'],
+    ['Can I plan a habit for certain days only?', <>Yes. Open <Link className={LINK} to="/habits">Habits</Link>, edit the habit and choose certain days, or a number of times a week. Other days then don’t break the streak.</>],
+  ]],
+  ['Your phone', [
+    ['How do I add a widget to my home screen?', isAndroidApp
+      ? <>Open <Link className={LINK} to="/widgets">Widgets</Link>, choose one and tap “Add to home screen”.</>
+      : 'Widgets are part of the Android app. The website can’t add them. You can get the app from your Profile page on an Android phone.'],
+    ['Why don’t I get reminders?', isAndroidApp
+      ? 'Check that Notifications are on in your Profile and tap “Send test”. If nothing arrives, allow notifications in phone Settings → Apps → LNbook. Some phones also need “No restrictions” under Battery.'
+      : 'Check that Notifications are on in your Profile. In a browser they arrive only while LNbook is open. The Android app sends them even when it is closed.'],
+    ['How do I connect my watch?', <>Open <Link className={LINK} to="/health-sync">Health</Link>. The Android app reads steps, sleep, heart rate and calories from Health Connect, where your watch’s own app puts them.</>],
+    ['How do I update the Android app?', 'The app tells you when a newer version is ready. You can also tap “Check for updates” in your Profile. Your data stays as it is.'],
+  ]],
+  ['Your data', [
+    ['Is my data on all my devices?', 'Yes, when you sign in with the same account. Without internet, changes are kept on the device and saved to your account once you’re back online.'],
+    ['Can I use Excel or Google Sheets?', <>Yes. On the <Link className={LINK} to="/sheet">Sheet and Excel</Link> page you can connect a Google Sheet, or upload an Excel file with your plan.</>],
+    ['How do I get a copy of my data?', 'In your Profile, tap “Download your data”.'],
+    ['How do I delete my account?', 'In your Profile, tap “Delete account”. Everything is deleted and can’t be brought back, so download your data first if you want to keep it.'],
+  ]],
+  ['Signing in', [
+    ['I forgot my password', 'On the sign-in page, tap “Forgot password?” and enter your email. You get a link for choosing a new one.'],
+    ['I sign in with Google. Can I have a password too?', 'Yes. In your Profile, tap “Add a password”. After that both ways work.'],
+  ]],
+]
+
+export default function Help() {
+  return (
+    <div className="space-y-6" style={{ color: 'var(--text-primary)' }}>
+      <h1 className="page-title">Help</h1>
+      {TOPICS.map(([title, questions]) => (
+        <section key={title}>
+          <h2 className="section-label px-1 mb-2">{title}</h2>
+          <div className="glass-card overflow-hidden divide-y divide-[var(--border-subtle)]">
+            {questions.map(([question, answer]) => (
+              <details key={question} className="group">
+                <summary className="flex items-center gap-3 px-4 py-3 min-h-[56px] cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                  <span className="flex-1 text-[15px] font-semibold">{question}</span>
+                  <ChevronDown size={18} aria-hidden="true" className="flex-shrink-0 transition-transform group-open:rotate-180" style={{ color: 'var(--text-muted)' }} />
+                </summary>
+                <p className="px-4 pb-4 text-[15px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      ))}
+      <a id="help-feedback" href={feedbackLink} className="glass-btn glass-btn-accent w-full text-sm font-bold">
+        <MessageSquare size={18} aria-hidden="true" /> Still stuck? Write to us
+      </a>
+    </div>
+  )
+}

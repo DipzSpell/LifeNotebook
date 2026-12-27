@@ -1,15 +1,20 @@
 /** Layout of the pages you can read without an account: about, terms, privacy. */
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 import Logo from "./Logo";
 
 export default function PublicPageCard({ icon, title, subtitle, children }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  // Opened from another page: go back to it. Opened by its own link: go to the start
+  const goBack = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate(user ? "/dashboard" : "/login"));
   return (
     <main className="min-h-dvh px-4 pb-8" style={{ background: "var(--bg-base)", color: "var(--text-primary)", paddingTop: "calc(1rem + env(safe-area-inset-top))" }}>
       <div className="max-w-2xl mx-auto">
-        <Link to="/login" className="inline-flex items-center gap-2 min-h-[44px] mb-2 text-sm font-semibold" style={{ color: "var(--accent)" }}>
-          <ArrowLeft size={18} /> Back to sign in
-        </Link>
+        <button type="button" onClick={goBack} className="inline-flex items-center gap-2 min-h-[44px] mb-2 text-sm font-semibold" style={{ color: "var(--accent)" }}>
+          <ArrowLeft size={18} /> Back
+        </button>
         <div className="glass-card p-5 sm:p-8">
           <div className="flex items-center gap-4 mb-6">
             {icon

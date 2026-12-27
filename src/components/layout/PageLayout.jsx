@@ -13,6 +13,8 @@ import BottomNav from './BottomNav'
 import Sidebar from './Sidebar'
 import QuickLogModal from '../QuickLogModal'
 import InstallPrompt from '../InstallPrompt'
+import ErrorBoundary from '../ErrorBoundary'
+import OfflineBar from './OfflineBar'
 
 export default function PageLayout({ children }) {
   const { pathname } = useLocation()
@@ -36,6 +38,7 @@ export default function PageLayout({ children }) {
       )}
 
       <main className="flex-1 relative z-10 pb-28 lg:pb-10 lg:ml-[240px]">
+        <OfflineBar />
         <div className="max-w-3xl mx-auto px-4 py-4 lg:px-8 lg:py-8">
           <AnimatePresence mode="wait">
             <motion.div
@@ -45,7 +48,7 @@ export default function PageLayout({ children }) {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.12 }}
             >
-              {children}
+              <ErrorBoundary>{children}</ErrorBoundary>
             </motion.div>
           </AnimatePresence>
         </div>

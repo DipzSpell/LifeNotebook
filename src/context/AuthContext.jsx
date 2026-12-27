@@ -29,6 +29,7 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { supabase } from '../lib/supabase'
+import { requestPasswordReset } from '../lib/supabaseClient'
 
 const AuthContext = createContext(null)
 
@@ -37,6 +38,11 @@ const AuthContext = createContext(null)
 const isApp = Capacitor.getPlatform() === 'android'
 const APP_RETURN = 'https://lnbook.vercel.app/app-login.html'
 const LoginLink = registerPlugin('LoginLink')
+
+// Supabase puts a failed email link's reason in the hash, where the router would drop it
+const linkProblem = window.location.hash.startsWith('#error')
+  ? new URLSearchParams(window.location.hash.slice(1)).get('error_description')
+  : null
 
 /** Maps a raw Supabase user → stable app user shape */
 const normalizeUser = (sbUser) => {
@@ -55,6 +61,9 @@ const normalizeUser = (sbUser) => {
       sbUser.user_metadata?.picture ||            // Google sends `picture`
       null,
     provider: sbUser.app_metadata?.provider || 'email',
+    // Someone who joined with Google may have added a password later
+    hasPassword: (sbUser.app_metadata?.providers ?? [sbUser.app_metadata?.provider ?? 'email']).includes('email')
+      || !!sbUser.user_metadata?.password_set,
     createdAt: sbUser.created_at,
   }
 }
@@ -64,7 +73,8 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)   // MUST start as true — never flip to false early
   const [profile, setProfile] = useState(null)         // row from public.profiles, or null
   const [profileCheckedFor, setProfileCheckedFor] = useState(null) // uid whose lookup succeeded
-  const [linkError, setLinkError] = useState(null)     // sign-in in the browser failed
+  const [recovering, setRecovering] = useState(false) // opened the link from a "forgot password" email
+  const [linkError, setLinkError] = useState(linkProblem)     // sign-in in the browser failed
 
   useEffect(() => {
     /**
@@ -86,6 +96,7 @@ export function AuthProvider({ children }) {
         console.debug('[Auth] event:', event)
 
         setUser(normalizeUser(session?.user ?? null))
+        if (event === 'PASSWORD_RECOVERY') setRecovering(true)
 
         // If a session is established, clear any error queries from the URL history
         if (session) {
@@ -263,9 +274,26 @@ export function AuthProvider({ children }) {
   }
 
   // ── Sign Out ──────────────────────────────────────────────────────────────────
+  // 'local' is this device; Supabase's own default signs out everywhere
   const logout = async () => {
-    const { error } = await supabase.auth.signOut()
+    const { error } = await supabase.auth.signOut({ scope: 'local' })
     if (error) throw error
+  }
+  const logoutOthers = async () => {
+    const { error } = await supabase.auth.signOut({ scope: 'others' })
+    if (error) throw error
+  }
+
+  // ── Password ──────────────────────────────────────────────────────────────────
+  /** `current` is needed when the account has a password already. */
+  const changePassword = async (password, current) => {
+    if (current !== undefined) {
+      const { error } = await supabase.auth.signInWithPassword({ email: user.email, password: current })
+      if (error) throw new Error(error.code === 'invalid_credentials' ? 'That isn’t your current password.' : error.message)
+    }
+    const { error } = await supabase.auth.updateUser({ password, data: { password_set: true } })
+    if (error) throw error
+    setRecovering(false)
   }
 
   // ── Update profile display name ───────────────────────────────────────────────
@@ -292,7 +320,8 @@ export function AuthProvider({ children }) {
       value={{
         user, loading, profile, needsUsername,
         login, signUpWithDetails, checkUsernameAvailable, claimUsername,
-        signInWithGoogle, signInWithGithub, linkError, logout, updateProfile,
+        signInWithGoogle, signInWithGithub, linkError, logout, logoutOthers, updateProfile,
+        changePassword, requestPasswordReset, recovering, stopRecovering: () => setRecovering(false),
       }}
     >
       {children}
