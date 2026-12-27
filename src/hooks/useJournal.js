@@ -108,7 +108,8 @@ export function useJournal() {
       entry_date:    todayStr,
       top_things:    form.topThings  || [],
       work_notes:    form.work       || '',
-      trading_notes: form.trading    || '',
+      // No trading field on the form any more: leave older notes untouched
+      ...(form.trading !== undefined ? { trading_notes: form.trading } : {}),
       gym_notes:     form.gym        || '',
       mood_notes:    form.mood       || '',
       tomorrow_focus: form.tomorrow  || '',

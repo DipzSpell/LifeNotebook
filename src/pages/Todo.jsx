@@ -77,12 +77,16 @@ function AddTaskModal({ isOpen, onClose }) {
     })
 
     // Schedule browser notification if permission granted
-    if (dueDateTime && Notification.permission === 'granted') {
+    if (dueDateTime && 'Notification' in window && Notification.permission === 'granted') {
       const ms = new Date(dueDateTime).getTime() - Date.now()
-      if (ms > 0) {
+      // setTimeout overflows past ~24.8 days and would fire at the wrong time
+      if (ms > 0 && ms <= 2147483647) {
         setTimeout(() => {
-          new Notification('Task Due! ⏰', { body: form.title, icon: '/icons/icon-192.png' })
-        }, Math.min(ms, 2147483647))
+          // Android Chrome throws on the Notification constructor
+          try {
+            new Notification('Task Due! ⏰', { body: form.title, icon: '/icons/icon-192.png' })
+          } catch { /* OS notifications not supported */ }
+        }, ms)
       }
     }
 
@@ -215,7 +219,10 @@ function TaskCard({ task }) {
     }
   }
 
-  const deleteTask = () => dispatch({ type: 'DELETE_TODO', payload: task.id })
+  const deleteTask = () => {
+    dispatch({ type: 'DELETE_TODO', payload: task.id })
+    setTimeout(recalcPoints, 100)
+  }
 
   return (
     <motion.div layout initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }}
@@ -305,7 +312,7 @@ export default function Todo() {
     return true
   }).sort((a, b) => {
     const pOrd = { high: 0, medium: 1, low: 2 }
-    return (pOrd[a.priority] || 2) - (pOrd[b.priority] || 2)
+    return (pOrd[a.priority] ?? 2) - (pOrd[b.priority] ?? 2)
   })
 
   const pendingCount = todos.filter(t => t.status === 'pending').length

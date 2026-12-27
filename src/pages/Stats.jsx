@@ -1,14 +1,12 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { format } from 'date-fns'
+import { format, parseISO } from 'date-fns'
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   AreaChart, Area, PieChart, Pie, Cell, Legend, ComposedChart, CartesianGrid
 } from 'recharts'
 import { useApp } from '../context/AppContext'
-import { useAuth } from '../context/AuthContext'
-import { supabase } from '../lib/supabase'
-import { getLast30Days, getLast7Days } from '../lib/storage'
+import { dateKey, getLast30Days, getLast7Days } from '../lib/storage'
 import { BarChart2, TrendingUp, Activity, Award, Download, Sparkles } from 'lucide-react'
 
 /* ── Design-system palette (mirrors src/styles/theme.css) — CSS-var strings
@@ -46,7 +44,6 @@ const MONTH_NAMES = [
 ]
 
 function HabitHeatmap({ habitsData, logHabit }) {
-  const { user } = useAuth()
   const todayDate = new Date()
   const todayStr = format(todayDate, 'yyyy-MM-dd')
 
@@ -54,41 +51,8 @@ function HabitHeatmap({ habitsData, logHabit }) {
   const [currentYear, setCurrentYear] = useState(todayDate.getFullYear())
   const [selectedFilter, setSelectedFilter] = useState('all')
   const [selectedDate, setSelectedDate] = useState(todayStr)
-  const [localHabits, setLocalHabits] = useState(habitsData)
-  const [fetching, setFetching] = useState(false)
 
-  // Sync with habitsData prop updates
-  useEffect(() => {
-    setLocalHabits(habitsData)
-  }, [habitsData])
-
-  // Fetch updated month data from Supabase on navigation
-  useEffect(() => {
-    let active = true
-    async function loadLatestState() {
-      if (!user?.uid) return
-      try {
-        setFetching(true)
-        const { data, error } = await supabase
-          .from('user_states')
-          .select('state')
-          .eq('user_id', user.uid)
-          .maybeSingle()
-        if (error) throw error
-        if (data?.state?.habits && active) {
-          setLocalHabits(data.state.habits)
-        }
-      } catch (err) {
-        console.error('Error fetching latest habits data:', err)
-      } finally {
-        if (active) setFetching(false)
-      }
-    }
-    loadLatestState()
-    return () => { active = false }
-  }, [currentMonth, currentYear, user?.uid])
-
-  const habitList = Object.values(localHabits)
+  const habitList = Object.values(habitsData)
   const goodHabits = habitList.filter(h => h.type === 'good')
 
   // Calculate dynamic monthly calendar grid details
@@ -126,7 +90,7 @@ function HabitHeatmap({ habitsData, logHabit }) {
       if (pct < 1) return 'bg-lime-400/70 border border-lime-400/40'
       return 'bg-lime-400 shadow-[0_0_10px_rgb(var(--success-rgb)/0.35)]'
     } else {
-      const habit = localHabits[selectedFilter]
+      const habit = habitsData[selectedFilter]
       if (!habit) return 'bg-white/5'
       const status = habit.entries?.[date]?.status
       if (habit.type === 'good') {
@@ -142,7 +106,7 @@ function HabitHeatmap({ habitsData, logHabit }) {
     }
   }
 
-  const selectedHabit = selectedFilter !== 'all' ? localHabits[selectedFilter] : null
+  const selectedHabit = selectedFilter !== 'all' ? habitsData[selectedFilter] : null
   const selectedDateObj = parseLocalDate(selectedDate)
 
   const handlePrevMonth = () => {
@@ -198,9 +162,6 @@ function HabitHeatmap({ habitsData, logHabit }) {
             <span className="text-xs font-bold text-white tracking-wide">
               {MONTH_NAMES[currentMonth]} {currentYear}
             </span>
-            {fetching && (
-              <div className="w-3 h-3 rounded-full border border-t-transparent border-cyan-400 animate-spin" />
-            )}
           </div>
           <button
             onClick={handleNextMonth}
@@ -492,7 +453,7 @@ function HabitHeatmap({ habitsData, logHabit }) {
 const ChartCard = ({ icon: Icon, accent = CYAN, title, children }) => (
   <div className="glass-card p-4">
     <div className="flex items-center gap-2 mb-4">
-      <div style={{ padding: 6, borderRadius: 8, background: `${accent}1A`, display: 'flex' }}>
+      <div style={{ padding: 6, borderRadius: 8, background: `color-mix(in srgb, ${accent} 10%, transparent)`, display: 'flex' }}>
         <Icon size={13} style={{ color: accent }} />
       </div>
       <span className="section-label">{title}</span>
@@ -503,59 +464,15 @@ const ChartCard = ({ icon: Icon, accent = CYAN, title, children }) => (
 
 export default function Stats() {
   const navigate = useNavigate()
-  const { user } = useAuth()
-  const { dispatch, recalcPoints } = useApp()
+  // Live app state, so entries show up here the moment they are saved
+  const {
+    dispatch, recalcPoints, initialized,
+    dailyLogs, fitnessLogs, pointsHistory, habits: habitsData,
+  } = useApp()
 
-  const [loading, setLoading] = useState(true)
-  const [dailyLogs, setDailyLogs] = useState({})
-  const [fitnessLogs, setFitnessLogs] = useState({})
-  const [pointsHistory, setPointsHistory] = useState({})
-  const [habitsData, setHabitsData] = useState({})
   const [range, setRange] = useState('week') // 'week' | 'month'
 
-  useEffect(() => {
-    async function fetchDbLogs() {
-      if (!user?.uid) return
-      try {
-        setLoading(true)
-        const { data, error } = await supabase
-          .from('user_states')
-          .select('state')
-          .eq('user_id', user.uid)
-          .maybeSingle()
-
-        if (error) throw error
-        if (data?.state) {
-          setDailyLogs(data.state.dailyLogs || {})
-          setFitnessLogs(data.state.fitnessLogs || {})
-          setPointsHistory(data.state.pointsHistory || {})
-          setHabitsData(data.state.habits || {})
-        }
-      } catch (err) {
-        console.error('Failed to retrieve logs from Supabase:', err)
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchDbLogs()
-  }, [user?.uid])
-
   const logHabit = (habitId, date, status) => {
-    setHabitsData(prev => {
-      const h = prev[habitId]
-      if (!h) return prev
-      return {
-        ...prev,
-        [habitId]: {
-          ...h,
-          entries: {
-            ...h.entries,
-            [date]: { status, loggedAt: new Date().toISOString() }
-          }
-        }
-      }
-    })
-    
     dispatch({ type: 'LOG_HABIT', payload: { habitId, date, status } })
     setTimeout(recalcPoints, 100)
   }
@@ -585,7 +502,7 @@ export default function Stats() {
     const log = dailyLogs[d] || {}
     const fit = fitnessLogs[d] || {}
     return {
-      day: range === 'week' ? format(new Date(d), 'EEE') : format(new Date(d), 'd'),
+      day: range === 'week' ? format(parseISO(d), 'EEE') : format(parseISO(d), 'd'),
       sleepHours: calculateSleepDurationHours(log.sleepTime, log.wakeTime),
       steps: fit.steps || log.steps || 0,
     }
@@ -596,7 +513,7 @@ export default function Stats() {
     const log = dailyLogs[d] || {}
     const fit = fitnessLogs[d] || {}
     return {
-      day: range === 'week' ? format(new Date(d), 'EEE') : format(new Date(d), 'd'),
+      day: range === 'week' ? format(parseISO(d), 'EEE') : format(parseISO(d), 'd'),
       mood: log.mood || 0,
       water: fit.waterGlasses || log.waterGlasses || 0,
     }
@@ -604,14 +521,14 @@ export default function Stats() {
 
   // Gym attendance
   const gymData = days.map(d => ({
-    day: range === 'week' ? format(new Date(d), 'EEE') : format(new Date(d), 'MMM d'),
+    day: range === 'week' ? format(parseISO(d), 'EEE') : format(parseISO(d), 'MMM d'),
     gym: dailyLogs[d]?.gymStatus === 'done' ? 1 : 0,
     skipped: dailyLogs[d]?.gymStatus === 'skipped' ? 1 : 0,
   }))
 
   // Points
   const pointsData = days.map(d => ({
-    day: range === 'week' ? format(new Date(d), 'EEE') : format(new Date(d), 'd'),
+    day: range === 'week' ? format(parseISO(d), 'EEE') : format(parseISO(d), 'd'),
     pts: pointsHistory[d] || 0,
   }))
 
@@ -655,7 +572,7 @@ export default function Stats() {
   const axisStyle = { fill: MUTED, fontSize: 10, fontFamily: MONO }
   const gridStyle = { stroke: 'var(--border-subtle)', opacity: 1 }
 
-  if (loading) {
+  if (!initialized) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 page-enter">
         <div className="relative w-12 h-12">
@@ -730,7 +647,7 @@ export default function Stats() {
       {range === 'week' && (() => {
         const thisWeekPts = getLast7Days().reduce((s, d) => s + (pointsHistory[d] || 0), 0)
         const lastWeekDays = Array.from({ length: 7 }, (_, i) => {
-          const d = new Date(); d.setDate(d.getDate() - 7 - i); return d.toISOString().split('T')[0]
+          const d = new Date(); d.setDate(d.getDate() - 7 - i); return dateKey(d)
         })
         const lastWeekPts = lastWeekDays.reduce((s, d) => s + (pointsHistory[d] || 0), 0)
         const diff = thisWeekPts - lastWeekPts

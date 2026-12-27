@@ -3,10 +3,10 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
-import { BADGES, checkBadges } from '../lib/points'
+import { BADGES, checkBadges, currentRun, metWaterGoal } from '../lib/points'
 import Toast, { useToast } from '../components/ui/Toast'
 import Logo from '../components/Logo'
-import { todayKey } from '../lib/storage'
+import { todayKey, getLast7Days } from '../lib/storage'
 import {
   Shield, Bell, Moon, Target,
   LogOut, ChevronRight, Heart, Zap, Award,
@@ -327,19 +327,12 @@ export default function Profile() {
     const todayGym = todayLog.gymStatus === 'done'
     const todaySleepOnTime = !!todayLog.sleptOnTime
 
-    const sortedDays = Object.keys(dailyLogs).sort()
-
     switch (badgeId) {
       case 'WARRIOR_7': {
-        let currentStreak = 0
-        for (let i = sortedDays.length - 1; i >= 0; i--) {
-          const d = sortedDays[i]
-          if (dailyLogs[d]?.gymStatus === 'done') {
-            currentStreak++
-          } else if (dailyLogs[d]?.gymStatus !== 'rest') {
-            break
-          }
-        }
+        const currentStreak = currentRun(
+          d => dailyLogs[d]?.gymStatus === 'done',
+          d => dailyLogs[d]?.gymStatus === 'rest',
+        )
         const current = isEarned ? 7 : currentStreak
         const pct = isEarned ? 100 : Math.min(100, Math.round((currentStreak / 7) * 100))
         return {
@@ -352,16 +345,8 @@ export default function Profile() {
       }
       case 'CLEAN_WEEK': {
         const goodHabits = Object.values(habits).filter(h => h.type === 'good')
-        let cleanDays = 0
-        for (let i = sortedDays.length - 1; i >= 0; i--) {
-          const d = sortedDays[i]
-          const allDone = goodHabits.length > 0 && goodHabits.every(h => h.entries?.[d]?.status === 'done')
-          if (allDone) {
-            cleanDays++
-          } else {
-            break
-          }
-        }
+        const cleanDays = currentRun(d =>
+          goodHabits.length > 0 && goodHabits.every(h => h.entries?.[d]?.status === 'done'))
         const current = isEarned ? 7 : cleanDays
         const pct = isEarned ? 100 : Math.min(100, Math.round((cleanDays / 7) * 100))
         const todayAllDone = goodHabits.length > 0 && goodHabits.every(h => h.entries?.[today]?.status === 'done')
@@ -396,16 +381,7 @@ export default function Profile() {
         }
       }
       case 'HYDRATION_HERO': {
-        let streak = 0
-        for (let i = sortedDays.length - 1; i >= 0; i--) {
-          const d = sortedDays[i]
-          const water = parseInt(dailyLogs[d]?.waterGlasses || fitnessLogs[d]?.waterGlasses) || 0
-          if (water >= 8) {
-            streak++
-          } else {
-            break
-          }
-        }
+        const streak = currentRun(d => metWaterGoal(dailyLogs[d]))
         const current = isEarned ? 7 : streak
         const pct = isEarned ? 100 : Math.min(100, Math.round((streak / 7) * 100))
         return {
@@ -417,15 +393,7 @@ export default function Profile() {
         }
       }
       case 'ZEN_MASTER': {
-        let streak = 0
-        for (let i = sortedDays.length - 1; i >= 0; i--) {
-          const d = sortedDays[i]
-          if (dailyLogs[d]?.meditated) {
-            streak++
-          } else {
-            break
-          }
-        }
+        const streak = currentRun(d => !!dailyLogs[d]?.meditated)
         const current = isEarned ? 7 : streak
         const pct = isEarned ? 100 : Math.min(100, Math.round((streak / 7) * 100))
         return {
@@ -466,15 +434,7 @@ export default function Profile() {
         }
       }
       case 'NIGHT_OWL_TAMED': {
-        let streak = 0
-        for (let i = sortedDays.length - 1; i >= 0; i--) {
-          const d = sortedDays[i]
-          if (dailyLogs[d]?.sleptOnTime) {
-            streak++
-          } else {
-            break
-          }
-        }
+        const streak = currentRun(d => !!dailyLogs[d]?.sleptOnTime)
         const current = isEarned ? 5 : streak
         const pct = isEarned ? 100 : Math.min(100, Math.round((streak / 5) * 100))
         return {
@@ -507,14 +467,7 @@ export default function Profile() {
   }
 
   // Stats
-  const thisWeekPts = Object.entries(pointsHistory)
-    .filter(([d]) => {
-      const date = new Date(d)
-      const now = new Date()
-      const diff = (now - date) / (1000 * 60 * 60 * 24)
-      return diff <= 7
-    })
-    .reduce((s, [, p]) => s + (p || 0), 0)
+  const thisWeekPts = getLast7Days().reduce((s, d) => s + (pointsHistory[d] || 0), 0)
 
   const totalDaysLogged = Object.keys(dailyLogs).length
   const gymDaysTotal = Object.values(dailyLogs).filter(l => l.gymStatus === 'done').length
@@ -570,7 +523,7 @@ export default function Profile() {
     const blob = new Blob([csv], { type: 'text/csv' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `lifetracker-data-${new Date().toISOString().split('T')[0]}.csv`
+    a.download = `lifetracker-data-${todayKey()}.csv`
     a.click()
     addToast('CSV exported! 📊', 'success')
   }
@@ -798,7 +751,7 @@ export default function Profile() {
                           type="number"
                           defaultValue={settings.stepGoal || 8000}
                           onBlur={e => {
-                            updateSetting('stepGoal', parseInt(e.target.value))
+                            updateSetting('stepGoal', parseInt(e.target.value) || 8000)
                             addToast('Step goal updated!', 'success')
                           }}
                           className="glass-input text-sm"
@@ -811,7 +764,7 @@ export default function Profile() {
                           type="number"
                           defaultValue={settings.waterGoal || 8}
                           onBlur={e => {
-                            updateSetting('waterGoal', parseInt(e.target.value))
+                            updateSetting('waterGoal', parseInt(e.target.value) || 8)
                             addToast('Water goal updated!', 'success')
                           }}
                           className="glass-input text-sm"
@@ -1027,7 +980,9 @@ export default function Profile() {
                           value={settings.notificationsEnabled || false}
                           onChange={v => {
                             updateSetting('notificationsEnabled', v)
-                            if (v) {
+                            if (v && !('Notification' in window)) {
+                              addToast('This device does not support notifications', 'error')
+                            } else if (v) {
                               Notification.requestPermission().then(perm => {
                                 if (perm === 'granted') addToast('Notifications enabled! 🔔', 'success')
                                 else addToast('Permission denied by browser', 'error')

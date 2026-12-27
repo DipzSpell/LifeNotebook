@@ -20,6 +20,7 @@ import {
   Save, ChevronDown, ChevronUp, Loader2, BookOpen,
   Calendar, CheckCircle, CloudOff, LineChart,
 } from 'lucide-react'
+import { todayKey } from '../lib/storage'
 import { useJournal } from '../hooks/useJournal'
 import Toast, { useToast } from '../components/ui/Toast'
 import { useNavigate } from 'react-router-dom'
@@ -368,7 +369,7 @@ export default function Journal() {
     try {
       await saveEntry(form)
       setJustSaved(true)
-      addToast('Journal entry saved! ✨ +10 pts', 'success')
+      addToast('Journal entry saved! ✨', 'success')
       setTimeout(() => setJustSaved(false), 2500)
     } catch (err) {
       addToast(err.message || 'Failed to save journal entry', 'error')
@@ -381,7 +382,7 @@ export default function Journal() {
 
   const isEditMode   = !!todayEntry
   // Show last 7 history entries in past-entries section (exclude today)
-  const today        = new Date().toISOString().slice(0, 10)
+  const today        = todayKey()
   const pastEntries  = history.filter(h => h.entry_date !== today).slice(0, 7)
 
   if (loading) {

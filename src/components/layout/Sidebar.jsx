@@ -41,7 +41,7 @@ export default function Sidebar() {
 
   const displayName = user?.displayName || user?.email?.split('@')[0] || 'You'
   const avatarLetter = displayName[0]?.toUpperCase() ?? '?'
-  const avatarUrl = user?.photoURL ?? null
+  const avatarUrl = user?.avatar ?? null
 
   const isActive = (path) =>
     path === '/dashboard'

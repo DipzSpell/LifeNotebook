@@ -18,6 +18,9 @@
  * back empty/partial depending on what's installed on the phone.
  */
 
+// Health data must not end up in the console of the deployed app
+const debugLog = (...args) => { if (import.meta.env.DEV) console.log(...args) }
+
 const GIS_SCRIPT_SRC = 'https://accounts.google.com/gsi/client'
 const SLEEP_ACTIVITY_TYPE = 72 // Google Fit activity type constant for "sleep"
 const STEPS_DATA_SOURCE_ID = 'derived:com.google.step_count.delta:com.google.android.gms:estimated_steps'
@@ -97,8 +100,8 @@ let callSeq = 0
 async function fitFetch(accessToken, url, options = {}) {
   const id = ++callSeq
   const label = `[GoogleFit #${id}] ${options.method || 'GET'} ${url}`
-  if (options.body) console.log(label, 'request body:', options.body)
-  else console.log(label)
+  if (options.body) debugLog(label, 'request body:', options.body)
+  else debugLog(label)
 
   const res = await fetch(url, {
     ...options,
@@ -110,7 +113,7 @@ async function fitFetch(accessToken, url, options = {}) {
   })
 
   const text = await res.text().catch(() => '')
-  console.log(`[GoogleFit #${id}] response status: ${res.status}`, text.slice(0, 500))
+  debugLog(`[GoogleFit #${id}] response status: ${res.status}`, text.slice(0, 500))
 
   if (res.status === 401 || res.status === 403) {
     throw new GoogleFitAuthError(res.status, text)
@@ -158,7 +161,7 @@ export async function fetchDailySteps(accessToken, startTimeMillis, endTimeMilli
     const steps = (bucket.dataset || [])
       .flatMap(ds => ds.point || [])
       .reduce((sum, p) => sum + (p.value?.[0]?.intVal || 0), 0)
-    console.log(`[GoogleFit] steps bucket ${dateKeyFromMillis(Number(bucket.startTimeMillis))}: ${steps}`)
+    debugLog(`[GoogleFit] steps bucket ${dateKeyFromMillis(Number(bucket.startTimeMillis))}: ${steps}`)
     if (steps > 0) {
       rows.push({
         reading_type: 'steps',
@@ -192,7 +195,7 @@ export async function fetchDailyHeartRate(accessToken, startTimeMillis, endTimeM
   const rows = []
   for (const bucket of data.bucket || []) {
     const points = (bucket.dataset || []).flatMap(ds => ds.point || [])
-    console.log(`[GoogleFit] heart_rate bucket ${dateKeyFromMillis(Number(bucket.startTimeMillis))}: ${points.length} points`)
+    debugLog(`[GoogleFit] heart_rate bucket ${dateKeyFromMillis(Number(bucket.startTimeMillis))}: ${points.length} points`)
     if (!points.length) continue
     const avg = points.reduce((sum, p) => sum + (p.value?.[0]?.fpVal || 0), 0) / points.length
     rows.push({
@@ -228,7 +231,7 @@ export async function fetchDailyCalories(accessToken, startTimeMillis, endTimeMi
     const cals = (bucket.dataset || [])
       .flatMap(ds => ds.point || [])
       .reduce((sum, p) => sum + (p.value?.[0]?.fpVal || 0), 0)
-    console.log(`[GoogleFit] calories bucket ${dateKeyFromMillis(Number(bucket.startTimeMillis))}: ${Math.round(cals)}`)
+    debugLog(`[GoogleFit] calories bucket ${dateKeyFromMillis(Number(bucket.startTimeMillis))}: ${Math.round(cals)}`)
     if (cals > 0) {
       rows.push({
         reading_type: 'calories',
@@ -255,7 +258,7 @@ export async function fetchSleepSessions(accessToken, startTimeMillis, endTimeMi
   }
 
   const sleepSessions = (data.session || []).filter(s => s.activityType === SLEEP_ACTIVITY_TYPE)
-  console.log(`[GoogleFit] sessions: ${data.session?.length || 0} total, ${sleepSessions.length} sleep`)
+  debugLog(`[GoogleFit] sessions: ${data.session?.length || 0} total, ${sleepSessions.length} sleep`)
 
   return sleepSessions.map(s => {
     const start = Number(s.startTimeMillis)
@@ -282,7 +285,7 @@ export async function fetchSleepSessions(accessToken, startTimeMillis, endTimeMi
 export async function syncGoogleFitLast7Days(accessToken, days = 7) {
   const endTimeMillis = Date.now()
   const startTimeMillis = localMidnightMillisAgo(days)
-  console.log(`[GoogleFit] sync range: ${new Date(startTimeMillis)} → ${new Date(endTimeMillis)}`)
+  debugLog(`[GoogleFit] sync range: ${new Date(startTimeMillis)} → ${new Date(endTimeMillis)}`)
 
   const [steps, heartRate, calories, sleep] = await Promise.all([
     fetchDailySteps(accessToken, startTimeMillis, endTimeMillis),
@@ -292,7 +295,7 @@ export async function syncGoogleFitLast7Days(accessToken, days = 7) {
   ])
 
   const rows = [...steps, ...heartRate, ...calories, ...sleep]
-  console.log(`[GoogleFit] sync fetched ${rows.length} rows total:`, {
+  debugLog(`[GoogleFit] sync fetched ${rows.length} rows total:`, {
     steps: steps.length, heartRate: heartRate.length, calories: calories.length, sleep: sleep.length,
   })
 
@@ -303,7 +306,7 @@ export async function syncGoogleFitLast7Days(accessToken, days = 7) {
       ?? [...heartRate].reverse()[0]?.value ?? null,
     calories: calories.find(r => r.reading_date === todayK)?.value ?? null,
   }
-  console.log('[GoogleFit] today summary:', summary)
+  debugLog('[GoogleFit] today summary:', summary)
 
   return { rows, summary }
 }

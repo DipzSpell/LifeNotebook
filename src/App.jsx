@@ -85,7 +85,7 @@ function ProtectedRoute({ children }) {
   if (needsUsername) return <ChooseUsername />
 
   // ✅ User confirmed — mount the app data layer and render.
-  return <AppProvider>{children}</AppProvider>
+  return <AppProvider key={user.uid}>{children}</AppProvider>
 }
 
 // ── Route definitions ─────────────────────────────────────────────────────────
@@ -135,6 +135,7 @@ function AppRoutes() {
                 <Route path="/journal"          element={<Journal />} />
                 <Route path="/trading-journal" element={<TradingJournal />} />
                 <Route path="/health-sync"     element={<HealthSync />} />
+                <Route path="*" element={<Navigate to="/dashboard" replace />} />
               </Routes>
             </PageLayout>
           </ProtectedRoute>

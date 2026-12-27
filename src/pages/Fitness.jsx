@@ -7,7 +7,7 @@
  * with section-label headers. Accents: steps/water=cyan, strength=lime,
  * vitals=coral, weight=violet.
  */
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Navigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
@@ -73,54 +73,54 @@ function TypeChip({ id, label, active, color, onClick }) {
 }
 
 export default function Fitness() {
-  const { dispatch, fitnessLogs, dailyLogs, settings, recalcPoints, profile } = useApp()
+  const { dispatch, fitnessLogs, dailyLogs, settings, recalcPoints, profile, initialized } = useApp()
   const { toasts, addToast, removeToast } = useToast()
   const today = todayKey()
-  const existing = fitnessLogs[today] || {}
+  const waterGoal = settings?.waterGoal || 8
 
   // ── Pull workout types from global settings (with safe fallback) ─────────────
   const workoutTypes = settings?.workoutTypes?.length
     ? settings.workoutTypes
     : DEFAULT_WORKOUT_TYPES
 
-  const [form, setForm] = useState({
-    workoutType:   existing.workoutType   || '',
-    distance:      existing.distance      || '',
-    duration:      existing.duration      || '',
-    calories:      existing.calories      || '',
-    waterGlasses:  existing.waterGlasses  ?? dailyLogs[today]?.waterGlasses ?? 0,
-    weight:        existing.weight        || '',
-    steps:         existing.steps         ?? dailyLogs[today]?.steps ?? '',
-    heartRate:     existing.heartRate     || '',
-    activeMinutes: existing.activeMinutes || '',
-  })
+  const buildForm = () => {
+    const existing = fitnessLogs[today] || {}
+    return {
+      workoutType:   existing.workoutType   || '',
+      distance:      existing.distance      || '',
+      duration:      existing.duration      || '',
+      calories:      existing.calories      || '',
+      waterGlasses:  existing.waterGlasses  ?? dailyLogs[today]?.waterGlasses ?? 0,
+      weight:        existing.weight        || '',
+      steps:         existing.steps         ?? dailyLogs[today]?.steps ?? '',
+      heartRate:     existing.heartRate     || '',
+      activeMinutes: existing.activeMinutes || '',
+    }
+  }
+  const [form, setForm] = useState(buildForm)
+
+  // Re-sync once the saved data has loaded — opening this page directly mounts
+  // it first, and saving the blank form would overwrite today's entry.
+  const hydratedRef = useRef(initialized)
+  useEffect(() => {
+    if (!initialized || hydratedRef.current) return
+    hydratedRef.current = true
+    setForm(buildForm())
+  }, [initialized]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Derived: is the selected workout type a cardio type? ─────────────────────
   const isCardio = CARDIO_TYPES.has(form.workoutType)
 
-  // Auto-estimate calories based on MET matrix
-  const estimateCalories = () => {
-    const durationVal = parseFloat(form.duration)
-    if (form.workoutType && durationVal > 0) {
-      const weight = parseFloat(profile?.weight) || 70
-      const met = MET_MATRIX[form.workoutType] || 5.0
-      const calculatedCals = Math.round(met * 3.5 * (weight / 200) * durationVal)
-      setForm(f => ({ ...f, calories: String(calculatedCals) }))
-    }
+  // MET-based calorie estimate. Applied only when the user changes the workout
+  // or duration, so a saved or hand-typed value is never replaced on load.
+  const withCalories = (f) => {
+    const duration = parseFloat(f.duration)
+    if (!f.duration) return { ...f, calories: '' }
+    if (!f.workoutType || !(duration > 0)) return f
+    const weight = parseFloat(profile?.weight) || 70
+    const met = MET_MATRIX[f.workoutType] || 5.0
+    return { ...f, calories: String(Math.round(met * 3.5 * (weight / 200) * duration)) }
   }
-
-  // Live-calculate estimated calories on workoutType/duration change
-  useEffect(() => {
-    const durationVal = parseFloat(form.duration)
-    if (form.workoutType && durationVal > 0) {
-      const weight = parseFloat(profile?.weight) || 70
-      const met = MET_MATRIX[form.workoutType] || 5.0
-      const calculatedCals = Math.round(met * 3.5 * (weight / 200) * durationVal)
-      setForm(f => ({ ...f, calories: String(calculatedCals) }))
-    } else if (!form.duration) {
-      setForm(f => ({ ...f, calories: '' }))
-    }
-  }, [form.workoutType, form.duration, profile?.weight])
 
   // ── Guard: fitness module disabled ───────────────────────────────────────────
   if (settings?.fitnessTrackerEnabled === false) {
@@ -128,6 +128,7 @@ export default function Fitness() {
   }
 
   const handleSave = () => {
+    if (!initialized) return addToast('Still loading your data — try again in a moment', 'info')
     dispatch({
       type: 'SAVE_FITNESS_LOG',
       payload: {
@@ -155,6 +156,7 @@ export default function Fitness() {
         log: {
           steps:        parseInt(form.steps)        || 0,
           waterGlasses: parseInt(form.waterGlasses) || 0,
+          waterGoalMet: (parseInt(form.waterGlasses) || 0) >= waterGoal,
         },
       },
     })
@@ -223,7 +225,7 @@ export default function Fitness() {
                   label={t}
                   color={CYAN}
                   active={form.workoutType === t}
-                  onClick={() => setForm(f => ({ ...f, workoutType: t, distance: f.distance }))}
+                  onClick={() => setForm(f => withCalories({ ...f, workoutType: t }))}
                 />
               ))}
             </div>
@@ -243,7 +245,7 @@ export default function Fitness() {
                   label={t}
                   color={LIME}
                   active={form.workoutType === t}
-                  onClick={() => setForm(f => ({
+                  onClick={() => setForm(f => withCalories({
                     ...f,
                     workoutType: t,
                     distance: '',  // clear distance when switching to strength
@@ -291,7 +293,7 @@ export default function Fitness() {
           <div>
             <label className="text-xs block mb-1" style={{ color: 'var(--text-muted)' }}>Duration (mins)</label>
             <input id="fitness-duration" type="number" placeholder="0"
-              value={form.duration} onChange={e => setForm(f => ({ ...f, duration: e.target.value }))}
+              value={form.duration} onChange={e => setForm(f => withCalories({ ...f, duration: e.target.value }))}
               className="glass-input" />
           </div>
 
@@ -301,7 +303,7 @@ export default function Fitness() {
               <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Estimated Calories</label>
               <button
                 type="button"
-                onClick={estimateCalories}
+                onClick={() => setForm(withCalories)}
                 className="text-[10px] hover:underline"
                 style={{ color: CYAN, background: 'none', border: 'none', cursor: 'pointer' }}
               >
@@ -339,9 +341,9 @@ export default function Fitness() {
       {/* ── Water ── */}
       <Section icon={Droplets} accent={CYAN} title="Water Intake">
         <div className="flex items-center gap-2 flex-wrap mb-2">
-          {Array.from({ length: 10 }).map((_, i) => (
+          {Array.from({ length: Math.max(10, waterGoal) }).map((_, i) => (
             <button key={i} id={`fitness-water-${i + 1}`}
-              onClick={() => setForm(f => ({ ...f, waterGlasses: i + 1 }))}
+              onClick={() => setForm(f => ({ ...f, waterGlasses: f.waterGlasses === i + 1 ? i : i + 1 }))}
               className="w-9 h-9 rounded-xl text-base transition-all"
               style={i < form.waterGlasses
                 ? { background: 'rgb(var(--accent-rgb)/0.20)', border: '1px solid rgb(var(--accent-rgb)/0.5)' }
@@ -350,7 +352,7 @@ export default function Fitness() {
             </button>
           ))}
         </div>
-        <p className="text-sm font-bold" style={{ color: CYAN, fontFamily: MONO }}>{form.waterGlasses} / 8 glasses</p>
+        <p className="text-sm font-bold" style={{ color: CYAN, fontFamily: MONO }}>{form.waterGlasses} / {waterGoal} glasses</p>
       </Section>
 
       {/* ── Weight Log ── */}

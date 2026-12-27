@@ -2,6 +2,8 @@
  * Points Engine — defines all rules for awarding and deducting points.
  */
 
+import { dateKey } from './storage.js'
+
 export const POINTS_RULES = {
   // Positive
   GYM_DONE: { pts: 10, label: 'Gym done', icon: '🏋️' },
@@ -31,7 +33,7 @@ export const POINTS_RULES = {
  * @param {object} habits - Habits data { [id]: { doneDates: [], type: 'good'|'bad' } }
  * @returns {Array} Array of { rule, pts, label, icon }
  */
-export function calculateDayPoints(log, habits = {}, todos = [], fitnessLog = {}) {
+export function calculateDayPoints(log, habits = {}, todos = [], fitnessLog = {}, { waterGoal } = {}) {
   const earned = []
 
   if (!log || !log.date) return earned
@@ -107,8 +109,9 @@ export function calculateDayPoints(log, habits = {}, todos = [], fitnessLog = {}
   const waterGlasses = parseInt(fitnessLog.waterGlasses || log.waterGlasses) || 0
   if (waterGlasses > 0) {
     earned.push({ pts: waterGlasses, label: `Drank ${waterGlasses} glasses of water`, icon: '💧' })
-    if (waterGlasses >= 8) {
-      earned.push({ pts: 5, label: 'Water goal reached (8+ glasses)', icon: '🥤' })
+    const goal = waterGoal || 8
+    if (waterGlasses >= goal) {
+      earned.push({ pts: 5, label: `Water goal reached (${goal}+ glasses)`, icon: '🥤' })
     }
   }
 
@@ -242,12 +245,46 @@ export const BADGES = {
   },
 }
 
+export const metWaterGoal = (log) => log?.waterGoalMet ?? (parseInt(log?.waterGlasses) || 0) >= 8
+
+/** Every calendar day from the first to the last one with data, so that a
+ *  day nobody logged breaks an "in a row" badge. */
+function calendarDays(history, habits) {
+  const keys = [
+    ...Object.keys(history),
+    ...Object.values(habits).flatMap(h => Object.keys(h.entries || {})),
+  ].sort()
+  if (!keys.length) return []
+  const [y, m, d] = keys[0].split('-').map(Number)
+  const day = new Date(y, m - 1, d)
+  const days = []
+  while (dateKey(day) <= keys[keys.length - 1]) {
+    days.push(dateKey(day))
+    day.setDate(day.getDate() + 1)
+  }
+  return days
+}
+
+/** Current run of days passing `isOk`, ending today — or yesterday when today
+ *  isn't done yet. `isNeutral` days (gym rest) neither count nor break it. */
+export function currentRun(isOk, isNeutral = () => false) {
+  const day = new Date()
+  let run = 0
+  if (!isOk(dateKey(day))) day.setDate(day.getDate() - 1)
+  for (;;) {
+    const k = dateKey(day)
+    if (isOk(k)) run++
+    else if (!isNeutral(k)) return run
+    day.setDate(day.getDate() - 1)
+  }
+}
+
 /**
  * Check which badges have been earned based on history
  */
 export function checkBadges(history = {}, _habits = {}, todos = [], totalPoints = 0) {
   const earned = new Set()
-  const days = Object.keys(history).sort()
+  const days = calendarDays(history, _habits)
 
   // Step Master
   const hasStepDay = days.some(d => (history[d]?.steps || 0) >= 10000)
@@ -289,7 +326,7 @@ export function checkBadges(history = {}, _habits = {}, todos = [], totalPoints 
   // Hydration Hero 7-day streak
   let waterStreak = 0
   for (const d of days) {
-    if ((history[d]?.waterGlasses || 0) >= 8) {
+    if (metWaterGoal(history[d])) {
       waterStreak++
       if (waterStreak >= 7) { earned.add('HYDRATION_HERO'); break }
     } else {

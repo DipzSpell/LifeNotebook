@@ -10,7 +10,7 @@
  */
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { format, isValid } from 'date-fns'
+import { format, isValid, isBefore, parseISO } from 'date-fns'
 import { useNavigate } from 'react-router-dom'
 import {
   Flame, CheckCircle2, Plus, Moon, ArrowRight, Sparkles,
@@ -252,8 +252,8 @@ function WeeklyTrendChart({ pointsHistory, habits, last7, T }) {
     return last7.map(d => {
       const done = allHabits.filter(h => h.entries?.[d]?.status === 'done').length
       return {
-        day: format(new Date(d), 'EEE'),
-        fullDate: format(new Date(d), 'MMM d'),
+        day: format(parseISO(d), 'EEE'),
+        fullDate: format(parseISO(d), 'MMM d'),
         pts: pointsHistory[d] || 0,
         habitsStr: `${done}/${allHabits.length}`,
       }
@@ -364,14 +364,13 @@ function UpcomingTasksWidget({ todos, navigate, T }) {
   const priorityColor = { high: T.danger, medium: T.accent, low: T.success }
 
   const upcoming = useMemo(() => {
-    const now = new Date()
     const cutoff = new Date(); cutoff.setDate(cutoff.getDate() + 3)
     return todos
       .filter(t => {
         if (t.status === 'done' || !t.dueDate) return false
         try {
           const due = new Date(t.dueDate)
-          return isValid(due) && due >= now && due <= cutoff
+          return isValid(due) && due <= cutoff // overdue tasks stay visible
         } catch { return false }
       })
       .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))
@@ -389,7 +388,7 @@ function UpcomingTasksWidget({ todos, navigate, T }) {
       {upcoming.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '1.25rem 0', color: 'var(--text-muted)', fontSize: 13 }}>
           <div style={{ fontSize: '1.7rem', marginBottom: 6 }}>🎉</div>
-          Sab clear hai! Koi pending task nahi.
+          Sab clear hai! Agle 3 din mein koi task due nahi.
         </div>
       ) : (
         <div className="flex flex-col gap-2">
@@ -397,12 +396,13 @@ function UpcomingTasksWidget({ todos, navigate, T }) {
             const color = priorityColor[task.priority] || priorityColor.low
             let dueStr
             try { dueStr = format(new Date(task.dueDate), 'MMM d, h:mm a') } catch { dueStr = 'Soon' }
+            const overdue = isBefore(new Date(task.dueDate), new Date())
             return (
               <div key={task.id} className="flex items-center gap-2.5" style={{ background: 'var(--bg-glass)', borderRadius: 14, padding: '0.6rem 0.75rem', border: `1px solid ${T.borderSubtle}` }}>
                 <Dot color={color} size={8} />
                 <div className="flex-1 min-w-0">
                   <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{task.title}</p>
-                  <p style={{ margin: 0, fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>{dueStr}</p>
+                  <p style={{ margin: 0, fontSize: 11, color: overdue ? T.danger : 'var(--text-muted)', marginTop: 1 }}>{overdue ? 'Overdue — ' : ''}{dueStr}</p>
                 </div>
                 <span style={{ fontSize: 10, fontWeight: 800, padding: '2px 8px', borderRadius: 20, background: `${color}1F`, color }}>
                   {task.priority === 'high' ? 'High' : task.priority === 'medium' ? 'Med' : 'Low'}
@@ -540,8 +540,8 @@ export default function Dashboard() {
     if (!displayName || !dob || !height || !weight || progressPercentage < 100) return
     setSubmitting(true)
     try {
-      playVictorySound()
       await completeProfileOnboarding(displayName, dob, parseFloat(height), parseFloat(weight))
+      if (settings?.soundEffectsEnabled !== false) playVictorySound()
       addToast('Profile Completed! +15 Points added to your account! 🔥', 'success')
       setProfileModalOpen(false)
     } catch (err) {
@@ -571,7 +571,7 @@ export default function Dashboard() {
       const doneCnt = allH.filter(h => h.entries?.[dateKey]?.status === 'done').length
       return {
         id: dateKey,
-        date: format(new Date(dateKey), 'MMM d'),
+        date: format(parseISO(dateKey), 'MMM d'),
         doneCnt,
         total: allH.length,
         pts: pointsHistory[dateKey] || 0,
@@ -581,7 +581,7 @@ export default function Dashboard() {
 
   const greeting = new Date().getHours() < 12 ? 'Morning' : new Date().getHours() < 17 ? 'Afternoon' : 'Evening'
   const fullName = profile?.displayName || user?.displayName || 'there'
-  const avatarUrl = user?.photoURL ?? null
+  const avatarUrl = user?.avatar ?? null
   const avatarLetter = fullName[0]?.toUpperCase() ?? '?'
   // Long names shrink instead of truncating — ellipsis only kicks in past
   // ~28 characters, where even a small font would otherwise wrap awkwardly.

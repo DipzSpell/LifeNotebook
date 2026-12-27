@@ -383,10 +383,8 @@ export default function HealthSync() {
 
   const insertReadings = useCallback(async (rows) => {
     if (!uid || uid === 'guest' || !rows.length) return
-    console.log('[HealthSync] inserting into health_readings:', rows)
     const { error } = await supabase.from('health_readings').insert(rows.map(r => ({ ...r, user_id: uid })))
-    if (error) console.error('[HealthSync] insert failed:', error)
-    else console.log('[HealthSync] insert succeeded')
+    if (error) throw error
   }, [uid])
 
   const loadPreviewAndHistory = useCallback(async () => {
@@ -399,13 +397,6 @@ export default function HealthSync() {
       supabase.from('health_readings').select('value').eq('user_id', uid).eq('reading_type', 'sleep').order('reading_time', { ascending: false }).limit(1).maybeSingle(),
       supabase.from('health_readings').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(5),
     ])
-
-    console.log('[HealthSync] loadPreviewAndHistory for', today, {
-      steps: stepsRes.data?.value ?? null,
-      heartRate: hrRes.data?.value ?? null,
-      sleep: sleepRes.data?.value ?? null,
-      stepsErr: stepsRes.error, hrErr: hrRes.error, sleepErr: sleepRes.error,
-    })
 
     setPreviewSteps(stepsRes.data?.value || 0)
     setPreviewHR(hrRes.data?.value ?? null)
@@ -428,7 +419,7 @@ export default function HealthSync() {
             insertReadings([{
               reading_type: 'heart_rate', value: bpm, unit: 'bpm',
               reading_date: todayKey(), reading_time: new Date().toISOString(), source: 'bluetooth',
-            }]).then(loadPreviewAndHistory)
+            }]).then(loadPreviewAndHistory).catch(err => console.error('[HealthSync] insert failed:', err))
           }
         },
         onBattery: (pct) => setBleBattery(pct),
@@ -469,26 +460,18 @@ export default function HealthSync() {
 
   const runGoogleFitSync = useCallback(async (accessToken) => {
     if (!uid || uid === 'guest') {
-      console.log('[HealthSync] skipping sync — no authenticated uid')
       return
     }
-    console.log('[HealthSync] sync starting…')
     setGfSyncing(true)
     try {
       const { rows, summary } = await syncGoogleFitLast7Days(accessToken)
-      console.log('[HealthSync] fetched rows from Google Fit:', rows.length, rows)
 
-      const startDate = daysAgoKey(7)
-      const { error: delErr } = await supabase.from('health_readings').delete()
-        .eq('user_id', uid).eq('source', 'google_fit').gte('reading_date', startDate)
-      if (delErr) console.error('[HealthSync] delete old google_fit rows failed:', delErr)
-      else console.log('[HealthSync] cleared old google_fit rows since', startDate)
-
+      // Replace the last 7 days — but keep them if Google Fit returned nothing
       if (rows.length) {
+        const { error: delErr } = await supabase.from('health_readings').delete()
+          .eq('user_id', uid).eq('source', 'google_fit').gte('reading_date', daysAgoKey(7))
+        if (delErr) throw delErr
         await insertReadings(rows)
-        console.log('[HealthSync] inserted', rows.length, 'rows into Supabase health_readings')
-      } else {
-        console.warn('[HealthSync] Google Fit returned zero rows — nothing to insert. Check the bucket logs above for an empty-response warning.')
       }
 
       const now = Date.now()
@@ -502,7 +485,6 @@ export default function HealthSync() {
       addToast(parts.length ? `Synced: ${parts.join(', ')}` : 'Synced, but no data found for today yet.', parts.length ? 'success' : 'info')
 
       await loadPreviewAndHistory()
-      console.log('[HealthSync] preview + history reloaded from Supabase')
     } catch (err) {
       if (err instanceof GoogleFitAuthError) {
         console.error('[HealthSync] auth error, disconnecting:', err.status, err.body)

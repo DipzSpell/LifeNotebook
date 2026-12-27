@@ -30,7 +30,7 @@ export function useNotifications() {
     if (Notification.permission !== 'granted') return
     if (settings?.notificationsEnabled === false) return
     try {
-      new Notification(title, { body, icon: '/icon-192.png' })
+      new Notification(title, { body, icon: '/icons/icon-192.png' })
     } catch (err) {
       console.debug('[Notification] OS push failed:', err)
     }

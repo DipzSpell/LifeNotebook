@@ -13,12 +13,10 @@
  * pattern the old Stats heatmap used — so freshly-synced data shows up when
  * browsing months.
  */
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { format } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { supabase } from '../lib/supabase'
-import { useAuth } from '../context/AuthContext'
 import { dateKey } from '../lib/storage'
 import { useThemeColors } from '../hooks/useThemeColors'
 
@@ -51,8 +49,7 @@ function StatusPill({ color, children }) {
   )
 }
 
-export default function MonthlyHeatmap({ habits: habitsProp = {}, pointsHistory: pointsProp = {} }) {
-  const { user } = useAuth()
+export default function MonthlyHeatmap({ habits = {}, pointsHistory = {} }) {
   const T = useThemeColors()
   const LEGEND_RAMP = useMemo(() => [0, 20, 40, 65, 90].map(p => levelStyle(p, T)), [T])
 
@@ -63,44 +60,9 @@ export default function MonthlyHeatmap({ habits: habitsProp = {}, pointsHistory:
   const [currentYear, setCurrentYear] = useState(todayDate.getFullYear())
   const [filter, setFilter] = useState('all')
   const [selectedDate, setSelectedDate] = useState(todayK)
-  const [localHabits, setLocalHabits] = useState(habitsProp)
-  const [localPoints, setLocalPoints] = useState(pointsProp)
-  const [fetching, setFetching] = useState(false)
-
-  // Seed/sync from props (AppContext keeps these live on Dashboard)
-  useEffect(() => { setLocalHabits(habitsProp) }, [habitsProp])
-  useEffect(() => { setLocalPoints(pointsProp) }, [pointsProp])
-
-  // Silent Supabase refresh on month navigation — same as the old heatmap
-  useEffect(() => {
-    let active = true
-    async function loadLatestState() {
-      if (!user?.uid) return
-      try {
-        setFetching(true)
-        const { data, error } = await supabase
-          .from('user_states')
-          .select('state')
-          .eq('user_id', user.uid)
-          .maybeSingle()
-        if (error) throw error
-        if (active && data?.state) {
-          if (data.state.habits) setLocalHabits(data.state.habits)
-          if (data.state.pointsHistory) setLocalPoints(data.state.pointsHistory)
-        }
-      } catch (err) {
-        console.error('[MonthlyHeatmap] refresh failed:', err)
-      } finally {
-        if (active) setFetching(false)
-      }
-    }
-    loadLatestState()
-    return () => { active = false }
-  }, [currentMonth, currentYear, user?.uid])
-
-  const habitList = Object.values(localHabits)
+  const habitList = Object.values(habits)
   const goodHabits = habitList.filter(h => h.type === 'good')
-  const selectedHabit = filter !== 'all' ? localHabits[filter] : null
+  const selectedHabit = filter !== 'all' ? habits[filter] : null
 
   /* ── Calendar math (Monday-start week) ─────────────────────────────── */
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate()
@@ -136,7 +98,7 @@ export default function MonthlyHeatmap({ habits: habitsProp = {}, pointsHistory:
       const done = goodHabits.filter(h => h.entries?.[dk]?.status === 'done').length
       return levelStyle((done / goodHabits.length) * 100, T)
     }
-    const h = localHabits[filter]
+    const h = habits[filter]
     if (!h) return levelStyle(0, T)
     const status = h.entries?.[dk]?.status
     const isSuccess = h.type === 'good' ? status === 'done' : status === 'clean'
@@ -150,14 +112,14 @@ export default function MonthlyHeatmap({ habits: habitsProp = {}, pointsHistory:
   const summary = useMemo(() => {
     let activeDays = 0, points = 0
     monthDays.forEach(dk => {
-      const pts = localPoints[dk] || 0
+      const pts = pointsHistory[dk] || 0
       const anyDone = habitList.some(h =>
         h.entries?.[dk]?.status === 'done' || h.entries?.[dk]?.status === 'clean')
       if (pts > 0 || anyDone) activeDays++
       points += pts
     })
     return { activeDays, points }
-  }, [monthDays, localPoints, habitList])
+  }, [monthDays, pointsHistory, habitList])
 
   /* ── Selected day details ──────────────────────────────────────────── */
   const selectedInMonth = selectedDate && monthDays.includes(selectedDate)
@@ -217,9 +179,6 @@ export default function MonthlyHeatmap({ habits: habitsProp = {}, pointsHistory:
           <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-primary)' }}>
             {MONTH_NAMES[currentMonth]} {currentYear}
           </span>
-          {fetching && (
-            <span className="w-3 h-3 rounded-full border border-t-transparent animate-spin" style={{ borderColor: T.accent, borderTopColor: 'transparent' }} />
-          )}
         </div>
         <button onClick={goNext} disabled={!canGoNext} aria-label="Next month"
           className="glass-btn" style={{ width: 32, height: 32, minHeight: 32, padding: 0 }}>
@@ -302,8 +261,8 @@ export default function MonthlyHeatmap({ habits: habitsProp = {}, pointsHistory:
                   <p style={{ fontSize: 12.5, fontWeight: 600, color: T.accent, margin: 0 }}>
                     {format(new Date(currentYear, currentMonth, parseInt(selectedDate.slice(-2), 10)), 'EEEE, MMM d, yyyy')}
                   </p>
-                  <p style={{ fontFamily: MONO, fontSize: 11.5, color: (localPoints[selectedDate] || 0) > 0 ? T.success : 'var(--text-muted)', margin: '3px 0 0' }}>
-                    {(localPoints[selectedDate] || 0) > 0 ? `+${localPoints[selectedDate]} pts` : '0 pts'}
+                  <p style={{ fontFamily: MONO, fontSize: 11.5, color: (pointsHistory[selectedDate] || 0) > 0 ? T.success : 'var(--text-muted)', margin: '3px 0 0' }}>
+                    {(pointsHistory[selectedDate] || 0) > 0 ? `+${pointsHistory[selectedDate]} pts` : '0 pts'}
                   </p>
                 </div>
                 {!selectedHabit && goodHabits.length > 0 && (

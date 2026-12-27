@@ -250,7 +250,7 @@ function SmallStateBtn({ id, title, active, activeColor, onClick, children }) {
 }
 
 function HabitRow({ habit }) {
-  const { dispatch, getHabitStreak, settings, notify } = useApp()
+  const { dispatch, getHabitStreak, settings, notify, recalcPoints } = useApp()
   const today = todayKey()
   const entry = habit.entries?.[today]
   const status = entry?.status
@@ -260,6 +260,7 @@ function HabitRow({ habit }) {
 
   const logHabit = (s) => {
     dispatch({ type: 'LOG_HABIT', payload: { habitId: habit.id, date: today, status: s } })
+    setTimeout(recalcPoints, 100)
     const isSuccess = habit.type === 'good' ? s === 'done' : s === 'clean'
     if (isSuccess) {
       if (settings?.soundEffectsEnabled !== false) playVictorySound()

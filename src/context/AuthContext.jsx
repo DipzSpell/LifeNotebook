@@ -56,7 +56,7 @@ export function AuthProvider({ children }) {
   const [user, setUser]       = useState(null)
   const [loading, setLoading] = useState(true)   // MUST start as true — never flip to false early
   const [profile, setProfile] = useState(null)         // row from public.profiles, or null
-  const [profileLoading, setProfileLoading] = useState(false)
+  const [profileCheckedFor, setProfileCheckedFor] = useState(null) // uid whose lookup succeeded
 
   useEffect(() => {
     /**
@@ -75,7 +75,7 @@ export function AuthProvider({ children }) {
      */
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
-        console.debug('[Auth] event:', event, '| user:', session?.user?.email ?? 'none')
+        console.debug('[Auth] event:', event)
 
         setUser(normalizeUser(session?.user ?? null))
 
@@ -138,10 +138,13 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!user) { setProfile(null); return }
     let cancelled = false
-    setProfileLoading(true)
     supabase.from('profiles').select('*').eq('user_id', user.uid).maybeSingle()
-      .then(({ data }) => { if (!cancelled) setProfile(data ?? null) })
-      .finally(() => { if (!cancelled) setProfileLoading(false) })
+      .then(({ data, error }) => {
+        if (cancelled) return
+        if (error) { console.warn('[Auth] Profile lookup failed:', error.message); return }
+        setProfile(data ?? null)
+        setProfileCheckedFor(user.uid)
+      })
     return () => { cancelled = true }
     // Deliberately keyed on user?.uid, not `user` — normalizeUser() returns
     // a new object on every auth event (incl. TOKEN_REFRESHED), which would
@@ -152,7 +155,8 @@ export function AuthProvider({ children }) {
   // True only once we're SURE there's a signed-in user with no profiles row
   // yet (e.g. a Google/GitHub sign-in that never went through the signup
   // form) — gates the one-time "choose your userid" screen in App.jsx.
-  const needsUsername = !!user && !profileLoading && profile === null
+  // A failed lookup (offline, server error) must not lock existing users out.
+  const needsUsername = !!user && profileCheckedFor === user.uid && profile === null
 
   const signInWithGoogle = async () => {
     const { data, error } = await supabase.auth.signInWithOAuth({

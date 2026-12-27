@@ -3,6 +3,7 @@ import Modal from './ui/Modal'
 import EmojiMoodPicker from './ui/EmojiMoodPicker'
 import { useApp } from '../context/AppContext'
 import { todayKey } from '../lib/storage'
+import { deriveSleepFlags } from '../lib/dayRules'
 import { playVictorySound } from '../lib/sounds'
 import Toast, { useToast } from './ui/Toast'
 import { CheckCircle2, Clock, Droplets, BookOpen } from 'lucide-react'
@@ -12,6 +13,7 @@ export default function QuickLogModal({ isOpen, onClose }) {
   const { dispatch, dailyLogs, settings, recalcPoints } = useApp()
   const today = todayKey()
   const existing = dailyLogs[today] || {}
+  const waterGoal = settings?.waterGoal || 8
 
   // Toast notifications
   const { toasts, addToast, removeToast } = useToast()
@@ -57,19 +59,14 @@ export default function QuickLogModal({ isOpen, onClose }) {
 
   const handleSave = () => {
     try {
-      const wakeHour = form.wakeTime ? parseInt(form.wakeTime.split(':')[0]) : null
-      const sleepHour = form.sleepTime ? parseInt(form.sleepTime.split(':')[0]) : null
-
       dispatch({
         type: 'SAVE_DAILY_LOG',
         payload: {
           date: today,
           log: {
             ...form,
-            wokeEarly: wakeHour !== null && wakeHour < 6,
-            sleptOnTime: sleepHour !== null && sleepHour <= 23,
-            sleptLate: sleepHour !== null && sleepHour >= 2,
-            waterGoalMet: form.waterGlasses >= 8,
+            ...deriveSleepFlags(form, settings?.sleepGoal),
+            waterGoalMet: form.waterGlasses >= waterGoal,
             loggedAt: new Date().toISOString(),
           },
         },
@@ -82,7 +79,7 @@ export default function QuickLogModal({ isOpen, onClose }) {
       if (form.meditated) {
         dispatch({ type: 'LOG_HABIT', payload: { habitId: 'habit_meditate', date: today, status: 'done' } })
       }
-      if (form.waterGlasses >= 8) {
+      if (form.waterGlasses >= waterGoal) {
         dispatch({ type: 'LOG_HABIT', payload: { habitId: 'habit_water', date: today, status: 'done' } })
       }
 
@@ -215,7 +212,7 @@ export default function QuickLogModal({ isOpen, onClose }) {
           </p>
           <div className="flex items-center gap-3">
             <div className="flex gap-1 flex-1 flex-wrap">
-              {Array.from({ length: 10 }).map((_, i) => (
+              {Array.from({ length: Math.max(10, waterGoal) }).map((_, i) => (
                 <button
                   key={i}
                   id={`quicklog-water-${i + 1}`}

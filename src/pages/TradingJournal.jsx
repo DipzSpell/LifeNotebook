@@ -30,6 +30,7 @@ import { useAuth } from '../context/AuthContext'
 import Toast, { useToast } from '../components/ui/Toast'
 import ProgressRing from '../components/bevel/ProgressRing'
 import { LOT_SIZES, DEFAULT_LOT_SIZE } from '../lib/lotSizes'
+import { getNextExpiries } from '../lib/expiries'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    DESIGN-SYSTEM PALETTE (mirrors src/styles/theme.css — see Dashboard.jsx)
@@ -60,26 +61,12 @@ const SYMBOL_SUGGESTIONS = [
   'KOTAKBANK', 'AXISBANK', 'LT', 'ADANIENT',
 ]
 
-// Expiry quick picks (next 4 Thursdays-ish)
-function getNextExpiries() {
-  const expiries = []
-  const d = new Date()
-  for (let i = 0; i < 60; i++) {
-    d.setDate(d.getDate() + 1)
-    // Thursday = day 4
-    if (d.getDay() === 4) {
-      expiries.push(new Date(d))
-      if (expiries.length === 4) break
-    }
-  }
-  return expiries.map(d => format(d, 'yyyy-MM-dd'))
-}
-
 /* ─────────────────────────────────────────────────────────────────────────────
    P&L CALCULATION
 ───────────────────────────────────────────────────────────────────────────── */
 function calcPnl(trade) {
-  if (!trade.exit_price || !trade.entry_price) return { pnl: 0, pnl_percent: 0 }
+  // 0 is a real exit price: an option that expired worthless
+  if (trade.exit_price == null || Number.isNaN(trade.exit_price) || !trade.entry_price) return { pnl: 0, pnl_percent: 0 }
   const diff = trade.trade_type === 'Long'
     ? trade.exit_price - trade.entry_price
     : trade.entry_price - trade.exit_price
@@ -112,7 +99,8 @@ const pnlColor = (n) => (n >= 0 ? C.lime : C.coral)
 /* ─────────────────────────────────────────────────────────────────────────────
    EMPTY FORM STATE
 ───────────────────────────────────────────────────────────────────────────── */
-const EMPTY_FORM = {
+// A function, so trade_date is today's date even if the app stays open overnight
+const emptyForm = () => ({
   trade_date:     format(new Date(), 'yyyy-MM-dd'),
   symbol:         '',
   segment:        'Options',
@@ -129,7 +117,7 @@ const EMPTY_FORM = {
   target:         '',
   strategy_tag:   '',
   entry_reason:   '',
-}
+})
 
 /* ─────────────────────────────────────────────────────────────────────────────
    REUSABLE UI PRIMITIVES
@@ -300,8 +288,8 @@ function SegmentedControl({ options, value, onChange }) {
               fontSize: 11.5, fontWeight: 700,
               fontFamily: MONO,
               transition: 'all 0.15s',
-              background: active ? `${opt.color}26` : 'transparent',
-              border: active ? `1px solid ${opt.color}66` : '1px solid transparent',
+              background: active ? `color-mix(in srgb, ${opt.color} 15%, transparent)` : 'transparent',
+              border: active ? `1px solid color-mix(in srgb, ${opt.color} 40%, transparent)` : '1px solid transparent',
               color: active ? opt.color : 'var(--text-muted)',
             }}
           >
@@ -310,6 +298,32 @@ function SegmentedControl({ options, value, onChange }) {
         )
       })}
     </div>
+  )
+}
+
+/* Free date input (holidays shift expiries) with the usual dates as quick picks */
+function ExpiryInput({ value, onChange, picks }) {
+  return (
+    <>
+      <Input type="date" value={value} onChange={e => onChange(e.target.value)} style={{ width: '100%' }} />
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+        {picks.map(d => {
+          const active = d === value
+          return (
+            <button key={d} type="button" onClick={() => onChange(active ? '' : d)}
+              style={{
+                padding: '4px 9px', borderRadius: 8, cursor: 'pointer',
+                fontSize: 11, fontWeight: 600, fontFamily: MONO,
+                background: active ? 'rgb(var(--accent-rgb)/0.15)' : 'var(--bg-glass)',
+                border: `1px solid ${active ? C.cyan : 'var(--border-subtle)'}`,
+                color: active ? C.cyan : 'var(--text-muted)',
+              }}>
+              {format(parseISO(d), 'dd MMM')}
+            </button>
+          )
+        })}
+      </div>
+    </>
   )
 }
 
@@ -367,7 +381,7 @@ function CloseTradeForm({ trade, onClose, onSave }) {
         <div style={{
           padding: '6px 10px', borderRadius: 8,
           background: preview.pnl >= 0 ? 'rgb(var(--success-rgb)/0.12)' : 'rgb(var(--danger-rgb)/0.12)',
-          border: `1px solid ${pnlColor(preview.pnl)}44`,
+          border: `1px solid color-mix(in srgb, ${pnlColor(preview.pnl)} 27%, transparent)`,
           fontSize: 12, fontFamily: MONO,
           color: pnlColor(preview.pnl),
           display: 'flex', justifyContent: 'space-between',
@@ -411,7 +425,7 @@ function TradeRow({ trade, onDelete, onUpdate }) {
   const [open, setOpen] = useState(false)
   const [showClose, setShowClose] = useState(false)
 
-  const rowPnlColor = !trade.exit_price ? 'var(--text-muted)' : pnlColor(trade.pnl)
+  const rowPnlColor = trade.exit_price == null ? 'var(--text-muted)' : pnlColor(trade.pnl)
   const isClosed = trade.status !== 'Open'
 
   const dateLabel = (() => {
@@ -485,13 +499,13 @@ function TradeRow({ trade, onDelete, onUpdate }) {
           </span>
           <span style={{ fontSize: 11, fontFamily: MONO, color: 'var(--text-secondary)', flexShrink: 0 }}>
             ₹{trade.entry_price}
-            {trade.exit_price ? ` → ₹${trade.exit_price}` : ''}
+            {trade.exit_price != null ? ` → ₹${trade.exit_price}` : ''}
           </span>
           <span style={{ fontSize: 12.5, fontWeight: 700, fontFamily: MONO, color: rowPnlColor, flexShrink: 0, marginLeft: 'auto' }}>
-            {trade.exit_price ? sfmt(trade.pnl) : '—'}
+            {trade.exit_price != null ? sfmt(trade.pnl) : '—'}
           </span>
           <Badge
-            color={`${STATUS_COLOR[trade.status] || C.cyan}22`}
+            color={`color-mix(in srgb, ${STATUS_COLOR[trade.status] || C.cyan} 13%, transparent)`}
             textColor={STATUS_COLOR[trade.status] || C.cyan}
           >
             {trade.status}
@@ -540,20 +554,20 @@ function TradeRow({ trade, onDelete, onUpdate }) {
 
               {trade.entry_reason && (
                 <div style={{ marginBottom: 6 }}>
-                  <p style={{ fontSize: 10, color: `${C.cyan}99`, textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 3 }}>Entry Reason</p>
-                  <p style={{ paddingLeft: 8, borderLeft: `2px solid ${C.cyan}33`, lineHeight: 1.5, margin: 0 }}>{trade.entry_reason}</p>
+                  <p style={{ fontSize: 10, color: `color-mix(in srgb, ${C.cyan} 60%, transparent)`, textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 3 }}>Entry Reason</p>
+                  <p style={{ paddingLeft: 8, borderLeft: `2px solid color-mix(in srgb, ${C.cyan} 20%, transparent)`, lineHeight: 1.5, margin: 0 }}>{trade.entry_reason}</p>
                 </div>
               )}
               {trade.exit_reason && (
                 <div style={{ marginBottom: 6 }}>
-                  <p style={{ fontSize: 10, color: `${C.violet}99`, textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 3 }}>Exit Reason</p>
-                  <p style={{ paddingLeft: 8, borderLeft: `2px solid ${C.violet}33`, lineHeight: 1.5, margin: 0 }}>{trade.exit_reason}</p>
+                  <p style={{ fontSize: 10, color: `color-mix(in srgb, ${C.violet} 60%, transparent)`, textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 3 }}>Exit Reason</p>
+                  <p style={{ paddingLeft: 8, borderLeft: `2px solid color-mix(in srgb, ${C.violet} 20%, transparent)`, lineHeight: 1.5, margin: 0 }}>{trade.exit_reason}</p>
                 </div>
               )}
               {trade.lessons_learned && (
                 <div style={{ marginBottom: 8 }}>
-                  <p style={{ fontSize: 10, color: `${C.lime}99`, textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 3 }}>Lessons Learned</p>
-                  <p style={{ paddingLeft: 8, borderLeft: `2px solid ${C.lime}33`, lineHeight: 1.5, margin: 0 }}>{trade.lessons_learned}</p>
+                  <p style={{ fontSize: 10, color: `color-mix(in srgb, ${C.lime} 60%, transparent)`, textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 3 }}>Lessons Learned</p>
+                  <p style={{ paddingLeft: 8, borderLeft: `2px solid color-mix(in srgb, ${C.lime} 20%, transparent)`, lineHeight: 1.5, margin: 0 }}>{trade.lessons_learned}</p>
                 </div>
               )}
 
@@ -562,7 +576,7 @@ function TradeRow({ trade, onDelete, onUpdate }) {
                 {!isClosed && (
                   <button type="button" onClick={e => { e.stopPropagation(); setShowClose(s => !s) }}
                     style={{
-                      padding: '8px 14px', minHeight: 40, borderRadius: 8, border: `1px solid ${C.lime}55`,
+                      padding: '8px 14px', minHeight: 40, borderRadius: 8, border: `1px solid color-mix(in srgb, ${C.lime} 33%, transparent)`,
                       background: 'rgb(var(--success-rgb)/0.12)', color: C.lime, cursor: 'pointer',
                       fontSize: 11.5, fontWeight: 700, fontFamily: MONO,
                     }}>
@@ -572,7 +586,7 @@ function TradeRow({ trade, onDelete, onUpdate }) {
                 )}
                 <button type="button" onClick={e => { e.stopPropagation(); onDelete(trade.id) }}
                   style={{
-                    padding: '8px 12px', minHeight: 40, borderRadius: 8, border: `1px solid ${C.coral}44`,
+                    padding: '8px 12px', minHeight: 40, borderRadius: 8, border: `1px solid color-mix(in srgb, ${C.coral} 27%, transparent)`,
                     background: 'rgb(var(--danger-rgb)/0.10)', color: C.coral, cursor: 'pointer',
                     fontSize: 11.5, fontWeight: 700, fontFamily: MONO,
                   }}>
@@ -642,7 +656,7 @@ export default function TradingJournal() {
 
   // Form state
   const [formOpen, setFormOpen] = useState(false)
-  const [form, setForm] = useState(EMPTY_FORM)
+  const [form, setForm] = useState(emptyForm)
 
   // Filters
   const [filterSymbol,   setFilterSymbol]   = useState('')
@@ -656,7 +670,9 @@ export default function TradingJournal() {
     setFilterSymbol(''); setFilterStatus('All'); setFilterSegment('All'); setFilterStrategy('All')
   }
 
-  const nextExpiries = useMemo(() => getNextExpiries(), [])
+  const nextExpiries = useMemo(
+    () => getNextExpiries(form.symbol, form.segment, form.trade_date),
+    [form.symbol, form.segment, form.trade_date])
 
   // ── Fetch trades ───────────────────────────────────────────────────────────
   const fetchTrades = useCallback(async () => {
@@ -668,7 +684,7 @@ export default function TradingJournal() {
       .eq('user_id', uid)
       .order('trade_date', { ascending: false })
       .order('created_at', { ascending: false })
-      .limit(200)
+      .limit(1000)
     if (error) { addToast(error.message, 'error'); setLoading(false); return }
     setTrades(data || [])
     setLoading(false)
@@ -677,12 +693,11 @@ export default function TradingJournal() {
   useEffect(() => { fetchTrades() }, [fetchTrades])
 
   // ── Auto lot size when symbol changes (mapping se) ─────────────────────────
+  const isEquityForm = form.segment === 'Equity'
   useEffect(() => {
-    setForm(p => {
-      if (p.segment === 'Equity') return p
-      return { ...p, lot_size: LOT_SIZES[p.symbol] ?? DEFAULT_LOT_SIZE }
-    })
-  }, [form.symbol])
+    if (isEquityForm) return
+    setForm(p => ({ ...p, lot_size: LOT_SIZES[p.symbol.trim()] ?? DEFAULT_LOT_SIZE }))
+  }, [form.symbol, isEquityForm])
 
   // Lots / Lot Size inputs — quantity is NOT stored for F&O, it's derived
   // fresh every render below, so it can never go stale or get overwritten.
@@ -710,7 +725,7 @@ export default function TradingJournal() {
     const record = {
       user_id:      uid,
       trade_date:   form.trade_date,
-      symbol:       form.symbol.toUpperCase(),
+      symbol:       form.symbol.trim().toUpperCase(),
       segment:      form.segment,
       option_type:  form.segment === 'Options' ? form.option_type : null,
       strike_price: form.segment !== 'Equity' && form.strike_price ? parseFloat(form.strike_price) : null,
@@ -731,7 +746,7 @@ export default function TradingJournal() {
     const { data, error } = await supabase.from('trades').insert(record).select().single()
     if (error) { addToast(error.message, 'error'); setSaving(false); return }
     setTrades(prev => [data, ...prev])
-    setForm(EMPTY_FORM)
+    setForm(emptyForm())
     setFormOpen(false)
     addToast('Trade added! 📊', 'success')
     setSaving(false)
@@ -787,7 +802,7 @@ export default function TradingJournal() {
     const avgRR = rrTrades.length
       ? rrTrades.reduce((s, t) => s + Math.abs(t.target - t.entry_price) / Math.abs(t.entry_price - t.stop_loss), 0) / rrTrades.length
       : null
-    return { totalPnl, winRate, count: thisMonth.length, best, worst, avgRR }
+    return { totalPnl, winRate, count: thisMonth.length, best, worst, avgRR, closedCount: closed.length }
   }, [trades])
 
   // ── This-week quick stats ──────────────────────────────────────────────────
@@ -878,7 +893,7 @@ export default function TradingJournal() {
         <StatCard
           label="Monthly P&L"
           value={sfmt(monthlyStats.totalPnl)}
-          sub={`${trades.filter(t => t.status !== 'Open').length} closed trades`}
+          sub={`${monthlyStats.closedCount} closed this month`}
           color={pnlColor(monthlyStats.totalPnl)}
           icon={monthlyStats.totalPnl >= 0 ? TrendingUp : TrendingDown}
         />
@@ -972,10 +987,8 @@ export default function TradingJournal() {
                   </div>
                   <div>
                     <Label>Expiry Date</Label>
-                    <Select value={form.expiry_date} onChange={e => setForm(p => ({ ...p, expiry_date: e.target.value }))} style={{ width: '100%' }}>
-                      <option value="">Select expiry</option>
-                      {nextExpiries.map(d => <option key={d} value={d}>{format(parseISO(d), 'dd MMM yyyy')}</option>)}
-                    </Select>
+                    <ExpiryInput value={form.expiry_date} picks={nextExpiries}
+                      onChange={v => setForm(p => ({ ...p, expiry_date: v }))} />
                   </div>
                 </div>
               )}
@@ -984,10 +997,8 @@ export default function TradingJournal() {
               {form.segment === 'Futures' && (
                 <div style={{ marginBottom: 10 }}>
                   <Label>Expiry Date</Label>
-                  <Select value={form.expiry_date} onChange={e => setForm(p => ({ ...p, expiry_date: e.target.value }))} className="sm:max-w-[220px]" style={{ width: '100%' }}>
-                    <option value="">Select expiry</option>
-                    {nextExpiries.map(d => <option key={d} value={d}>{format(parseISO(d), 'dd MMM yyyy')}</option>)}
-                  </Select>
+                  <ExpiryInput value={form.expiry_date} picks={nextExpiries}
+                    onChange={v => setForm(p => ({ ...p, expiry_date: v }))} />
                 </div>
               )}
 

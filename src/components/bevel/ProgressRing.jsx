@@ -63,7 +63,7 @@ export default function ProgressRing({
             position: 'absolute',
             inset: '-18%',
             borderRadius: '50%',
-            background: `radial-gradient(closest-side, ${gFrom}40, transparent 72%)`,
+            background: `radial-gradient(closest-side, color-mix(in srgb, ${gFrom} 25%, transparent), transparent 72%)`,
             filter: 'blur(22px)',
             pointerEvents: 'none',
           }}

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { format } from 'date-fns'
 import { useApp } from '../context/AppContext'
 import { todayKey } from '../lib/storage'
+import { deriveSleepFlags } from '../lib/dayRules'
 import { playLevelUpSound, playVictorySound } from '../lib/sounds'
 import { useCelebration } from '../hooks/useCelebration'
 import EmojiMoodPicker from '../components/ui/EmojiMoodPicker'
@@ -220,6 +221,7 @@ export default function DailyLog() {
   // ── Habit toggle handler ─────────────────────────────────────────────────────
   const handleHabitToggle = useCallback((habitId, status) => {
     dispatch({ type: 'LOG_HABIT', payload: { habitId, date: today, status } })
+    setTimeout(recalcPoints, 100)
     const habit = habits[habitId]
     if (!habit) return
 
@@ -235,9 +237,11 @@ export default function DailyLog() {
         'streak',
       )
     }
-  }, [dispatch, habits, today, settings, getHabitStreak, notify])
+  }, [dispatch, habits, today, settings, getHabitStreak, notify, recalcPoints])
 
-  const WORKOUT_TYPES = ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core', 'Cardio', 'Full Body', 'HIIT', 'Yoga']
+  const workoutTypes = settings?.workoutTypes || []
+  const waterGoal = settings?.waterGoal || 8
+  const soundOn = settings?.soundEffectsEnabled !== false
 
   // ── ③ Intelligent save handler ───────────────────────────────────────────────
   const handleSave = async () => {
@@ -256,9 +260,6 @@ export default function DailyLog() {
 
       const isFirstLog = !alreadyLoggedRef.current
 
-      const wakeHour  = form.wakeTime  ? parseInt(form.wakeTime.split(':')[0])  : null
-      const sleepHour = form.sleepTime ? parseInt(form.sleepTime.split(':')[0]) : null
-
       // ─ Dispatch the daily log update ─
       dispatch({
         type: 'SAVE_DAILY_LOG',
@@ -267,10 +268,8 @@ export default function DailyLog() {
           log: {
             ...form,
             steps:        parseInt(form.steps) || 0,
-            wokeEarly:    wakeHour  !== null && wakeHour  < 6,
-            sleptOnTime:  sleepHour !== null && sleepHour <= 23,
-            sleptLate:    sleepHour !== null && sleepHour >= 2,
-            waterGoalMet: form.waterGlasses >= 8,
+            ...deriveSleepFlags(form, settings?.sleepGoal),
+            waterGoalMet: form.waterGlasses >= waterGoal,
             // Preserve original timestamp on re-saves; only stamp on first save
             ...(isFirstLog ? { loggedAt: new Date().toISOString() } : {}),
           },
@@ -280,7 +279,7 @@ export default function DailyLog() {
       // ─ Sync habits that are cross-linked from the daily log form ─
       if (form.gymStatus  === 'done') dispatch({ type: 'LOG_HABIT', payload: { habitId: 'habit_gym',      date: today, status: 'done' } })
       if (form.meditated)             dispatch({ type: 'LOG_HABIT', payload: { habitId: 'habit_meditate', date: today, status: 'done' } })
-      if (form.waterGlasses >= 8)     dispatch({ type: 'LOG_HABIT', payload: { habitId: 'habit_water',    date: today, status: 'done' } })
+      if (form.waterGlasses >= waterGoal)     dispatch({ type: 'LOG_HABIT', payload: { habitId: 'habit_water',    date: today, status: 'done' } })
 
       // ─ Recalculate points after React state settles ─
       setTimeout(recalcPoints, 120)
@@ -298,7 +297,7 @@ export default function DailyLog() {
         )
 
         celebrate()
-        playLevelUpSound()
+        if (soundOn) playLevelUpSound()
         addToast('Day logged! Points awarded & streak updated 🏆', 'success')
       } else {
         // RE-SAVE — detect newly checked habits since session start
@@ -314,7 +313,7 @@ export default function DailyLog() {
 
         if (newlyDone.length > 0) {
           // Newly checked habits this session — award incremental feedback
-          playVictorySound()
+          if (soundOn) playVictorySound()
           addToast(`Log updated! +${newlyDone.length} new habit${newlyDone.length > 1 ? 's' : ''} checked ✅`, 'success')
         } else {
           addToast('Log updated! 📝', 'info')
@@ -537,7 +536,7 @@ export default function DailyLog() {
                   >
                     <label className="text-xs text-white/40 block mb-2">Workout Type</label>
                     <div className="flex flex-wrap gap-2">
-                      {WORKOUT_TYPES.map(t => (
+                      {workoutTypes.map(t => (
                         <button key={t} id={`log-workout-${t.toLowerCase()}`}
                           onClick={() => setForm(f => ({ ...f, workoutType: t }))}
                           className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
@@ -671,7 +670,7 @@ export default function DailyLog() {
       <Section icon={Droplets} accent={CYAN} title="Water Intake">
         <div className="space-y-3">
           <div className="flex items-center gap-2 flex-wrap">
-            {Array.from({ length: 10 }).map((_, i) => (
+            {Array.from({ length: Math.max(10, waterGoal) }).map((_, i) => (
               <motion.button
                 key={i}
                 id={`log-water-${i + 1}`}
@@ -693,11 +692,11 @@ export default function DailyLog() {
           {/* Goal indicator */}
           <div className="flex items-center justify-between">
             <span className={`text-sm font-bold ${
-              form.waterGlasses >= 8 ? 'text-lime-400' : 'text-cyan-400'
+              form.waterGlasses >= waterGoal ? 'text-lime-400' : 'text-cyan-400'
             }`}>
-              {form.waterGlasses} / 8 glasses
+              {form.waterGlasses} / {waterGoal} glasses
             </span>
-            {form.waterGlasses >= 8 && (
+            {form.waterGlasses >= waterGoal && (
               <motion.span
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}

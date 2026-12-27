@@ -1,9 +1,12 @@
-import { createContext, useContext, useReducer, useEffect, useCallback } from 'react'
+import { createContext, useContext, useReducer, useEffect, useCallback, useRef, useState } from 'react'
 import { storage, todayKey, dateKey } from '../lib/storage'
 import { calculateDayPoints, sumPoints } from '../lib/points'
 import { useAuth } from './AuthContext'
 import { supabase } from '../lib/supabase'
 import { playClickSound } from '../lib/sounds'
+import { updateTodos } from '../lib/recurring'
+import { chooseState } from '../lib/syncPolicy'
+import { useTheme } from './ThemeContext'
 // NOTE: useNotifications is defined in hooks/useNotifications.js and consumes
 // this context — to avoid a circular dep we define notify helpers locally here.
 
@@ -59,22 +62,63 @@ const getDefaultState = () => ({
   },
   // In-app notification history — each: { id, title, description, time, type, read }
   notifications: [],
+  // Stamped on every real edit — lets sync tell unsaved local work from old copies
+  updatedAt: null,
   initialized: false,
 })
 
-// ── Reducer ────────────────────────────────────────────────────────────────
+const getDefaultHabits = () => Object.fromEntries([
+  ['habit_gym', 'Gym', '🏋️', 'fitness'],
+  ['habit_walk', 'Walk / Run', '🚶', 'fitness'],
+  ['habit_read', 'Read', '📚', 'mind'],
+  ['habit_meditate', 'Meditate', '🧘', 'mind'],
+  ['habit_water', 'Drink Water Goal', '💧', 'health'],
+  ['habit_sleep', 'Sleep on Time', '😴', 'health'],
+].map(([id, name, icon, category]) => [
+  id, { id, name, type: 'good', icon, category, entries: {}, createdAt: new Date().toISOString() },
+]))
+
 // ── Reducer ────────────────────────────────────────────────────────────────
 function appReducer(state, action) {
+  const next = reduce(state, action)
+  // INIT only loads data; everything else is an edit that still needs syncing
+  if (next === state || action.type === 'INIT') return next
+  return { ...next, updatedAt: new Date().toISOString() }
+}
+
+function reduce(state, action) {
   switch (action.type) {
-    case 'INIT':
-      return { ...state, ...action.payload, initialized: true }
+    case 'INIT': {
+      // Merge nested objects over the defaults so accounts saved before a
+      // setting existed still get its default value.
+      const base = getDefaultState()
+      const p = action.payload
+      return {
+        ...base,
+        ...p,
+        settings: { ...base.settings, ...p.settings },
+        profile: { ...base.profile, ...p.profile },
+        loveTracker: { ...base.loveTracker, ...p.loveTracker },
+        updatedAt: p.updatedAt ?? null,
+        initialized: true,
+      }
+    }
 
     // Daily log
     case 'SAVE_DAILY_LOG': {
       const { date, log } = action.payload
+      // Steps/water also live on the fitness log; keep both copies equal so
+      // an older fitness entry can't override what was just logged.
+      const fitness = state.fitnessLogs[date]
+      const shared = {}
+      if (log.steps !== undefined) shared.steps = log.steps
+      if (log.waterGlasses !== undefined) shared.waterGlasses = log.waterGlasses
       return {
         ...state,
         dailyLogs: { ...state.dailyLogs, [date]: { ...state.dailyLogs[date], ...log, date } },
+        fitnessLogs: fitness
+          ? { ...state.fitnessLogs, [date]: { ...fitness, ...shared } }
+          : state.fitnessLogs,
       }
     }
 
@@ -111,10 +155,7 @@ function appReducer(state, action) {
     case 'ADD_TODO':
       return { ...state, todos: [action.payload, ...state.todos] }
     case 'UPDATE_TODO':
-      return {
-        ...state,
-        todos: state.todos.map(t => t.id === action.payload.id ? { ...t, ...action.payload } : t),
-      }
+      return { ...state, todos: updateTodos(state.todos, action.payload) }
     case 'DELETE_TODO':
       return { ...state, todos: state.todos.filter(t => t.id !== action.payload) }
 
@@ -130,6 +171,7 @@ function appReducer(state, action) {
     // Points
     case 'UPDATE_POINTS': {
       const { date, pts } = action.payload
+      if (state.pointsHistory[date] === pts) return state
       return { ...state, pointsHistory: { ...state.pointsHistory, [date]: pts } }
     }
 
@@ -214,17 +256,9 @@ function appReducer(state, action) {
       }
 
     case 'RESET_STATE': {
-      const defaultHabits = {
-        'habit_gym': { id: 'habit_gym', name: 'Gym', type: 'good', icon: '🏋️', category: 'fitness', entries: {}, createdAt: new Date().toISOString() },
-        'habit_walk': { id: 'habit_walk', name: 'Walk / Run', type: 'good', icon: '🚶', category: 'fitness', entries: {}, createdAt: new Date().toISOString() },
-        'habit_read': { id: 'habit_read', name: 'Read', type: 'good', icon: '📚', category: 'mind', entries: {}, createdAt: new Date().toISOString() },
-        'habit_meditate': { id: 'habit_meditate', name: 'Meditate', type: 'good', icon: '🧘', category: 'mind', entries: {}, createdAt: new Date().toISOString() },
-        'habit_water': { id: 'habit_water', name: 'Drink Water Goal', type: 'good', icon: '💧', category: 'health', entries: {}, createdAt: new Date().toISOString() },
-        'habit_sleep': { id: 'habit_sleep', name: 'Sleep on Time', type: 'good', icon: '😴', category: 'health', entries: {}, createdAt: new Date().toISOString() },
-      }
       return {
         ...getDefaultState(),
-        habits: defaultHabits,
+        habits: getDefaultHabits(),
         settings: {
           ...state.settings,
         },
@@ -243,65 +277,74 @@ export function AppProvider({ children }) {
   const uid = user?.uid || 'guest'
   const [state, dispatch] = useReducer(appReducer, getDefaultState())
 
-  // Load from Supabase (or localStorage fallback) on mount / user change
+  const { setTheme } = useTheme()
+
+  // Always the latest committed state, for callbacks that outlive a render
+  const stateRef = useRef(state)
+  useEffect(() => { stateRef.current = state }, [state])
+
+  // ── Sync bookkeeping ─────────────────────────────────────────────────────
+  // Nothing is uploaded until a cloud load has succeeded — otherwise a failed
+  // load would replace the user's saved data with a near-empty state.
+  const cloudReadyRef = useRef(false)
+  const syncMetaRef = useRef(null)
+  const [loadAttempt, setLoadAttempt] = useState(0)
+  const [syncTick, setSyncTick] = useState(0)
+
+  const markSynced = useCallback((base, stamp) => {
+    syncMetaRef.current = { base: base ?? null, stamp: stamp ?? null }
+    storage.set('syncMeta', syncMetaRef.current, uid)
+  }, [uid])
+
+  // Load from Supabase (or localStorage fallback) on mount / user change / retry
   useEffect(() => {
     if (!uid || uid === 'guest') return
 
     let active = true
+    let retryTimer = null
 
     async function loadState() {
       try {
-        // 1. Try to load from Supabase
         const { data, error } = await supabase
           .from('user_states')
-          .select('state')
+          .select('state, updated_at')
           .eq('user_id', uid)
           .maybeSingle()
 
         if (!active) return
+        if (error) throw error
 
-        if (error) {
-          console.error('Error loading state from Supabase:', error)
-          throw error
+        const local = storage.get('appState', uid)
+        const meta = storage.get('syncMeta', uid)
+        const { source, conflict } = chooseState({ local, meta, cloudRow: data })
+
+        if (conflict) {
+          // Another device saved after our last sync: keep a copy of the
+          // unsynced local edits instead of dropping them silently.
+          console.warn('[Sync] Cloud data is newer; local copy kept in appState_conflict')
+          storage.set('appState_conflict', local, uid)
         }
 
-        if (data?.state) {
-          // Load state from DB
+        cloudReadyRef.current = true
+        if (source === 'cloud') {
+          markSynced(data.updated_at, data.state.updatedAt)
           dispatch({ type: 'INIT', payload: data.state })
-          // Keep localStorage in sync as backup
-          storage.set('appState', data.state, uid)
         } else {
-          // No DB state found (new user). Check if they have local storage state
-          const localSaved = storage.get('appState', uid)
-          if (localSaved) {
-            dispatch({ type: 'INIT', payload: localSaved })
-            // Save to DB immediately
-            await supabase.from('user_states').upsert({ user_id: uid, state: localSaved })
-          } else {
-            // Seed defaults
-            const defaultHabits = {
-              'habit_gym': { id: 'habit_gym', name: 'Gym', type: 'good', icon: '🏋️', category: 'fitness', entries: {}, createdAt: new Date().toISOString() },
-              'habit_walk': { id: 'habit_walk', name: 'Walk / Run', type: 'good', icon: '🚶', category: 'fitness', entries: {}, createdAt: new Date().toISOString() },
-              'habit_read': { id: 'habit_read', name: 'Read', type: 'good', icon: '📚', category: 'mind', entries: {}, createdAt: new Date().toISOString() },
-              'habit_meditate': { id: 'habit_meditate', name: 'Meditate', type: 'good', icon: '🧘', category: 'mind', entries: {}, createdAt: new Date().toISOString() },
-              'habit_water': { id: 'habit_water', name: 'Drink Water Goal', type: 'good', icon: '💧', category: 'health', entries: {}, createdAt: new Date().toISOString() },
-              'habit_sleep': { id: 'habit_sleep', name: 'Sleep on Time', type: 'good', icon: '😴', category: 'health', entries: {}, createdAt: new Date().toISOString() },
-            }
-            const initialState = { habits: defaultHabits }
-            dispatch({ type: 'INIT', payload: initialState })
-            // Save to DB immediately
-            await supabase.from('user_states').upsert({ user_id: uid, state: initialState })
-          }
+          // Uploaded by the save effect below, because its stamp isn't synced yet
+          syncMetaRef.current = meta
+          const payload = source === 'local' ? local : { habits: getDefaultHabits() }
+          dispatch({
+            type: 'INIT',
+            payload: { ...payload, updatedAt: payload.updatedAt || new Date().toISOString() },
+          })
         }
       } catch (err) {
+        if (!active) return
         console.warn('Falling back to local storage due to error:', err)
-        // Offline fallback
-        const localSaved = storage.get('appState', uid)
-        if (localSaved) {
-          dispatch({ type: 'INIT', payload: localSaved })
-        } else {
-          dispatch({ type: 'INIT', payload: { habits: {} } })
+        if (!stateRef.current.initialized) {
+          dispatch({ type: 'INIT', payload: storage.get('appState', uid) || {} })
         }
+        retryTimer = setTimeout(() => setLoadAttempt(n => n + 1), 30_000)
       }
     }
 
@@ -309,46 +352,57 @@ export function AppProvider({ children }) {
 
     return () => {
       active = false
+      clearTimeout(retryTimer)
     }
-  }, [uid])
+  }, [uid, loadAttempt, markSynced])
 
-  // Save to storage locally and sync to Supabase with a debounce
+  // Back online: finish the load that failed, or push edits made meanwhile
+  useEffect(() => {
+    const handleOnline = () => {
+      if (cloudReadyRef.current) setSyncTick(n => n + 1)
+      else setLoadAttempt(n => n + 1)
+    }
+    window.addEventListener('online', handleOnline)
+    return () => window.removeEventListener('online', handleOnline)
+  }, [])
+
+  // Save locally at once, then sync to Supabase with a debounce
   useEffect(() => {
     if (!uid || uid === 'guest' || !state.initialized) return
 
-    // 1. Immediately save to localstorage for instant responsiveness and offline support
     storage.set('appState', state, uid)
 
-    // 2. Debounce writing to Supabase to prevent spamming the database
+    const stamp = state.updatedAt ?? null
+    if (!cloudReadyRef.current || stamp === syncMetaRef.current?.stamp) return
+
     const timer = setTimeout(async () => {
       try {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('user_states')
-          .upsert({
-            user_id: uid,
-            state: state,
-            updated_at: new Date().toISOString()
-          })
-        if (error) {
-          console.error('Error syncing state to Supabase:', error)
-        }
+          .upsert({ user_id: uid, state, updated_at: new Date().toISOString() })
+          .select('updated_at')
+          .single()
+        if (error) throw error
+        markSynced(data.updated_at, stamp)
       } catch (err) {
         console.error('Failed to sync to Supabase:', err)
       }
     }, 1500)
 
     return () => clearTimeout(timer)
-  }, [state, uid])
+  }, [state, uid, syncTick, markSynced])
 
-  // Recalculate points when logs change
+  // Recalculate today's points. Reads the ref, not the closure: callers run
+  // this from a setTimeout right after a dispatch and need the updated state.
   const recalcPoints = useCallback(() => {
     const today = todayKey()
-    const log = state.dailyLogs[today]
-    const fitnessLog = state.fitnessLogs[today] || {}
-    const earned = calculateDayPoints(log || { date: today }, state.habits, state.todos, fitnessLog)
-    const pts = sumPoints(earned)
-    dispatch({ type: 'UPDATE_POINTS', payload: { date: today, pts } })
-  }, [state.dailyLogs, state.habits, state.todos, state.fitnessLogs])
+    const { dailyLogs, fitnessLogs, habits, todos, settings } = stateRef.current
+    const earned = calculateDayPoints(
+      dailyLogs[today] || { date: today }, habits, todos, fitnessLogs[today] || {},
+      { waterGoal: settings?.waterGoal },
+    )
+    dispatch({ type: 'UPDATE_POINTS', payload: { date: today, pts: sumPoints(earned) } })
+  }, [])
 
   // Computed values
   const totalPoints = Object.values(state.pointsHistory).reduce((s, p) => s + (p || 0), 0) + (state.profile?.bonusPoints || 0)
@@ -421,18 +475,10 @@ export function AppProvider({ children }) {
     return () => document.removeEventListener('click', handleGlobalClick, { capture: true })
   }, [state.settings?.soundEffectsEnabled])
  
-  // Dynamic theme injector
+  // Hand the saved theme to ThemeProvider, which also resolves 'system'
   useEffect(() => {
-    const currentTheme = state.settings?.theme || 'dark'
-    document.documentElement.setAttribute('data-theme', currentTheme)
-    localStorage.setItem('theme', currentTheme)
-    
-    if (currentTheme === 'dark' || currentTheme === 'midnight' || currentTheme === 'matrix' || currentTheme === 'cyberpunk') {
-      document.documentElement.classList.add('dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-    }
-  }, [state.settings?.theme])
+    if (state.initialized) setTheme(state.settings?.theme || 'dark')
+  }, [state.initialized, state.settings?.theme, setTheme])
 
   // Explicit Supabase and local data reset
   const resetAppState = async () => {
@@ -441,11 +487,11 @@ export function AppProvider({ children }) {
     // Explicit Supabase deletes across user data tables
     const tables = ['habits', 'tasks', 'logs', 'notebooks', 'user_states']
     for (const table of tables) {
-      try {
-        await supabase.from(table).delete().eq('user_id', uid)
-      } catch (err) {
-        console.warn(`[Reset] Supabase delete failed for table "${table}":`, err)
-      }
+      // supabase-js reports failures in `error` instead of throwing
+      const { error } = await supabase.from(table).delete().eq('user_id', uid)
+      if (!error) continue
+      if (table === 'user_states') throw error
+      console.warn(`[Reset] Supabase delete failed for table "${table}":`, error)
     }
 
     // Reset local react-driven application state
@@ -457,7 +503,7 @@ export function AppProvider({ children }) {
     if (!('Notification' in window)) return
     if (Notification.permission !== 'granted') return
     if (state.settings?.notificationsEnabled === false) return
-    try { new Notification(title, { body, icon: '/icon-192.png' }) } catch { /* OS push not supported */ }
+    try { new Notification(title, { body, icon: '/icons/icon-192.png' }) } catch { /* OS push not supported */ }
   }, [state.settings?.notificationsEnabled])
 
   const addNotification = useCallback(({ title, description, type = 'system' }) => {
@@ -501,32 +547,7 @@ export function AppProvider({ children }) {
 
     // 3. Fire welcome notification
     notify('Profile Verified! 🎁', '15 Bonus points successfully claimed.', 'points')
-
-    // 4. Immediately save the updated state to the user_states database and localStorage
-    const updatedProfile = {
-      ...state.profile,
-      displayName,
-      dob,
-      height,
-      weight,
-      onboarding_completed: true,
-      bonusPoints: (state.profile?.bonusPoints || 0) + 15,
-    }
-    const updatedState = {
-      ...state,
-      profile: updatedProfile,
-    }
-
-    storage.set('appState', updatedState, uid)
-
-    const { error: dbError } = await supabase
-      .from('user_states')
-      .upsert({
-        user_id: uid,
-        state: updatedState,
-        updated_at: new Date().toISOString(),
-      })
-    if (dbError) throw dbError
+    // The save effect stores and syncs the new state
   }
 
   const value = {
