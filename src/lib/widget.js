@@ -9,7 +9,7 @@
 import { addDays, mondayOf, todayKey } from './storage.js'
 import { isDone, isDue, isRestDay, timesPerWeek } from './habits.js'
 import { waterActions, waterOn } from './water.js'
-import { gymPlan, hasLocalChanges } from './sheetSync.js'
+import { gymPlan, gymSource, hasLocalChanges } from './sheetSync.js'
 
 const DAYS_AHEAD = 7
 const MAX_TASKS = 30
@@ -39,7 +39,7 @@ export function widgetSnapshot(state, uid, today = todayKey()) {
 
   const inSheet = state.sheet?.study || {}
   const gymName = (h, day) => {
-    const plan = gymPlan(state.sheet, day)?.title
+    const plan = gymPlan(gymSource(state), day)?.title
     return plan ? `${h.name} · ${plan}` : h.name
   }
 

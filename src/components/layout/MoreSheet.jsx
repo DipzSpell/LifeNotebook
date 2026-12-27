@@ -14,7 +14,7 @@ const ITEMS = [
   { path: '/trading-journal', icon: LineChart,   label: 'Trades',    sub: 'Trading journal',      tint: 'var(--tint-water)' },
   { path: '/health-sync',     icon: Watch,       label: 'Health',    sub: 'Watch and sync',       tint: 'var(--tint-sleep)' },
   { path: '/review',          icon: CalendarCheck, label: 'Weekly review', sub: 'Look back, pick a goal', tint: 'var(--tint-mood)' },
-  { path: '/sheet',           icon: FileSpreadsheet, label: 'Google Sheet', sub: 'Sync and download', tint: 'var(--tint-tasks)' },
+  { path: '/sheet',           icon: FileSpreadsheet, label: 'Sheet and Excel', sub: 'Sync, upload, download', tint: 'var(--tint-tasks)' },
   { path: '/profile',         icon: User,        label: 'Profile',   sub: 'Settings and badges',  tint: 'var(--bg-glass)' },
 ]
 

@@ -1,5 +1,6 @@
 /**
- * SheetSync.jsx — connect the habit sheet, see what is in sync, download it.
+ * SheetSync.jsx — connect the habit sheet, see what is in sync, download it, or
+ * upload an Excel file.
  */
 import { useState } from 'react'
 import { formatDistanceToNow } from 'date-fns'
@@ -9,6 +10,7 @@ import { scriptKey } from '../hooks/useSheetSync'
 import { sheetScript } from '../lib/sheetScript'
 import { downloadUrl, monthName, monthOf } from '../lib/sheetSync'
 import { todayKey } from '../lib/storage'
+import ExcelImport from '../components/ExcelImport'
 import Section from '../components/ui/Section'
 import Toast, { useToast } from '../components/ui/Toast'
 
@@ -186,7 +188,7 @@ export default function SheetSync() {
 
   return (
     <div className="space-y-4">
-      <h1 className="page-title">Google Sheet</h1>
+      <h1 className="page-title">Sheet and Excel</h1>
       {!sheet?.id ? <Connect addToast={addToast} /> : (
         <>
           <Status />
@@ -204,6 +206,7 @@ export default function SheetSync() {
           </div>
         </>
       )}
+      <ExcelImport addToast={addToast} />
       <Toast toasts={toasts} removeToast={removeToast} />
     </div>
   )

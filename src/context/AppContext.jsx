@@ -12,6 +12,7 @@ import { useWatchSync } from '../hooks/useWatchSync'
 import { useWidget } from '../hooks/useWidget'
 import { useSheetSync } from '../hooks/useSheetSync'
 import { applySheet, markSent } from '../lib/sheetSync'
+import { applyImport, setWorkout } from '../lib/excelPlan'
 
 const AppContext = createContext(null)
 
@@ -31,6 +32,8 @@ const getDefaultState = () => ({
   weekGoals: {},
   // The connected habit sheet, or null — see lib/sheetSync.js
   sheet: null,
+  // Gym plan from an uploaded Excel file: { gymWeek, gymDays } | null — see lib/excelPlan.js
+  plan: null,
   // Earned badges: string[]
   earnedBadges: [],
   // Love tracker: { entries: [...], specialDates: [...], pin: { salt, iterations, hash } | null }
@@ -195,6 +198,12 @@ function reduce(state, action) {
       const { week, updates } = action.payload
       return { ...state, weekGoals: { ...state.weekGoals, [week]: { ...state.weekGoals[week], ...updates } } }
     }
+
+    // Uploaded Excel file
+    case 'IMPORT_PLAN':
+      return applyImport(state, action.payload)
+    case 'SET_WORKOUT':
+      return setWorkout(state, action.payload)
 
     // Habit sheet
     case 'CONNECT_SHEET':

@@ -346,7 +346,7 @@ export default function Profile() {
 
   const navigate = useNavigate()
   const { user, logout, updateProfile } = useAuth()
-  const { dispatch, settings, dailyLogs, habits, todos, totalPoints, pointsHistory, fitnessLogs, resetAppState, loveTracker, notifications, weekGoals } = useApp()
+  const { dispatch, settings, dailyLogs, habits, todos, totalPoints, pointsHistory, fitnessLogs, resetAppState, loveTracker, notifications, weekGoals, plan } = useApp()
   const { toasts, addToast, removeToast } = useToast()
   const theme = settings?.theme || 'light'
 
@@ -550,6 +550,7 @@ export default function Profile() {
       fitnessLogs,
       pointsHistory,
       weekGoals,
+      plan,
       settings,
       loveTracker: { ...loveTracker, pin: undefined }, // no PIN hash in exported files
       earnedBadges: earned,

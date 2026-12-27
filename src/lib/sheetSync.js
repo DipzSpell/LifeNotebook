@@ -22,7 +22,7 @@ import { updateTodos } from './recurring.js'
 const DONE = '✓'
 const MISSED = '✗'
 const OFF = '-'
-const GYM_HABIT = 'habit_gym'
+export const GYM_HABIT = 'habit_gym'
 export const STUDY_CATEGORY = 'Study'
 
 const ICONS = [
@@ -31,7 +31,7 @@ const ICONS = [
   [/code|python|let us c/i, '💻'], [/junk|food/i, '🥗'], [/scroll/i, '📱'], [/water/i, '💧'], [/read|book/i, '📚'],
 ]
 
-const plainName = (name) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+export const plainName = (name) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
 export const monthOf = (day) => day.slice(0, 7)
@@ -42,7 +42,7 @@ const dayOf = (month, index) => `${month}-${String(index + 1).padStart(2, '0')}`
 export const liveMonths = (today) => [monthBefore(monthOf(today)), monthOf(today)]
 
 /** The sheet's text for a day, or null for something that isn't ours to touch. */
-function readCell(raw) {
+export function readCell(raw) {
   const text = raw.replace('\uFE0F', '')
   if (text === '') return ''
   if (/^[✓✔]$/.test(text)) return DONE
@@ -64,6 +64,11 @@ export function cellOf(state, habitId, day) {
   if (status === 'done') return DONE
   if (status === 'failed') return MISSED
   return status === 'off' || status === 'skipped' ? OFF : ''
+}
+
+export function newHabit(name) {
+  const icon = ICONS.find(([word]) => word.test(name))?.[1] || '🎯'
+  return { id: `sheet_${plainName(name).replace(/ /g, '_')}`, name, icon, type: 'good', category: 'other', entries: {}, createdAt: null }
 }
 
 // ── Study plan ─────────────────────────────────────────────────────────────
@@ -119,12 +124,11 @@ export function planSync(state, remote, today) {
       links[name] = match.id
       continue
     }
-    const id = `sheet_${plainName(name).replace(/ /g, '_')}`
-    links[name] = id
-    if (habits[id]) continue
-    const icon = ICONS.find(([word]) => word.test(name))?.[1] || '🎯'
-    habits[id] = { id, name, icon, type: 'good', category: 'other', entries: {}, createdAt: null }
-    newHabits.push(habits[id])
+    const habit = newHabit(name)
+    links[name] = habit.id
+    if (habits[habit.id]) continue
+    habits[habit.id] = habit
+    newHabits.push(habit)
   }
 
   // Older tabs may spell a name differently ("Gym", now "GYM")
@@ -226,9 +230,8 @@ export const hasPush = ({ set, study }) => set.length + study.save.length + stud
 export const changesState = (state, { newHabits, pull, tasks, sheet }) =>
   newHabits.length + pull.length + tasks.add.length + tasks.update.length + tasks.remove.length > 0 || !same(state.sheet, sheet)
 
-/** Reducer for APPLY_SHEET. Skips anything the user touched since planSync. */
-export function applySheet(state, { newHabits, pull, tasks, sheet }) {
-  if (!state.sheet) return state // disconnected meanwhile
+/** Adds habits and writes cells into the state, except where `mine` no longer holds. */
+export function fillCells(state, newHabits, pull) {
   const habits = { ...state.habits }
   const dailyLogs = { ...state.dailyLogs }
   for (const h of newHabits) habits[h.id] ??= h
@@ -243,13 +246,24 @@ export function applySheet(state, { newHabits, pull, tasks, sheet }) {
     habits[habitId] = { ...habit, entries }
     if (habitId === GYM_HABIT) dailyLogs[date] = { ...dailyLogs[date], date, gymStatus: GYM_STATUS[value] }
   }
+  return { ...state, habits, dailyLogs }
+}
 
-  // Rest days in the gym plan aren't missed days
+/** Rest days in the gym plan aren't missed days: a schedule change, or null if there are none. */
+export function gymDaysSchedule(week) {
+  const days = Object.keys(week || {}).filter(d => !/^rest/i.test(week[d].title)).map(Number)
+  return days.length && days.length < 7 ? (gym, today) => changeSchedule(gym, { type: 'days', days }, today) : null
+}
+
+/** Reducer for APPLY_SHEET. Skips anything the user touched since planSync. */
+export function applySheet(state, { newHabits, pull, tasks, sheet }) {
+  if (!state.sheet) return state // disconnected meanwhile
+  const { habits, dailyLogs } = fillCells(state, newHabits, pull)
+
   const gym = habits[GYM_HABIT]
-  const week = sheet.gymWeek
-  if (gym && !gym.schedule && !state.sheet.gymWeek && week && Object.values(sheet.links).includes(GYM_HABIT)) {
-    const days = Object.keys(week).filter(d => !/^rest/i.test(week[d].title)).map(Number)
-    if (days.length && days.length < 7) habits[GYM_HABIT] = { ...gym, ...changeSchedule(gym, { type: 'days', days }, tasks.today) }
+  if (gym && !gym.schedule && !state.sheet.gymWeek && Object.values(sheet.links).includes(GYM_HABIT)) {
+    const schedule = gymDaysSchedule(sheet.gymWeek)
+    if (schedule) habits[GYM_HABIT] = { ...gym, ...schedule(gym, tasks.today) }
   }
 
   let todos = (state.todos || []).filter(t => !tasks.remove.includes(t.id))
@@ -293,6 +307,9 @@ export function markSent(state, taps) {
 }
 
 // ── Gym plan and downloads ─────────────────────────────────────────────────
+/** Where the gym plan is: the connected sheet, or else the uploaded Excel file. */
+export const gymSource = ({ sheet, plan }) => (sheet?.gymWeek ? sheet : plan)
+
 /** { title, note, items } planned for a day; null without a plan. */
 export function gymPlan(sheet, day) {
   const weekly = sheet?.gymWeek?.[keyToDate(day).getDay()]

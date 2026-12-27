@@ -20,7 +20,7 @@ const ITEMS = [
   { path: '/health-sync',     Icon: Watch,       label: 'Health Sync' },
   { path: '/stats',           Icon: BarChart2,   label: 'Stats' },
   { path: '/review',          Icon: CalendarCheck, label: 'Weekly review' },
-  { path: '/sheet',           Icon: FileSpreadsheet, label: 'Google Sheet' },
+  { path: '/sheet',           Icon: FileSpreadsheet, label: 'Sheet and Excel' },
   { path: '/profile',         Icon: User,        label: 'Profile' },
 ]
 

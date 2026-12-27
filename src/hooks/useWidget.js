@@ -15,7 +15,7 @@ export const WIDGETS = [['today', 'Today'], ['habits', 'Habits'], ['gym', 'Gym']
 export const addWidgetToHome = async (widget) => (await TodayWidget.pin({ widget })).supported
 
 export function useWidget({ state, uid, stateRef, dispatch, recalcPoints, whenFresh }) {
-  const { initialized, habits, dailyLogs, fitnessLogs, todos, settings, sheet } = state
+  const { initialized, habits, dailyLogs, fitnessLogs, todos, settings, sheet, plan } = state
   const active = hasWidget && initialized && uid !== 'guest'
 
   // Taps already in the app state, to be dropped from the phone's queue
@@ -64,12 +64,12 @@ export function useWidget({ state, uid, stateRef, dispatch, recalcPoints, whenFr
     if (!active) return
     const timer = setTimeout(() => {
       const applied = [...appliedRef.current]
-      TodayWidget.update({ snapshot: widgetSnapshot({ habits, dailyLogs, fitnessLogs, todos, settings, sheet }, uid), applied })
+      TodayWidget.update({ snapshot: widgetSnapshot({ habits, dailyLogs, fitnessLogs, todos, settings, sheet, plan }, uid), applied })
         .then(() => applied.forEach(id => appliedRef.current.delete(id)))
         .catch(err => console.warn('[Widget] Not updated:', err))
     }, 150)
     return () => clearTimeout(timer)
-  }, [active, uid, habits, dailyLogs, fitnessLogs, todos, settings, sheet, resumed])
+  }, [active, uid, habits, dailyLogs, fitnessLogs, todos, settings, sheet, plan, resumed])
 
   // Signed out: nobody else should see these habits on the home screen
   useEffect(() => {

@@ -40,7 +40,7 @@ export default defineConfig({
       },
       workbox: {
         importScripts: ['notification-sw.js'], // opens the right page on notification tap
-        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,xlsx}'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
