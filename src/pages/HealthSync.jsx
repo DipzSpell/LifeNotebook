@@ -14,6 +14,7 @@ import {
   Watch, Bluetooth, BluetoothConnected, Battery, HeartPulse, RefreshCw,
   CheckCircle2, Footprints, Moon, WifiOff, Link2Off, Zap, Flame,
 } from 'lucide-react'
+import ProNote from '../components/ProNote'
 import { useApp } from '../context/AppContext'
 import { supabase } from '../lib/supabase'
 import { dateKey, todayKey } from '../lib/storage'
@@ -413,7 +414,7 @@ function SyncHistory({ rows }) {
    MAIN PAGE
 ───────────────────────────────────────────────────────────────────────── */
 export default function HealthSync() {
-  const { uid, settings, watch } = useApp()
+  const { uid, settings, watch, pro } = useApp()
   const { toasts, addToast, removeToast } = useToast()
 
   const bleControllerRef = useRef(null)
@@ -637,13 +638,15 @@ export default function HealthSync() {
 
         <HeroCard watchConnected={!!watch.connected} bleConnected={bleConnected} gfConnected={gfConnected} gfConfigured={gfConfigured} />
 
-        <WatchCard
+        {pro.locked ? (
+          <ProNote id="watch-locked" title="Watch sync is part of Pro">Your steps, sleep and heart rate come in from your watch by themselves. You can still enter them by hand for free.</ProNote>
+        ) : <WatchCard
           watch={watch}
           onConnect={() => runWatch(watch.connect)}
           onSync={() => runWatch(watch.sync)}
           onDisconnect={() => { watch.disconnect(); addToast('Watch sync stopped', 'info') }}
           onOpenSettings={() => openHealthConnect().catch(err => addToast(err.message, 'error'))}
-        />
+        />}
 
         <div className={`grid grid-cols-1 gap-3 ${gfConfigured ? 'sm:grid-cols-2' : ''}`}>
           <BluetoothCard

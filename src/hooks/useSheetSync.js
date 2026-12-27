@@ -45,9 +45,9 @@ export function scriptKey(uid) {
   return key
 }
 
-export function useSheetSync({ state, uid, stateRef, dispatch, recalcPoints, whenFresh }) {
+export function useSheetSync({ state, uid, locked, stateRef, dispatch, recalcPoints, whenFresh }) {
   const { sheet, initialized, habits, dailyLogs, fitnessLogs, todos } = state
-  const connected = Boolean(initialized && uid !== 'guest' && sheet?.url)
+  const connected = Boolean(initialized && !locked && uid !== 'guest' && sheet?.url)
   const [status, setStatus] = useState({ syncing: false, error: null, lastSynced: storage.get('sheetSynced', uid) })
   const busyRef = useRef(false)
   const lastTryRef = useRef(0)

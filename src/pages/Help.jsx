@@ -28,6 +28,11 @@ const TOPICS = [
     ['How do I get a copy of my data?', 'In your Profile, tap “Download your data”.'],
     ['How do I delete my account?', 'In your Profile, tap “Delete account”. Everything is deleted and can’t be brought back, so download your data first if you want to keep it.'],
   ]],
+  ['Pro', [
+    ['What is in Pro?', <>The <Link className={LINK} to="/plans">Plans</Link> page shows what is free and what is in Pro.</>],
+    ['Does Pro renew by itself?', 'No. You pay once for a month or a year, and nothing is charged again. If you pay before it ends, the new time is added to what is left.'],
+    ['I paid, but Pro isn’t on', 'Wait a few minutes and open Plans again. If it still isn’t on, write to us with the payment ID from Razorpay’s email or message.'],
+  ]],
   ['Signing in', [
     ['I forgot my password', 'On the sign-in page, tap “Forgot password?” and enter your email. You get a link for choosing a new one.'],
     ['I sign in with Google. Can I have a password too?', 'Yes. In your Profile, tap “Add a password”. After that both ways work.'],

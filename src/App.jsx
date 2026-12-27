@@ -47,6 +47,8 @@ import WeeklyReview from './pages/WeeklyReview'
 import SheetSync from './pages/SheetSync'
 import Widgets from './pages/Widgets'
 import Help from './pages/Help'
+import Plans from './pages/Plans'
+import Pricing from './pages/public/Pricing'
 import NewPassword from './pages/NewPassword'
 import ErrorBoundary from './components/ErrorBoundary'
 import PageLayout from './components/layout/PageLayout'
@@ -131,6 +133,7 @@ function AppRoutes() {
       <Route path="/about/:slug" element={<FeatureAbout />} />
       <Route path="/terms" element={<Terms />} />
       <Route path="/privacy" element={<Privacy />} />
+      <Route path="/pricing" element={<Pricing />} />
 
       {/* All authenticated routes go through ProtectedRoute */}
       <Route
@@ -150,6 +153,7 @@ function AppRoutes() {
                 <Route path="/widgets" element={<Widgets />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/help"    element={<Help />} />
+                <Route path="/plans"   element={<Plans />} />
                 <Route path="/love"    element={<LoveTracker />} />
                 <Route path="/journal"          element={<Journal />} />
                 <Route path="/trading-journal" element={<TradingJournal />} />

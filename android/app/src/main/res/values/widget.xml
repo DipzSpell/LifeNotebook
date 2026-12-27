@@ -57,6 +57,7 @@
     <string name="widget_add_water">Add a glass of water</string>
     <string name="widget_gym_week">Gym %1$d/%2$d</string>
     <string name="widget_open_app">Open LNbook to load this widget.</string>
+    <string name="widget_pro">This widget is part of Pro. Open LNbook to see the plans.</string>
     <string name="widget_nothing">Nothing planned today. Enjoy the rest.</string>
     <string name="widget_item_done">%1$s, done. Tap to undo.</string>
     <string name="widget_item_open">%1$s, not done yet. Tap to mark as done.</string>

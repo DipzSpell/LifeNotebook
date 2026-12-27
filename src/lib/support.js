@@ -9,6 +9,7 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
+  { version: '1.6', items: ['A Plans page that shows what is free and what is in Pro'] },
   {
     version: '1.5',
     items: [

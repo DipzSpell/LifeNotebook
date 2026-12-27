@@ -25,7 +25,7 @@ async function saveReadings(uid, days) {
   if (error) throw error
 }
 
-export function useWatchSync({ uid, initialized, stateRef, dispatch, recalcPoints, whenFresh }) {
+export function useWatchSync({ uid, locked, initialized, stateRef, dispatch, recalcPoints, whenFresh }) {
   const [saved, setSaved] = useState(() => storage.get('watchSync', uid) || {})
   const [syncing, setSyncing] = useState(false)
   const busyRef = useRef(false)
@@ -84,7 +84,7 @@ export function useWatchSync({ uid, initialized, stateRef, dispatch, recalcPoint
   const disconnect = useCallback(() => remember({}), [remember])
 
   useEffect(() => {
-    if (!isWatchSyncSupported || !initialized || uid === 'guest' || !saved.connected) return
+    if (!isWatchSyncSupported || locked || !initialized || uid === 'guest' || !saved.connected) return
     const auto = () => {
       if (document.visibilityState !== 'visible' || Date.now() - lastTryRef.current < AUTO_SYNC_GAP) return
       sync().catch(err => console.warn('[WatchSync] Auto sync failed:', err))
@@ -92,7 +92,7 @@ export function useWatchSync({ uid, initialized, stateRef, dispatch, recalcPoint
     auto()
     document.addEventListener('visibilitychange', auto)
     return () => document.removeEventListener('visibilitychange', auto)
-  }, [initialized, uid, saved.connected, sync])
+  }, [initialized, locked, uid, saved.connected, sync])
 
   return { ...saved, syncing, connect, sync, disconnect }
 }

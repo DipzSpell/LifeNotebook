@@ -16,7 +16,7 @@ export default function LandingFooter() {
             <p className="text-sm font-bold mb-1" style={{ color: "var(--text-muted)" }}>Product</p>
             <a href="#features" onClick={scrollToSection("features")} style={{ color: "var(--text-secondary)" }}>Features</a>
             <a href="#flow" onClick={scrollToSection("flow")} style={{ color: "var(--text-secondary)" }}>Integrations</a>
-            <a href="#pricing" onClick={scrollToSection("pricing")} style={{ color: "var(--text-secondary)" }}>Pricing</a>
+            <Link to="/pricing" style={{ color: "var(--text-secondary)" }}>Pricing</Link>
           </div>
           <div className="flex flex-col [&>a]:py-2.5">
             <p className="text-sm font-bold mb-1" style={{ color: "var(--text-muted)" }}>Legal</p>

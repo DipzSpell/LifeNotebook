@@ -57,7 +57,7 @@ export default function HeroSection() {
             className="inline-block text-sm font-semibold px-4 py-2 rounded-full"
             style={{ background: "var(--tint-mood)", color: "var(--text-primary)" }}
           >
-            Free for everyone, for now
+            Free to start
           </motion.span>
 
           <motion.h1

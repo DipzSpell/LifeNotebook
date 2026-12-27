@@ -16,7 +16,7 @@ export const WIDGETS = [
 /** Ask Android to place a widget. Resolves to false if the launcher can't. */
 export const addWidgetToHome = async (widget) => (await TodayWidget.pin({ widget })).supported
 
-export function useWidget({ state, uid, stateRef, dispatch, recalcPoints, whenFresh }) {
+export function useWidget({ state, uid, locked, stateRef, dispatch, recalcPoints, whenFresh }) {
   const { initialized, habits, dailyLogs, fitnessLogs, todos, settings, sheet, plan } = state
   const active = hasWidget && initialized && uid !== 'guest'
 
@@ -66,12 +66,14 @@ export function useWidget({ state, uid, stateRef, dispatch, recalcPoints, whenFr
     if (!active) return
     const timer = setTimeout(() => {
       const applied = [...appliedRef.current]
-      TodayWidget.update({ snapshot: widgetSnapshot({ habits, dailyLogs, fitnessLogs, todos, settings, sheet, plan }, uid), applied })
+      const snapshot = widgetSnapshot({ habits, dailyLogs, fitnessLogs, todos, settings, sheet, plan }, uid)
+      // Without Pro: only the free widgets, and no sheet sync while the app is closed
+      TodayWidget.update({ snapshot: locked ? { ...snapshot, locked, sheet: null } : snapshot, applied })
         .then(() => applied.forEach(id => appliedRef.current.delete(id)))
         .catch(err => console.warn('[Widget] Not updated:', err))
     }, 150)
     return () => clearTimeout(timer)
-  }, [active, uid, habits, dailyLogs, fitnessLogs, todos, settings, sheet, plan, resumed])
+  }, [active, uid, locked, habits, dailyLogs, fitnessLogs, todos, settings, sheet, plan, resumed])
 
   // Signed out: nobody else should see these habits on the home screen
   useEffect(() => {

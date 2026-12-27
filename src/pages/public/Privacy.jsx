@@ -30,7 +30,8 @@ export default function Privacy() {
       <Section title="Third parties">
         If you choose "Continue with Google" or "Continue with GitHub," those providers process your
         authentication per their own privacy policies. Supabase is the backend infrastructure provider. If you connect a Google Sheet, your data is
-        sent to that sheet. Nobody is paid to share your data onward, and nothing in this app sells or rents your data to anyone.
+        sent to that sheet. If you buy Pro, Razorpay handles the payment and gets your name and email; we keep the plan,
+        amount, date and payment ID, and never see your card or bank details. Nobody is paid to share your data onward, and nothing in this app sells or rents your data to anyone.
       </Section>
       <Section title="Your control over your data">
         In your Profile you can download everything as a file, delete all your data, or delete your whole account.

@@ -1,8 +1,10 @@
 /** The settings dialogs of the Profile page. Each change is saved at once. */
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Activity, Bell, CalendarCheck, Flame, Heart, Moon, Plus, Sun, Volume2, X } from 'lucide-react'
+import { Activity, Bell, CalendarCheck, Flame, Heart, Lock, Moon, Plus, Sun, Volume2, X } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
+import { PRO_THEMES } from '../../lib/plans'
 import { useNotificationSetup } from '../../hooks/useNotificationSetup'
 import { WEEKDAYS, changeSchedule, scheduleText } from '../../lib/habits'
 import { isNative, openExactAlarmSettings, showNow } from '../../lib/notifications'
@@ -240,7 +242,9 @@ export function WorkoutTypes({ onClose, addToast }) {
 }
 
 export function Theme({ onClose }) {
-  const { settings } = useApp()
+  const { settings, pro } = useApp()
+  const navigate = useNavigate()
+  const locked = val => pro.locked && PRO_THEMES.includes(val) && val !== settings.theme
   const update = useSetting()
   const theme = settings.theme || 'light'
   return (
@@ -248,13 +252,14 @@ export function Theme({ onClose }) {
       <div className="grid grid-cols-2 gap-3">
         {THEMES.map(({ val, label, colors }) => (
           <button
-            key={val} id={`theme-${val}`} aria-pressed={theme === val} onClick={() => update('theme', val)}
+            key={val} id={`theme-${val}`} aria-pressed={theme === val} onClick={() => locked(val) ? navigate('/plans') : update('theme', val)}
             className={`p-3 rounded-2xl border-2 text-left ${theme === val ? 'border-cyan-400' : 'border-white/10'}`}
           >
             <span className="flex h-10 rounded-lg overflow-hidden mb-2 border border-white/10">
               {colors.map(color => <span key={color} className="flex-1" style={{ background: color }} />)}
             </span>
             <span className="text-sm font-semibold text-white">{label}</span>
+            {locked(val) && <span className="flex items-center gap-1 text-sm text-soft"><Lock size={14} aria-hidden="true" /> Pro</span>}
           </button>
         ))}
       </div>

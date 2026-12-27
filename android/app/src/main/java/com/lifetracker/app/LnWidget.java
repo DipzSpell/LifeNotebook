@@ -75,6 +75,10 @@ abstract class LnWidget extends AppWidgetProvider {
         String today = WidgetStore.today();
         for (int id : ids) {
             Bundle size = manager.getAppWidgetOptions(id);
+            if (data != null && data.optBoolean("locked") && !isFree()) {
+                manager.updateAppWidget(id, message(context, R.string.widget_pro));
+                continue;
+            }
             // One for each way of holding the device; turning it doesn't ask for a redraw
             RemoteViews landscape = build(context, data, today,
                 dp(size, AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 250), dp(size, AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 180));
@@ -117,8 +121,18 @@ abstract class LnWidget extends AppWidgetProvider {
         return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    /** Also in src/lib/plans.js. The others need Pro. */
+    private boolean isFree() {
+        return this instanceof TodayWidget || this instanceof WaterWidget;
+    }
+
     static RemoteViews signedOut(Context context) {
+        return message(context, R.string.widget_open_app);
+    }
+
+    private static RemoteViews message(Context context, int text) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_signed_out);
+        views.setTextViewText(R.id.widget_message, context.getString(text));
         views.setOnClickPendingIntent(android.R.id.background, openApp(context));
         return views;
     }

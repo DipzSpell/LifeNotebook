@@ -12,6 +12,7 @@ import { useReminders } from '../hooks/useReminders'
 import { useWatchSync } from '../hooks/useWatchSync'
 import { useWidget } from '../hooks/useWidget'
 import { useSheetSync } from '../hooks/useSheetSync'
+import { usePro } from '../hooks/usePro'
 import { applySheet, markSent } from '../lib/sheetSync'
 import { applyImport, setWorkout } from '../lib/excelPlan'
 
@@ -564,11 +565,12 @@ export function AppProvider({ children }) {
   }, [addNotification, _fireSystemNotif])
 
   useReminders(state, uid, addNotification)
+  const pro = usePro(uid)
   const watch = useWatchSync({
-    uid, initialized: state.initialized, stateRef, dispatch, recalcPoints, whenFresh,
+    uid, locked: pro.locked, initialized: state.initialized, stateRef, dispatch, recalcPoints, whenFresh,
   })
-  useWidget({ state, uid, stateRef, dispatch, recalcPoints, whenFresh })
-  const sheetSync = useSheetSync({ state, uid, stateRef, dispatch, recalcPoints, whenFresh })
+  useWidget({ state, uid, locked: pro.locked, stateRef, dispatch, recalcPoints, whenFresh })
+  const sheetSync = useSheetSync({ state, uid, locked: pro.locked, stateRef, dispatch, recalcPoints, whenFresh })
 
   const markAllNotificationsRead = useCallback(() => {
     dispatch({ type: 'MARK_ALL_NOTIFICATIONS_READ' })
@@ -609,6 +611,7 @@ export function AppProvider({ children }) {
     completeProfileOnboarding,
     watch,
     sheetSync,
+    pro,
     // Notification API
     notify,
     addNotification,

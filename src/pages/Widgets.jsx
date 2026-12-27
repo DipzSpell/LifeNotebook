@@ -1,6 +1,9 @@
 /** Widgets.jsx — add the Android home screen widgets, or say what is needed for them. */
-import { Download, Plus, Smartphone } from 'lucide-react'
+import { Download, Lock, Plus, Smartphone } from 'lucide-react'
 import { WIDGETS, addWidgetToHome, hasWidget } from '../hooks/useWidget'
+import { FREE_WIDGETS } from '../lib/plans'
+import { useApp } from '../context/AppContext'
+import { Link } from 'react-router-dom'
 import { openInstall, useInstall } from '../lib/install'
 import Section from '../components/ui/Section'
 import Toast, { useToast } from '../components/ui/Toast'
@@ -25,6 +28,7 @@ const ABOUT = {
 export default function Widgets() {
   const { toasts, addToast, removeToast } = useToast()
   const { way } = useInstall()
+  const { pro } = useApp()
   const add = async (widget) => {
     const asked = await addWidgetToHome(widget).catch(() => false)
     if (!asked) addToast('Your home screen doesn’t allow this. Add it by hand, as explained below.', 'info')
@@ -56,7 +60,9 @@ export default function Widgets() {
             <img src={ABOUT[widget].image} alt="" className="w-[220px] max-w-full" />
             <div className="flex-1 min-w-[180px] space-y-3">
               <p className="text-[15px]" style={{ color: 'var(--text-primary)' }}>{ABOUT[widget].text}</p>
-              {hasWidget && (
+              {pro.locked && !FREE_WIDGETS.includes(widget) ? (
+                <Link id={`pro-widget-${widget}`} to="/plans" className="glass-btn px-4 text-sm font-bold"><Lock size={16} aria-hidden="true" /> Part of Pro</Link>
+              ) : hasWidget && (
                 <button id={`add-widget-${widget}`} onClick={() => add(widget)} className="glass-btn glass-btn-accent px-4 text-sm font-bold">
                   <Plus size={18} aria-hidden="true" /> Add to home screen
                 </button>

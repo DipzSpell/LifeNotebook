@@ -1,0 +1,21 @@
+/**
+ * plans.js — what is free, what is in Pro, and what Pro costs. Also used by the
+ * server (api/), which decides the amount to pay. Prices are in rupees.
+ */
+export const PRICES = {
+  month: { rupees: 99, label: '1 month', per: 'a month' },
+  year: { rupees: 799, label: '1 year', per: 'a year' },
+}
+export const yearlySaving = Math.floor((1 - PRICES.year.rupees / (PRICES.month.rupees * 12)) * 100)
+
+// Also in android/…/LnWidget.java
+export const FREE_WIDGETS = ['today', 'water']
+export const PRO_THEMES = ['midnight', 'matrix', 'cyberpunk']
+
+export const FREE_FEATURES = [
+  'Habits, streaks and tasks', 'Daily log and journal', 'Fitness, sleep and stats', 'Trading journal', 'Reminders and weekly review',
+  'Today and Water widgets', 'Your data on all your devices',
+]
+export const PRO_FEATURES = [
+  'Everything in Free', 'Google Sheet sync and Excel upload', 'All 7 home screen widgets', 'Sync with your watch', 'Extra themes',
+]

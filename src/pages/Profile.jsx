@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Award, Bell, CircleHelp, Download, Dumbbell, FileText, KeyRound, LogOut, MessageSquare, MonitorSmartphone,
+  Award, Bell, CircleHelp, Crown, Download, Dumbbell, FileText, KeyRound, LogOut, MessageSquare, MonitorSmartphone,
   Moon, RefreshCw, Share2, Shield, Sliders, Sparkles, Table, Target, Trash2, UserX,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
@@ -91,7 +91,7 @@ export default function Profile() {
   const navigate = useNavigate()
   const { user, profile: account, logout, logoutOthers } = useAuth()
   const app = useApp()
-  const { settings, dailyLogs, habits, todos, totalPoints, pointsHistory, profile } = app
+  const { settings, dailyLogs, habits, todos, totalPoints, pointsHistory, profile, pro } = app
   const { way: installWay, newVersion } = useInstall()
   const { toasts, addToast, removeToast } = useToast()
   const [open, setOpen] = useState(null)
@@ -164,6 +164,7 @@ export default function Profile() {
       </section>
 
       <Group>
+        <Row id="profile-plans" onClick={() => navigate('/plans')} icon={Crown} tint="var(--tint-steps)" label="Plans" value={pro.active ? 'Pro' : 'Free'} />
         <Row {...row('badges')} icon={Award} tint="var(--tint-mood)" label="Achievements" value={`${earned.length} of ${Object.keys(BADGES).length}`} />
       </Group>
 

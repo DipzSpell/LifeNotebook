@@ -11,6 +11,7 @@ import { sheetScript } from '../lib/sheetScript'
 import { downloadUrl, monthName, monthOf } from '../lib/sheetSync'
 import { todayKey } from '../lib/storage'
 import ExcelImport from '../components/ExcelImport'
+import ProNote from '../components/ProNote'
 import Section from '../components/ui/Section'
 import Toast, { useToast } from '../components/ui/Toast'
 
@@ -184,12 +185,17 @@ export default function SheetSync() {
   const { initialized, sheet, sheetSync } = useApp()
   const { toasts, addToast, removeToast } = useToast()
   const [asking, setAsking] = useState(false)
+  const { pro } = useApp()
   if (!initialized) return null
 
   return (
     <div className="space-y-4">
       <h1 className="page-title">Sheet and Excel</h1>
-      {!sheet?.id ? <Connect addToast={addToast} /> : (
+      {pro.locked ? (
+        <ProNote id="sheet-locked" title="Part of Pro">
+          {sheet?.id ? 'Your sheet stays connected, but it doesn’t update until you have Pro. Everything you saved is still in the app and in the sheet.' : 'Tick a habit in Google Sheets, in the app or on a widget, and all three show it. You can also upload your plan as an Excel file.'}
+        </ProNote>
+      ) : !sheet?.id ? <Connect addToast={addToast} /> : (
         <>
           <Status />
           <Downloads />
@@ -206,7 +212,7 @@ export default function SheetSync() {
           </div>
         </>
       )}
-      <ExcelImport addToast={addToast} />
+      {!pro.locked && <ExcelImport addToast={addToast} />}
       <Toast toasts={toasts} removeToast={removeToast} />
     </div>
   )
