@@ -40,7 +40,7 @@ function NotifItem({ notif }) {
   )
 }
 
-function NotifDropdown({ onClose }) {
+function NotifDropdown({ onClose, align }) {
   const { notifications, markAllNotificationsRead } = useApp()
 
   return (
@@ -50,7 +50,7 @@ function NotifDropdown({ onClose }) {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -8, scale: 0.96 }}
       transition={{ duration: 0.18, ease: 'easeOut' }}
-      className="absolute right-0 top-full mt-2 w-80 rounded-2xl shadow-2xl z-50 overflow-hidden transform-gpu"
+      className={`absolute ${align === 'left' ? 'left-0' : 'right-0'} top-full mt-2 w-80 max-w-[calc(100vw-2.5rem)] rounded-2xl shadow-2xl z-50 overflow-hidden transform-gpu`}
       style={{ background: 'var(--card)', border: '1px solid rgba(255,255,255,0.08)', backdropFilter: 'blur(20px)' }}
     >
       <div className="flex items-center justify-between px-4 py-3 border-b border-white/8">
@@ -91,7 +91,7 @@ function NotifDropdown({ onClose }) {
   )
 }
 
-export default function NotificationBell({ id = 'notification-bell' }) {
+export default function NotificationBell({ id = 'notification-bell', align = 'right' }) {
   const { notifications } = useApp()
   const [bellOpen, setBellOpen] = useState(false)
   const bellRef = useRef(null)
@@ -113,6 +113,7 @@ export default function NotificationBell({ id = 'notification-bell' }) {
     <div ref={bellRef} className="relative">
       <button
         id={id}
+        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
         onClick={() => setBellOpen(o => !o)}
         className="relative w-8 h-8 rounded-full glass-card flex items-center justify-center
                    hover:border-white/20 transition-all duration-200 active:scale-90"
@@ -129,7 +130,7 @@ export default function NotificationBell({ id = 'notification-bell' }) {
       </button>
 
       <AnimatePresence>
-        {bellOpen && <NotifDropdown onClose={() => setBellOpen(false)} />}
+        {bellOpen && <NotifDropdown align={align} onClose={() => setBellOpen(false)} />}
       </AnimatePresence>
     </div>
   )

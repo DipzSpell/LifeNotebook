@@ -14,6 +14,7 @@ import { useApp } from '../../context/AppContext'
 import { useAuth } from '../../context/AuthContext'
 import { useThemeColors } from '../../hooks/useThemeColors'
 import Logo from '../Logo'
+import NotificationBell from './NotificationBell'
 
 const MONO = "'JetBrains Mono', ui-monospace, monospace"
 
@@ -54,7 +55,7 @@ export default function Sidebar() {
       style={{ background: 'var(--bg-elevated)', borderRight: '1px solid var(--border-subtle)' }}
     >
       {/* ── Logo + Wordmark ─────────────────────────────────── */}
-      <div className="flex items-center gap-3 px-5 py-5" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+      <div className="flex items-center gap-3 pl-5 pr-3 py-5" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
         <Logo
           size={32}
           className="rounded-xl"
@@ -63,6 +64,9 @@ export default function Sidebar() {
         <span style={{ fontSize: 14, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
           LifeNotebook
         </span>
+        <div className="ml-auto">
+          <NotificationBell id="sidebar-notifications" align="left" />
+        </div>
       </div>
 
       {/* ── User Account Chip ────────────────────────────────── */}

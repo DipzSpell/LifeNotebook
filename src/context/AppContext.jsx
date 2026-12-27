@@ -7,8 +7,7 @@ import { playClickSound } from '../lib/sounds'
 import { updateTodos } from '../lib/recurring'
 import { chooseState } from '../lib/syncPolicy'
 import { useTheme } from './ThemeContext'
-// NOTE: useNotifications is defined in hooks/useNotifications.js and consumes
-// this context — to avoid a circular dep we define notify helpers locally here.
+import { useReminders } from '../hooks/useReminders'
 
 const AppContext = createContext(null)
 
@@ -79,8 +78,10 @@ const getDefaultHabits = () => Object.fromEntries([
 // ── Reducer ────────────────────────────────────────────────────────────────
 function appReducer(state, action) {
   const next = reduce(state, action)
-  // INIT only loads data; everything else is an edit that still needs syncing
-  if (next === state || action.type === 'INIT') return next
+  // INIT only loads data; everything else is an edit that still needs syncing.
+  // Reminders aren't edits either: a forgotten open tab showing one must not
+  // upload its old copy over changes made on another device.
+  if (next === state || action.type === 'INIT' || action.payload?.local) return next
   return { ...next, updatedAt: new Date().toISOString() }
 }
 
@@ -499,7 +500,7 @@ export function AppProvider({ children }) {
     dispatch({ type: 'RESET_STATE' })
   }
 
-  // ── Notification helpers (defined locally to avoid circular dep with useNotifications) ──
+  // ── Notification helpers ──
   const _fireSystemNotif = useCallback((title, body) => {
     if (!('Notification' in window)) return
     if (Notification.permission !== 'granted') return
@@ -507,7 +508,7 @@ export function AppProvider({ children }) {
     try { new Notification(title, { body, icon: '/icons/icon-192.png' }) } catch { /* OS push not supported */ }
   }, [state.settings?.notificationsEnabled])
 
-  const addNotification = useCallback(({ title, description, type = 'system' }) => {
+  const addNotification = useCallback(({ title, description, type = 'system', local = false }) => {
     dispatch({
       type: 'ADD_NOTIFICATION',
       payload: {
@@ -517,6 +518,7 @@ export function AppProvider({ children }) {
         time: new Date().toISOString(),
         type,
         read: false,
+        ...(local && { local }),
       },
     })
   }, [dispatch])
@@ -525,6 +527,8 @@ export function AppProvider({ children }) {
     addNotification({ title, description: body, type })
     _fireSystemNotif(title, body)
   }, [addNotification, _fireSystemNotif])
+
+  useReminders(state, uid, addNotification)
 
   const markAllNotificationsRead = useCallback(() => {
     dispatch({ type: 'MARK_ALL_NOTIFICATIONS_READ' })

@@ -24,7 +24,7 @@ export default function EmojiMoodPicker({ value, onChange }) {
           <span className="text-2xl">{MOODS[value - 1]?.emoji}</span>
         )}
       </div>
-      <div className="flex gap-1 justify-between">
+      <div className="flex gap-0.5 sm:gap-1 justify-between">
         {MOODS.map(({ val, emoji }) => (
           <motion.button
             key={val}
@@ -32,7 +32,7 @@ export default function EmojiMoodPicker({ value, onChange }) {
             onClick={() => onChange(val)}
             whileHover={{ scale: 1.3 }}
             whileTap={{ scale: 0.85 }}
-            className={`mood-btn ${value === val ? 'selected' : 'opacity-60 hover:opacity-100'}`}
+            className={`mood-btn min-w-0 text-base sm:text-xl ${value === val ? 'selected' : 'opacity-60 hover:opacity-100'}`}
           >
             {emoji}
           </motion.button>

@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { BADGES, checkBadges, currentRun, metWaterGoal } from '../lib/points'
 import Toast, { useToast } from '../components/ui/Toast'
+import { useNotificationSetup } from '../hooks/useNotificationSetup'
+import { isNative, openExactAlarmSettings, showNow } from '../lib/notifications'
 import Logo from '../components/Logo'
 import { todayKey, getLast7Days } from '../lib/storage'
 import {
@@ -130,6 +132,20 @@ function Toggle({ value, onChange, color = 'bg-cyan-400' }) {
         className="absolute top-1 w-4 h-4 rounded-full bg-white shadow-md"
       />
     </button>
+  )
+}
+
+function NotifNote({ text, action, onAction }) {
+  return (
+    <div className="flex items-center justify-between gap-3 mt-3 p-3 rounded-xl bg-white/5 border border-white/10">
+      <p className="text-xs text-white/50 leading-relaxed">{text}</p>
+      {action && (
+        <button type="button" onClick={onAction}
+          className="flex-shrink-0 px-3 py-2 rounded-lg text-xs font-semibold text-cyan-400 bg-cyan-400/10 border border-cyan-400/30">
+          {action}
+        </button>
+      )}
+    </div>
   )
 }
 
@@ -464,6 +480,22 @@ export default function Profile() {
 
   const updateSetting = (key, val) => {
     dispatch({ type: 'UPDATE_SETTINGS', payload: { [key]: val } })
+  }
+
+  const notif = useNotificationSetup(addToast)
+
+  const toggleReminder = (key, on, onMessage, offMessage) => {
+    // A reminder can't work with notifications off, so turning it on does both
+    if (on) return notif.enable(onMessage, { [key]: true })
+    updateSetting(key, false)
+    addToast(offMessage, 'info')
+  }
+
+  const sendTestNotification = async () => {
+    const shown = await showNow({
+      key: 'test', title: 'LifeNotebook 🔔', body: 'Notifications are working on this device.', path: '/profile',
+    }).catch(() => false)
+    addToast(shown ? 'Test sent — check your notifications' : 'This device could not show it', shown ? 'success' : 'error')
   }
 
   // Stats
@@ -973,63 +1005,55 @@ export default function Profile() {
                     <div className="space-y-1">
                       <SettingRow
                         icon={Bell}
-                        label="Push Notifications"
-                        sublabel="Task reminders & streak alerts"
+                        label="Notifications"
+                        sublabel="Reminds you when a task is due"
                       >
                         <Toggle
                           value={settings.notificationsEnabled || false}
                           onChange={v => {
-                            updateSetting('notificationsEnabled', v)
-                            if (v && !('Notification' in window)) {
-                              addToast('This device does not support notifications', 'error')
-                            } else if (v) {
-                              Notification.requestPermission().then(perm => {
-                                if (perm === 'granted') addToast('Notifications enabled! 🔔', 'success')
-                                else addToast('Permission denied by browser', 'error')
-                              })
-                            }
+                            if (v) return notif.enable('Notifications enabled! 🔔')
+                            updateSetting('notificationsEnabled', false)
+                            addToast('All reminders are off', 'info')
                           }}
                         />
                       </SettingRow>
-                      <SettingRow
-                        icon={Sun}
-                        label="Morning Reminder"
-                        sublabel="Daily log reminder at 8AM"
-                      >
+                      <SettingRow icon={Sun} label="Morning Reminder" sublabel="Daily log reminder at 8 AM">
                         <Toggle
-                          value={settings.morningReminder || false}
-                          onChange={v => {
-                            updateSetting('morningReminder', v)
-                            addToast(v ? 'Morning reminder on! ☀️' : 'Morning reminder off', 'info')
-                          }}
+                          value={!!(settings.notificationsEnabled && settings.morningReminder)}
+                          onChange={v => toggleReminder('morningReminder', v, 'Morning reminder on! ☀️', 'Morning reminder off')}
                         />
                       </SettingRow>
-                      <SettingRow
-                        icon={Moon}
-                        label="Evening Reminder"
-                        sublabel="Evening log reminder at 9PM"
-                      >
+                      <SettingRow icon={Moon} label="Evening Reminder" sublabel="Daily log reminder at 9 PM">
                         <Toggle
-                          value={settings.eveningReminder || false}
-                          onChange={v => {
-                            updateSetting('eveningReminder', v)
-                            addToast(v ? 'Evening reminder on! 🌙' : 'Evening reminder off', 'info')
-                          }}
+                          value={!!(settings.notificationsEnabled && settings.eveningReminder)}
+                          onChange={v => toggleReminder('eveningReminder', v, 'Evening reminder on! 🌙', 'Evening reminder off')}
                         />
                       </SettingRow>
-                      <SettingRow
-                        icon={Activity}
-                        label="Streak Alert"
-                        sublabel="Alert when streak is at risk"
-                      >
+                      <SettingRow icon={Activity} label="Streak Alert" sublabel="At 8 PM, if a streak is about to break">
                         <Toggle
-                          value={settings.streakAlert || false}
-                          onChange={v => {
-                            updateSetting('streakAlert', v)
-                            addToast(v ? 'Streak alerts on! 🔥' : 'Streak alerts off', 'info')
-                          }}
+                          value={!!(settings.notificationsEnabled && settings.streakAlert)}
+                          onChange={v => toggleReminder('streakAlert', v, 'Streak alerts on! 🔥', 'Streak alerts off')}
                         />
                       </SettingRow>
+
+                      {settings.notificationsEnabled && notif.permission && notif.permission !== 'granted' && (
+                        <NotifNote text={notif.permission === 'default'
+                          ? 'This device has not been given permission yet.' : notif.problem}
+                          action={notif.permission === 'default' && 'Allow'}
+                          onAction={() => notif.enable('Notifications enabled! 🔔')} />
+                      )}
+                      {settings.notificationsEnabled && notif.permission === 'granted' && (
+                        <>
+                          {!notif.exact && (
+                            <NotifNote text="Reminders may come a few minutes late. Allow “Alarms & reminders” for exact timing."
+                              action="Allow" onAction={openExactAlarmSettings} />
+                          )}
+                          <NotifNote text={isNative
+                            ? 'Reminders arrive even when the app is closed.'
+                            : 'In the browser, reminders arrive only while the app is open. Missed ones show when you open it again.'}
+                            action="Send test" onAction={sendTestNotification} />
+                        </>
+                      )}
                     </div>
                   )}
 

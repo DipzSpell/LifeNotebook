@@ -87,7 +87,7 @@ export const FEATURE_INFO = [
       "Tasks is a priority-driven to-do list — every task carries a priority, category, and optional due date, and completing one earns you points based on how important it was.",
     howTo: [
       "Add a task with a title, category, and priority (High, Medium, Low) — priority sets both its color and its point value.",
-      "Set a due date and time to get a browser notification when it's due.",
+      "Set a due date and time, and turn on the bell to be reminded when it's due.",
       "Mark recurring tasks (daily/weekly) so they come back automatically.",
       "Filter your list by Today, Pending, or Done.",
       "Completing a task instantly adds points and plays a small celebration.",

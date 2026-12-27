@@ -2,7 +2,7 @@
  * Todo.jsx — Tasks page (design-system restyle).
  *
  * Logic preserved: ADD/UPDATE/DELETE_TODO dispatches, recalcPoints, victory
- * sound, browser notifications, filters, priority sort.
+ * sound, filters, priority sort.
  * Priority colors: high = coral (--danger), medium = amber (--warning), low = lime (--success).
  * Done state: muted + strikethrough.
  */
@@ -12,7 +12,9 @@ import { format, isBefore, isToday } from 'date-fns'
 import { useApp } from '../context/AppContext'
 import { playVictorySound } from '../lib/sounds'
 import Modal from '../components/ui/Modal'
-import { Plus, Trash2, Check, Clock, RefreshCw } from 'lucide-react'
+import Toast, { useToast } from '../components/ui/Toast'
+import { useNotificationSetup } from '../hooks/useNotificationSetup'
+import { Bell, Plus, Trash2, Check, Clock, RefreshCw } from 'lucide-react'
 
 /* CSS-var strings, not hex, so they re-resolve live on theme switch.
    AMBER now maps to the design system's --warning token (medium priority =
@@ -75,20 +77,6 @@ function AddTaskModal({ isOpen, onClose }) {
         status: 'pending', createdAt: new Date().toISOString(),
       },
     })
-
-    // Schedule browser notification if permission granted
-    if (dueDateTime && 'Notification' in window && Notification.permission === 'granted') {
-      const ms = new Date(dueDateTime).getTime() - Date.now()
-      // setTimeout overflows past ~24.8 days and would fire at the wrong time
-      if (ms > 0 && ms <= 2147483647) {
-        setTimeout(() => {
-          // Android Chrome throws on the Notification constructor
-          try {
-            new Notification('Task Due! ⏰', { body: form.title, icon: '/icons/icon-192.png' })
-          } catch { /* OS notifications not supported */ }
-        }, ms)
-      }
-    }
 
     setForm({ title: '', desc: '', dueDate: '', dueTime: '', priority: 'medium', category: 'Personal', recurring: 'none' })
     onClose()
@@ -293,15 +281,12 @@ function TaskCard({ task }) {
 }
 
 export default function Todo() {
-  const { todos } = useApp()
+  const { todos, settings } = useApp()
+  const { toasts, addToast, removeToast } = useToast()
+  const { permission, enable } = useNotificationSetup(addToast)
+  const remindersOn = settings?.notificationsEnabled && permission === 'granted'
   const [addOpen, setAddOpen] = useState(false)
   const [filter, setFilter] = useState('all')
-
-  const requestNotifPerms = async () => {
-    if ('Notification' in window) {
-      await Notification.requestPermission()
-    }
-  }
 
   const filtered = todos.filter(t => {
     if (filter === 'pending') return t.status === 'pending'
@@ -320,16 +305,18 @@ export default function Todo() {
 
   return (
     <div className="space-y-4 page-enter">
+      <Toast toasts={toasts} removeToast={removeToast} />
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-display font-bold" style={{ color: 'var(--text-primary)' }}>Tasks</h1>
           <p className="text-xs" style={{ color: 'var(--text-muted)', fontFamily: MONO }}>{pendingCount} pending · {doneCount} done</p>
         </div>
         <div className="flex gap-2">
-          <button id="todo-notif-btn" onClick={requestNotifPerms}
-            className="glass-btn" title="Enable notifications"
+          <button id="todo-notif-btn" onClick={() => enable('Task reminders are on 🔔')}
+            className="glass-btn" title={remindersOn ? 'Task reminders are on' : 'Turn on task reminders'}
+            aria-label={remindersOn ? 'Task reminders are on' : 'Turn on task reminders'}
             style={{ width: 36, height: 36, minHeight: 36, padding: 0 }}>
-            <Clock size={15} style={{ color: 'var(--text-secondary)' }} />
+            <Bell size={15} style={{ color: remindersOn ? CYAN : 'var(--text-secondary)' }} />
           </button>
           <button id="todo-add-btn" onClick={() => setAddOpen(true)}
             className="glass-btn glass-btn-accent"
