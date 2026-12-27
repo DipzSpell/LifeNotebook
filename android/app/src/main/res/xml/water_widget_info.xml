@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LnWidget.java asks for a redraw at midnight; the half-hourly update is the fallback -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:description="@string/widget_water_description"
+    android:initialLayout="@layout/widget_signed_out"
+    android:minWidth="110dp"
+    android:minHeight="130dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="130dp"
+    android:previewImage="@drawable/widget_preview_water"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen"
+    tools:targetApi="31" />

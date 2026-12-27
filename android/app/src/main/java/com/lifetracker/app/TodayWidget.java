@@ -19,10 +19,10 @@ public class TodayWidget extends LnWidget {
     private static final int ROW_HEIGHT = 44;
     private static final int MAX_ROWS = 12;
 
-    private static final int TWO_COLUMNS_FROM = 420;
+    static final int TWO_COLUMNS_FROM = 420;
 
     /** A row: a task, the gym or a habit. */
-    private static final class Item {
+    static final class Item {
 
         final String kind;
         final String id;
@@ -67,7 +67,7 @@ public class TodayWidget extends LnWidget {
         }
 
         int rows = Math.max(1, Math.min(MAX_ROWS, (height - (large ? LARGE_FRAME : SMALL_FRAME)) / ROW_HEIGHT));
-        drawItems(context, views, items, today, rows, wide);
+        drawItems(context, views, items, today, rows, wide, false);
         views.setViewVisibility(R.id.widget_message, items.isEmpty() ? View.VISIBLE : View.GONE);
 
         int glasses = day.optInt("water");
@@ -80,7 +80,7 @@ public class TodayWidget extends LnWidget {
         return views;
     }
 
-    private static List<Item> items(Context context, JSONObject day, String today) {
+    static List<Item> items(Context context, JSONObject day, String today) {
         List<Item> tasks = new ArrayList<>();
         List<Item> gym = new ArrayList<>();
         List<Item> habits = new ArrayList<>();
@@ -114,7 +114,7 @@ public class TodayWidget extends LnWidget {
         return DateFormat.getTimeFormat(context).format(at.getTime());
     }
 
-    private static String date(String day, String skeleton) {
+    static String date(String day, String skeleton) {
         String pattern = DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), skeleton);
         return DateFormat.format(pattern, WidgetArt.calendar(day)).toString();
     }
@@ -153,7 +153,7 @@ public class TodayWidget extends LnWidget {
         return new int[] { done, total };
     }
 
-    private static String count(Context context, List<Item> items, String kind) {
+    static String count(Context context, List<Item> items, String kind) {
         int[] tally = tally(items, kind);
         return tally[1] == 0 ? "" : context.getString(R.string.widget_count, tally[0], tally[1]);
     }
@@ -166,7 +166,8 @@ public class TodayWidget extends LnWidget {
         views.setProgressBar(line, tally[1], tally[0], false);
     }
 
-    private static void drawItems(Context context, RemoteViews views, List<Item> items, String today, int rows, boolean wide) {
+    /** @param onPaper dark text, for a light background */
+    static void drawItems(Context context, RemoteViews views, List<Item> items, String today, int rows, boolean wide, boolean onPaper) {
         int room = wide ? rows * 2 : rows;
         // When some don't fit, what's left to do comes first. That order ignores
         // taps, so a row never moves away under the finger, until every row on
@@ -195,7 +196,11 @@ public class TodayWidget extends LnWidget {
             row.setTextViewText(R.id.item_note, item.note);
             row.setImageViewResource(R.id.item_check, item.done ? R.drawable.widget_check_on : R.drawable.widget_check_off);
             int color = item.kind.equals("task") ? R.color.widget_orange : item.kind.equals("gym") ? R.color.widget_green : R.color.widget_pink;
-            row.setInt(R.id.item_check, "setColorFilter", context.getColor(color));
+            row.setInt(R.id.item_check, "setColorFilter", context.getColor(onPaper ? R.color.widget_paper_accent : color));
+            if (onPaper) {
+                row.setTextColor(R.id.item_name, context.getColor(R.color.widget_ink));
+                row.setTextColor(R.id.item_note, context.getColor(R.color.widget_ink_soft));
+            }
             row.setContentDescription(R.id.item_row, context.getString(item.done ? R.string.widget_item_done : R.string.widget_item_open, item.name));
             row.setOnClickPendingIntent(R.id.item_row, tap(context, today, item.kind, item.kind.equals("gym") ? null : item.id, !item.done));
             views.addView(wide && i % 2 == 1 ? R.id.widget_column_2 : R.id.widget_column_1, row);

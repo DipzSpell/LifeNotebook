@@ -9,7 +9,9 @@ import { tapActions, widgetSnapshot } from '../lib/widget'
 export const hasWidget = Capacitor.getPlatform() === 'android'
 const TodayWidget = registerPlugin('TodayWidget')
 
-export const WIDGETS = [['today', 'Today'], ['habits', 'Habits'], ['gym', 'Gym']]
+export const WIDGETS = [
+  ['today', 'Today'], ['tasks', 'Tasks'], ['water', 'Water'], ['streak', 'Streaks'], ['week', 'This week'], ['habits', 'Habits'], ['gym', 'Gym'],
+]
 
 /** Ask Android to place a widget. Resolves to false if the launcher can't. */
 export const addWidgetToHome = async (widget) => (await TodayWidget.pin({ widget })).supported

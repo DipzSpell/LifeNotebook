@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import java.text.DateFormatSymbols;
 import java.util.Calendar;
 import java.util.Locale;
@@ -70,6 +71,62 @@ final class WidgetArt {
                 paint.setColor(context.getColor(R.color.widget_green));
                 canvas.drawCircle(x, 9 * dp, 7.5f * dp, paint);
             }
+        }
+        return bitmap;
+    }
+
+    /** A round glass seen from the side, filled up to `share` with a wave on top. */
+    static Bitmap level(Context context, int size, float share) {
+        float px = size * context.getResources().getDisplayMetrics().density;
+        Bitmap bitmap = Bitmap.createBitmap(Math.round(px), Math.round(px), Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(context.getColor(R.color.widget_water_track));
+        canvas.drawCircle(px / 2, px / 2, px / 2, paint);
+        if (share <= 0) return bitmap;
+
+        float top = px * (1 - Math.min(1, share));
+        float wave = share >= 1 ? 0 : px * 0.035f;
+        Path water = new Path();
+        water.moveTo(0, px);
+        water.lineTo(0, top);
+        water.cubicTo(px * 0.25f, top - 3 * wave, px * 0.25f, top + 3 * wave, px * 0.5f, top);
+        water.cubicTo(px * 0.75f, top - 3 * wave, px * 0.75f, top + 3 * wave, px, top);
+        water.lineTo(px, px);
+        water.close();
+        Path glass = new Path();
+        glass.addCircle(px / 2, px / 2, px / 2, Path.Direction.CW);
+        water.op(glass, Path.Op.INTERSECT); // clipping would leave a jagged edge
+        paint.setColor(context.getColor(R.color.widget_water_fill));
+        canvas.drawPath(water, paint);
+        return bitmap;
+    }
+
+    /** Seven bars, 0 to 1 each, over the days' first letters. */
+    static Bitmap bars(Context context, float[] shares, int today, int width, int height) {
+        float dp = context.getResources().getDisplayMetrics().density;
+        Bitmap bitmap = Bitmap.createBitmap(Math.round(width * dp), Math.round(height * dp), Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setTextAlign(Paint.Align.CENTER);
+        paint.setTextSize(13 * dp);
+        String[] names = DateFormatSymbols.getInstance().getShortWeekdays();
+        float slot = width * dp / 7;
+        float bar = Math.min(slot * 0.62f, 34 * dp);
+        float bottom = (height - 20) * dp;
+        float round = Math.min(bar / 2, 9 * dp);
+        for (int i = 0; i < 7; i++) {
+            float x = slot * (i + 0.5f);
+            paint.setColor(context.getColor(R.color.widget_week_track));
+            canvas.drawRoundRect(x - bar / 2, 0, x + bar / 2, bottom, round, round, paint);
+            if (shares[i] > 0) {
+                paint.setColor(context.getColor(i == today ? R.color.widget_week_today : R.color.widget_week_fill));
+                canvas.drawRoundRect(x - bar / 2, bottom - Math.max(2 * round, bottom * shares[i]), x + bar / 2, bottom, round, round, paint);
+            }
+            String name = names[(i + 1) % 7 + 1];
+            paint.setFakeBoldText(i == today);
+            paint.setColor(context.getColor(i == today ? R.color.widget_ink : R.color.widget_ink_soft));
+            text(canvas, paint, name.isEmpty() ? "" : name.substring(0, name.offsetByCodePoints(0, 1)), x, (height - 8) * dp);
         }
         return bitmap;
     }

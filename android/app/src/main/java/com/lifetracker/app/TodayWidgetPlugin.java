@@ -9,11 +9,18 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 /** The web app's side of the home screen widgets; used by src/hooks/useWidget.js. */
 @CapacitorPlugin(name = "TodayWidget")
 public class TodayWidgetPlugin extends Plugin {
+
+    /** The names used in src/hooks/useWidget.js. */
+    private static final Map<String, Class<?>> WIDGETS = Map.of(
+        "today", TodayWidget.class, "habits", HabitsWidget.class, "gym", GymWidget.class, "water", WaterWidget.class,
+        "tasks", TasksWidget.class, "streak", StreakWidget.class, "week", WeekWidget.class
+    );
 
     @PluginMethod
     public void update(PluginCall call) {
@@ -49,7 +56,11 @@ public class TodayWidgetPlugin extends Plugin {
     public void pin(PluginCall call) {
         AppWidgetManager manager = AppWidgetManager.getInstance(getContext());
         String name = call.getString("widget", "today");
-        Class<?> widget = "habits".equals(name) ? HabitsWidget.class : "gym".equals(name) ? GymWidget.class : TodayWidget.class;
+        Class<?> widget = WIDGETS.get(name);
+        if (widget == null) {
+            call.reject("Unknown widget: " + name);
+            return;
+        }
         boolean supported =
             manager.isRequestPinAppWidgetSupported() &&
             manager.requestPinAppWidget(new ComponentName(getContext(), widget), null, null);

@@ -71,7 +71,7 @@ public class HabitsWidget extends LnWidget {
     }
 
     /** 0 to 1; negative when nothing was planned. */
-    private static float share(JSONObject log, String day) {
+    static float share(JSONObject log, String day) {
         int[] tally = tally(log.optJSONObject(day));
         return tally[1] == 0 ? -1 : (float) tally[0] / tally[1];
     }

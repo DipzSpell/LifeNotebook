@@ -7,11 +7,19 @@ import Toast, { useToast } from '../components/ui/Toast'
 import today from '../assets/widgets/today.png'
 import habits from '../assets/widgets/habits.png'
 import gym from '../assets/widgets/gym.png'
+import water from '../assets/widgets/water.png'
+import tasks from '../assets/widgets/tasks.png'
+import streak from '../assets/widgets/streak.png'
+import week from '../assets/widgets/week.png'
 
 const ABOUT = {
   today: { image: today, text: 'Today’s tasks, habits and water.' },
   habits: { image: habits, text: 'Your habits for the month.' },
   gym: { image: gym, text: 'Gym days, with a button for today.' },
+  water: { image: water, text: 'Fills up as you drink. One tap adds a glass.' },
+  tasks: { image: tasks, text: 'Late, today’s and coming tasks. Tap one to tick it off.' },
+  streak: { image: streak, text: 'Your longest running streaks.' },
+  week: { image: week, text: 'How full each day of this week was.' },
 }
 
 export default function Widgets() {

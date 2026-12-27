@@ -18,7 +18,9 @@ abstract class LnWidget extends AppWidgetProvider {
 
     private static final String ACTION_TAP = "com.lifetracker.app.widget.TAP";
     private static final String ACTION_REFRESH = "com.lifetracker.app.widget.REFRESH";
-    private static final LnWidget[] ALL = { new TodayWidget(), new HabitsWidget(), new GymWidget() };
+    private static final LnWidget[] ALL = {
+        new TodayWidget(), new HabitsWidget(), new GymWidget(), new WaterWidget(), new TasksWidget(), new StreakWidget(), new WeekWidget(),
+    };
 
     /**
      * @param data from WidgetStore.load; null when signed out

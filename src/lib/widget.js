@@ -7,7 +7,7 @@
  * wait in a queue on the phone until the app next opens.
  */
 import { addDays, mondayOf, todayKey } from './storage.js'
-import { isDone, isDue, isRestDay, timesPerWeek } from './habits.js'
+import { habitStreak, isDone, isDue, isRestDay, timesPerWeek } from './habits.js'
 import { waterActions, waterOn } from './water.js'
 import { gymPlan, gymSource, hasLocalChanges } from './sheetSync.js'
 
@@ -31,6 +31,13 @@ const tasksOn = (tasks, day, inSheet) => tasks
   .filter(t => (t.status === 'done' ? t.completedDate === day : dueDay(t) <= day))
   .sort(byDue).slice(0, MAX_TASKS)
   .map(t => ({ id: t.id, title: t.title, due: t.dueDate, done: t.status === 'done', sheet: Boolean(inSheet[t.id]) }))
+
+/** Without today, which StreakWidget.java adds itself, so that a tap counts at once. */
+function streakOn(habit, today, doneToday) {
+  const { count, unit, freezesLeft } = habitStreak(habit, today)
+  const weeks = unit === 'week'
+  return { before: count - (doneToday && !weeks ? 1 : 0), weeks, freezes: freezesLeft }
+}
 
 export function widgetSnapshot(state, uid, today = todayKey()) {
   const habits = Object.values(state.habits).filter(h => h.type === 'good')
@@ -77,7 +84,8 @@ export function widgetSnapshot(state, uid, today = todayKey()) {
     days,
     upcoming: tasks.filter(t => t.status !== 'done' && dueDay(t) >= today).sort(byDue).slice(0, MAX_TASKS)
       .map(t => ({ id: t.id, title: t.title, due: t.dueDate, sheet: Boolean(inSheet[t.id]) })),
-    habits: habits.map(h => ({ id: h.id, name: h.name, icon: h.icon })),
+    today,
+    habits: habits.map(h => ({ id: h.id, name: h.name, icon: h.icon, streak: streakOn(h, today, isDone(h, today)) })),
     log,
     gym,
     gymTarget: state.habits[GYM_HABIT] ? timesPerWeek(state.habits[GYM_HABIT].schedule) : 0,

@@ -262,7 +262,7 @@ final class WidgetStore {
                     task.put("hidden", done && !other.equals(date));
                 }
                 JSONObject next = find(data, "upcoming", tap.optString("taskId"));
-                if (next != null) next.put("done", done);
+                if (next != null) setDone(next, done);
                 break;
             case "gym":
                 JSONObject gym = data.optJSONObject("gym");
