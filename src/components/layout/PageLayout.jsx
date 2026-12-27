@@ -12,6 +12,7 @@ import TopBar from './TopBar'
 import BottomNav from './BottomNav'
 import Sidebar from './Sidebar'
 import QuickLogModal from '../QuickLogModal'
+import InstallPrompt from '../InstallPrompt'
 
 export default function PageLayout({ children }) {
   const { pathname } = useLocation()
@@ -55,6 +56,7 @@ export default function PageLayout({ children }) {
       </div>
 
       <QuickLogModal isOpen={quickLogOpen} onClose={() => setQuickLogOpen(false)} />
+      <InstallPrompt />
     </div>
   )
 }

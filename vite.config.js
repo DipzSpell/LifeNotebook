@@ -31,15 +31,16 @@ export default defineConfig({
             type: 'image/png',
           },
           {
-            src: 'icons/icon-512.png',
+            src: 'icons/icon-maskable-512.png',
             sizes: '512x512',
             type: 'image/png',
-            purpose: 'any maskable',
+            purpose: 'maskable',
           },
         ],
       },
       workbox: {
         importScripts: ['notification-sw.js'], // opens the right page on notification tap
+        navigateFallbackDenylist: [/\.apk$/], // a download, not a page of the app
         globPatterns: ['**/*.{js,css,html,ico,png,svg,xlsx}'],
         runtimeCaching: [
           {

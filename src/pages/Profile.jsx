@@ -8,6 +8,7 @@ import { WEEKDAYS, changeSchedule, dayProgress, habitStreak, scheduleText, strea
 import Toast, { useToast } from '../components/ui/Toast'
 import { useNotificationSetup } from '../hooks/useNotificationSetup'
 import { hasWidget } from '../hooks/useWidget'
+import { openInstall, useInstall } from '../lib/install'
 import { isNative, openExactAlarmSettings, showNow } from '../lib/notifications'
 import Modal from '../components/ui/Modal'
 import Logo from '../components/Logo'
@@ -343,6 +344,7 @@ function GymDaysPicker({ habit, onChange }) {
 }
 
 export default function Profile() {
+  const { way: installWay } = useInstall()
 
   const navigate = useNavigate()
   const { user, logout, updateProfile } = useAuth()
@@ -537,7 +539,7 @@ export default function Profile() {
   const exportData = () => {
     const data = {
       exportedAt: new Date().toISOString(),
-      appVersion: '1.1',
+      appVersion: '1.2',
       user: {
         displayName: user?.displayName,
         email: user?.email,
@@ -1174,7 +1176,7 @@ export default function Profile() {
                       <div className="text-center py-2">
                         <Logo size={48} className="rounded-2xl mx-auto mb-3 shadow-lg" />
                         <p className="text-sm font-bold text-white">LifeNotebook</p>
-                        <p className="text-xs text-muted">Version 1.1, {hasWidget ? 'Android app' : 'website'}</p>
+                        <p className="text-xs text-muted">Version 1.2, {hasWidget ? 'Android app' : 'website'}</p>
                         <p className="text-xs text-muted mt-1">Your day, in one place</p>
                       </div>
                       <div className="space-y-1">
@@ -1190,13 +1192,11 @@ export default function Profile() {
                           </div>
                         ))}
                       </div>
-                      <div className="bg-cyan-400/10 border border-cyan-400/20 rounded-xl p-3">
-                        <p className="text-xs text-cyan-400 font-medium mb-1">Install as an app</p>
-                        <p className="text-xs text-muted leading-relaxed">
-                          On iOS: tap Share → Add to Home Screen{'\n'}
-                          On Android: tap Menu → Install App (without widgets)
-                        </p>
-                      </div>
+                      {installWay && (
+                        <button id="about-install" onClick={openInstall} className="glass-btn glass-btn-accent w-full text-sm font-bold">
+                          <Download size={18} aria-hidden="true" /> {installWay === 'android' ? 'Get the Android app' : 'Install LNbook'}
+                        </button>
+                      )}
                     </div>
                   )}
 
