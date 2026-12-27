@@ -315,7 +315,7 @@ select {
   justify-content: center;
   gap: 6px;
   min-height: 40px;
-  padding: 0 14px;
+  padding: 6px 14px;
   border-radius: 12px;
   background: var(--bg-glass);
   font-size: 14px;

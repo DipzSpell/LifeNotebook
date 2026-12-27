@@ -5,11 +5,12 @@
 import { useState } from 'react'
 import { format, isValid } from 'date-fns'
 import { useNavigate } from 'react-router-dom'
-import { ChevronRight, Droplets, Footprints, Gift, Minus, Moon, PenLine, Plus } from 'lucide-react'
+import { CalendarCheck, ChevronRight, Droplets, Footprints, Gift, Minus, Moon, PenLine, Plus, Target } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { useQuickActions } from '../hooks/useQuickActions'
-import { todayKey } from '../lib/storage'
+import { mondayOf, todayKey } from '../lib/storage'
+import { pendingReview } from '../lib/weeklyReview'
 import { sleepMinutes } from '../lib/dayRules'
 import { dayProgress, isRestDay } from '../lib/habits'
 import CheckCircle from '../components/ui/CheckCircle'
@@ -243,7 +244,7 @@ function TasksCard({ todos, onToggle, onOpen }) {
 export default function Dashboard() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { todos, habits, dailyLogs, fitnessLogs, settings, profile } = useApp()
+  const { todos, habits, dailyLogs, fitnessLogs, pointsHistory, settings, profile, weekGoals } = useApp()
   const { logHabit, toggleTask, addWater, setMood, waterGoal } = useQuickActions()
   const { toasts, addToast, removeToast } = useToast()
   const [quickLogOpen, setQuickLogOpen] = useState(false)
@@ -259,6 +260,9 @@ export default function Dashboard() {
   const slept = sleepMinutes(log)
   const showSteps = settings?.fitnessTrackerEnabled !== false
   const showSleep = settings?.sleepTrackerEnabled !== false
+
+  const weekGoal = weekGoals[mondayOf(today)]
+  const reviewDue = pendingReview({ dailyLogs, pointsHistory, habits, weekGoals }, today)
 
   const name = (profile?.displayName || user?.displayName || '').split(' ')[0]
   const hour = new Date().getHours()
@@ -290,6 +294,28 @@ export default function Dashboard() {
           <p className="flex-1 text-sm font-medium">Finish your profile and get 15 points.</p>
           <button onClick={() => setSetupOpen(true)} className="glass-btn glass-btn-accent px-4 text-sm font-bold flex-shrink-0">Set up</button>
         </div>
+      )}
+
+      {reviewDue && (
+        <div className="flex items-center gap-3 p-4" style={{ background: 'var(--tint-water)', borderRadius: 20, color: 'var(--text-primary)' }}>
+          <CalendarCheck size={22} className="flex-shrink-0" />
+          <p className="flex-1 text-sm font-medium">Your weekly review is ready.</p>
+          <button id="today-review" onClick={() => navigate('/review')} className="glass-btn glass-btn-accent px-4 text-sm font-bold flex-shrink-0">Review</button>
+        </div>
+      )}
+
+      {weekGoal && !weekGoal.result && (
+        <button
+          id="today-week-goal" onClick={() => navigate('/review')}
+          className="glass-card w-full flex items-center gap-3 p-4 text-left" style={{ color: 'var(--text-primary)' }}
+        >
+          <Target size={22} className="flex-shrink-0" style={{ color: 'var(--accent)' }} />
+          <span className="flex-1 min-w-0">
+            <span className="block text-xs" style={{ color: 'var(--text-secondary)' }}>This week’s goal</span>
+            <span className="block text-[15px] font-semibold break-words">{weekGoal.text}</span>
+          </span>
+          <ChevronRight size={18} className="flex-shrink-0" style={{ color: 'var(--text-muted)' }} />
+        </button>
       )}
 
       <HabitsCard

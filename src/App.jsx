@@ -43,6 +43,7 @@ import LoveTracker from './pages/LoveTracker'
 import Journal from './pages/Journal'
 import TradingJournal from './pages/TradingJournal'
 import HealthSync from './pages/HealthSync'
+import WeeklyReview from './pages/WeeklyReview'
 import PageLayout from './components/layout/PageLayout'
 
 
@@ -138,6 +139,7 @@ function AppRoutes() {
                 <Route path="/habits"  element={<Habits />} />
                 <Route path="/todo"    element={<Todo />} />
                 <Route path="/stats"   element={<Stats />} />
+                <Route path="/review"  element={<WeeklyReview />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/love"    element={<LoveTracker />} />
                 <Route path="/journal"          element={<Journal />} />

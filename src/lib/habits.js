@@ -12,22 +12,11 @@
  * days in a calendar month before its streak ends. A frozen day neither adds
  * to the streak nor breaks it.
  */
-import { dateKey, todayKey } from './storage.js'
+import { addDays, dateKey, keyToDate, mondayOf, todayKey } from './storage.js'
 
 export const FREEZES_PER_MONTH = 2
 // Monday first, as everywhere else in the app
 export const WEEKDAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']]
-
-const toDate = (key) => {
-  const [y, m, d] = key.split('-').map(Number)
-  return new Date(y, m - 1, d)
-}
-const addDays = (key, n) => {
-  const d = toDate(key)
-  d.setDate(d.getDate() + n)
-  return dateKey(d)
-}
-const mondayOf = (key) => addDays(key, -((toDate(key).getDay() + 6) % 7))
 
 const statusOn = (habit, day) => habit.entries?.[day]?.status
 export const isDone = (habit, day) => statusOn(habit, day) === (habit.type === 'bad' ? 'clean' : 'done')
@@ -60,11 +49,11 @@ export function weekProgress(habit, day = todayKey()) {
 export function isDue(habit, day) {
   if (habit.createdAt && day < dateKey(habit.createdAt)) return false // didn't exist yet
   const schedule = scheduleOn(habit, day)
-  if (schedule?.type === 'days') return schedule.days.includes(toDate(day).getDay())
+  if (schedule?.type === 'days') return schedule.days.includes(keyToDate(day).getDay())
   if (schedule?.type === 'weekly') {
     const monday = mondayOf(day)
     const needed = schedule.times - doneSinceMonday(habit, monday, day)
-    const daysLeft = 7 - Math.round((toDate(day) - toDate(monday)) / 86_400_000)
+    const daysLeft = 7 - Math.round((keyToDate(day) - keyToDate(monday)) / 86_400_000)
     return needed >= daysLeft
   }
   return true

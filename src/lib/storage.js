@@ -45,6 +45,18 @@ export const dateKey = (date) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+/** The local date a key stands for. */
+export const keyToDate = (key) => {
+  const [y, m, d] = key.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+export const addDays = (key, n) => {
+  const d = keyToDate(key)
+  d.setDate(d.getDate() + n)
+  return dateKey(d)
+}
+export const mondayOf = (key) => addDays(key, -((keyToDate(key).getDay() + 6) % 7))
+
 export const getLast30Days = () => {
   const days = []
   for (let i = 29; i >= 0; i--) {

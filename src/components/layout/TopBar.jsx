@@ -7,11 +7,11 @@ export default function TopBar() {
   return (
     <header className="sticky top-0 z-30 pt-safe" style={{ background: 'var(--bg-base)' }}>
       <div className="flex items-center justify-between px-4 py-2.5 max-w-3xl mx-auto">
-        <div className="flex items-center gap-2.5">
-          <Logo size={30} className="rounded-lg" />
-          <span className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>LifeNotebook</span>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Logo size={30} className="rounded-lg flex-shrink-0" />
+          <span className="text-base font-bold truncate" style={{ color: 'var(--text-primary)' }}>LifeNotebook</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 pl-2 flex-shrink-0">
           <PointsPill id="topbar-points" />
           <NotificationBell id="topbar-notifications" />
         </div>

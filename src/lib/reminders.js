@@ -4,7 +4,7 @@
  * Pure logic: delivery is in notifications.js (phone / browser) and
  * hooks/useReminders.js (timing). Dates are local, like everything else here.
  */
-import { dateKey } from './storage.js'
+import { addDays, dateKey } from './storage.js'
 import { habitStreak, isDue } from './habits.js'
 
 const HOUR = 60 * 60_000
@@ -12,7 +12,7 @@ const DATE_ONLY_TIME = '23:59' // what Todo.jsx stores when no time is picked
 const DATE_ONLY_HOUR = 9       // remind for those in the morning, not at midnight
 
 /** How late a missed reminder is still worth showing. */
-const GRACE = { task: 24 * HOUR, morning: 3 * HOUR, evening: 3 * HOUR, streak: 4 * HOUR }
+const GRACE = { task: 24 * HOUR, morning: 3 * HOUR, evening: 3 * HOUR, streak: 4 * HOUR, weekly: 24 * HOUR }
 
 const atHour = (now, dayOffset, hour) =>
   new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, hour)
@@ -28,7 +28,7 @@ export function taskReminderTime(task) {
  * @returns [{ key, kind, at: Date, title, body, path }] sorted by time, from
  * recently missed ones up to `days` ahead.
  */
-export function buildReminders({ settings, todos = [], habits = {}, dailyLogs = {} }, now = new Date(), days = 14) {
+export function buildReminders({ settings, todos = [], habits = {}, dailyLogs = {}, weekGoals = {} }, now = new Date(), days = 14) {
   if (!settings?.notificationsEnabled) return []
   const list = []
 
@@ -55,6 +55,18 @@ export function buildReminders({ settings, todos = [], habits = {}, dailyLogs = 
       list.push({
         key: `evening_${day}`, kind: 'evening', at: atHour(now, i, 21), path: '/log',
         title: 'How was your day? 🌙', body: "Update today's log before you sleep.",
+      })
+    }
+  }
+
+  if (settings.weeklyReminder) {
+    for (let i = 0; i < days; i++) {
+      const at = atHour(now, i, 19)
+      const day = dateKey(at)
+      if (at.getDay() !== 0 || weekGoals[addDays(day, 1)]) continue // reviewed already
+      list.push({
+        key: `weekly_${day}`, kind: 'weekly', at, path: '/review',
+        title: 'Your week in review 📊', body: 'See how it went and pick one goal for next week.',
       })
     }
   }

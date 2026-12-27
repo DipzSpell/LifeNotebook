@@ -24,6 +24,8 @@ const getDefaultState = () => ({
   fitnessLogs: {},
   // Points history: { [dateKey]: number }
   pointsHistory: {},
+  // Weekly review: { [monday dateKey]: { text, result } } — see lib/weeklyReview.js
+  weekGoals: {},
   // Earned badges: string[]
   earnedBadges: [],
   // Love tracker: { entries: [...], specialDates: [...], pin: { salt, iterations, hash } | null }
@@ -181,6 +183,12 @@ function reduce(state, action) {
       const { date, pts } = action.payload
       if (state.pointsHistory[date] === pts) return state
       return { ...state, pointsHistory: { ...state.pointsHistory, [date]: pts } }
+    }
+
+    // Weekly review
+    case 'SET_WEEK_GOAL': {
+      const { week, updates } = action.payload
+      return { ...state, weekGoals: { ...state.weekGoals, [week]: { ...state.weekGoals[week], ...updates } } }
     }
 
     // Badges

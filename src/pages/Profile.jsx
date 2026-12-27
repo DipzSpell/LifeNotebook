@@ -17,7 +17,7 @@ import {
   Download, Trash2, Star,
   TrendingUp, Activity,
   Database, Info, Sun, Sliders, Volume2,
-  Dumbbell, X, Plus
+  CalendarCheck, Dumbbell, X, Plus
 } from 'lucide-react'
 
 function BadgeCard({ badge, earned, progress }) {
@@ -345,7 +345,7 @@ export default function Profile() {
 
   const navigate = useNavigate()
   const { user, logout, updateProfile } = useAuth()
-  const { dispatch, settings, dailyLogs, habits, todos, totalPoints, pointsHistory, fitnessLogs, resetAppState, loveTracker, notifications } = useApp()
+  const { dispatch, settings, dailyLogs, habits, todos, totalPoints, pointsHistory, fitnessLogs, resetAppState, loveTracker, notifications, weekGoals } = useApp()
   const { toasts, addToast, removeToast } = useToast()
   const theme = settings?.theme || 'light'
 
@@ -548,6 +548,7 @@ export default function Profile() {
       todos,
       fitnessLogs,
       pointsHistory,
+      weekGoals,
       settings,
       loveTracker: { ...loveTracker, pin: undefined }, // no PIN hash in exported files
       earnedBadges: earned,
@@ -974,6 +975,13 @@ export default function Profile() {
                         <Toggle
                           value={!!(settings.notificationsEnabled && settings.streakAlert)}
                           onChange={v => toggleReminder('streakAlert', v, 'Streak alerts on!', 'Streak alerts off')}
+                        />
+                      </SettingRow>
+
+                      <SettingRow icon={CalendarCheck} label="Weekly Review" sublabel="Sundays at 7 PM">
+                        <Toggle
+                          value={!!(settings.notificationsEnabled && settings.weeklyReminder)}
+                          onChange={v => toggleReminder('weeklyReminder', v, 'Weekly review reminder on!', 'Weekly review reminder off')}
                         />
                       </SettingRow>
 

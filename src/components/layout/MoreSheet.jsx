@@ -2,17 +2,18 @@
  * MoreSheet.jsx — bottom sheet with every page that isn't in the BottomNav.
  */
 import { useNavigate } from 'react-router-dom'
-import { BookOpen, BookMarked, Dumbbell, CheckSquare, LineChart, Watch, User } from 'lucide-react'
+import { BookOpen, BookMarked, Dumbbell, CalendarCheck, CheckSquare, LineChart, Watch, User } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import Modal from '../ui/Modal'
 
 const ITEMS = [
   { path: '/todo',            icon: CheckSquare, label: 'Tasks',     sub: 'To-dos and reminders', tint: 'var(--tint-tasks)' },
-  { path: '/log',             icon: BookOpen,    label: 'Daily Log', sub: 'Your full day',        tint: 'var(--tint-mood)' },
-  { path: '/journal',         icon: BookMarked,  label: 'Journal',   sub: 'Notes and thoughts',   tint: 'var(--bg-glass)' },
+  { path: '/log',             icon: BookOpen,    label: 'Daily Log', sub: 'Your full day',        tint: 'var(--bg-glass)' },
+  { path: '/journal',         icon: BookMarked,  label: 'Journal',   sub: 'Notes and thoughts',   tint: 'var(--tint-mood)' },
   { path: '/fitness',         icon: Dumbbell,    label: 'Fitness',   sub: 'Workouts and weight',  tint: 'var(--tint-steps)' },
   { path: '/trading-journal', icon: LineChart,   label: 'Trades',    sub: 'Trading journal',      tint: 'var(--tint-water)' },
   { path: '/health-sync',     icon: Watch,       label: 'Health',    sub: 'Watch and sync',       tint: 'var(--tint-sleep)' },
+  { path: '/review',          icon: CalendarCheck, label: 'Weekly review', sub: 'Look back, pick a goal', tint: 'var(--tint-mood)' },
   { path: '/profile',         icon: User,        label: 'Profile',   sub: 'Settings and badges',  tint: 'var(--bg-glass)' },
 ]
 

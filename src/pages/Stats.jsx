@@ -9,7 +9,7 @@ import { dayProgress, habitStreak } from '../lib/habits'
 import { generateDailyInsight } from '../lib/dailyInsight'
 import HabitWeek from '../components/HabitWeek'
 import Section from '../components/ui/Section'
-import { BarChart2, CalendarDays, ChevronLeft, ChevronRight, Download, Check, Droplets, Dumbbell, Flame, Footprints, Lightbulb, Moon, Smile, Trophy, X } from 'lucide-react'
+import { BarChart2, CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, Download, Check, Droplets, Dumbbell, Flame, Footprints, Lightbulb, Moon, Smile, Trophy, X } from 'lucide-react'
 
 /* ── Design-system palette (mirrors src/styles/theme.css) — CSS-var strings
    so they re-resolve live on theme switch ──────────────────────────────── */
@@ -648,6 +648,10 @@ export default function Stats() {
       </div>
 
       <Insight />
+
+      <button id="stats-review" onClick={() => navigate('/review')} className="glass-btn w-full min-h-[48px] font-semibold">
+        <CalendarCheck size={18} /> Open weekly review
+      </button>
 
       {/* This Week vs Last Week comparison */}
       {range === 'week' && (() => {

@@ -10,7 +10,7 @@ import { isNative, listenForTaps, showNow, syncScheduled } from '../lib/notifica
 const CHECK_MS = 20_000
 
 export function useReminders(state, uid, addNotification) {
-  const { initialized, settings, todos, habits, dailyLogs } = state
+  const { initialized, settings, todos, habits, dailyLogs, weekGoals } = state
   const active = initialized && uid !== 'guest'
   const latest = useRef(state)
   useEffect(() => { latest.current = state }, [state])
@@ -24,10 +24,10 @@ export function useReminders(state, uid, addNotification) {
   useEffect(() => {
     if (!active || !isNative) return
     const timer = setTimeout(() => {
-      syncScheduled(buildReminders({ settings, todos, habits, dailyLogs }))
+      syncScheduled(buildReminders({ settings, todos, habits, dailyLogs, weekGoals }))
     }, 300)
     return () => clearTimeout(timer)
-  }, [active, settings, todos, habits, dailyLogs, resumed])
+  }, [active, settings, todos, habits, dailyLogs, weekGoals, resumed])
 
   // Signed out: the next person on this phone shouldn't get these reminders
   useEffect(() => {
