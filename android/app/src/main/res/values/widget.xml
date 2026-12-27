@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same colours as src/styles/theme.css; the dark set is in values-night -->
+    <color name="widget_background">#FFFFFF</color>
+    <color name="widget_text">#1E1A36</color>
+    <color name="widget_text_soft">#565175</color>
+    <color name="widget_accent">#5B45E0</color>
+    <color name="widget_on_accent">#FFFFFF</color>
+    <color name="widget_ring">#B9B3DC</color>
+    <color name="widget_water">#D9F0FF</color>
+
+    <string name="widget_name">Today</string>
+    <string name="widget_description">Tick off habits and count water without opening the app.</string>
+    <string name="widget_count">%1$d of %2$d</string>
+    <string name="widget_glasses">💧 %1$d of %2$d</string>
+    <string name="widget_glasses_spoken">%1$d of %2$d glasses of water</string>
+    <string name="widget_add_water">Add a glass of water</string>
+    <string name="widget_open_app">Open LNbook to load your habits.</string>
+    <string name="widget_nothing">Nothing planned today. Enjoy the rest.</string>
+    <string name="widget_habit_done">%1$s, done. Tap to undo.</string>
+    <string name="widget_habit_open">%1$s, not done yet. Tap to mark as done.</string>
+</resources>

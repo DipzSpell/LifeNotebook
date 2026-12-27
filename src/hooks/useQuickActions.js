@@ -5,6 +5,7 @@
 import { useApp } from '../context/AppContext'
 import { todayKey } from '../lib/storage'
 import { habitStreak, isDone, streakText } from '../lib/habits'
+import { waterActions } from '../lib/water'
 import { playVictorySound } from '../lib/sounds'
 
 export const PRIORITY_POINTS = { high: 20, medium: 10, low: 5 }
@@ -50,17 +51,11 @@ export function useQuickActions() {
   }
 
   const addWater = (change) => {
-    const today = todayKey()
-    const before = fitnessLogs[today]?.waterGlasses || dailyLogs[today]?.waterGlasses || 0
-    const after = Math.max(0, before + change)
-    if (after === before) return
-    saveToday({ waterGlasses: after, waterGoalMet: after >= waterGoal })
-    if (before < waterGoal && after >= waterGoal) {
-      cheer()
-      if (habits.habit_water && habits.habit_water.entries?.[today]?.status !== 'done') {
-        dispatch({ type: 'LOG_HABIT', payload: { habitId: 'habit_water', date: today, status: 'done' } })
-      }
-    }
+    const { actions, reachedGoal } = waterActions({ habits, dailyLogs, fitnessLogs, settings }, todayKey(), change)
+    if (!actions.length) return
+    actions.forEach(dispatch)
+    updatePoints()
+    if (reachedGoal) cheer()
   }
 
   const setMood = (mood) => saveToday({ mood })

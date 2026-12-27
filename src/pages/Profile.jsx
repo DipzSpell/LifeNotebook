@@ -7,6 +7,7 @@ import { BADGES, checkBadges, currentRun, metWaterGoal } from '../lib/points'
 import { WEEKDAYS, changeSchedule, dayProgress, habitStreak, scheduleText, streakDays } from '../lib/habits'
 import Toast, { useToast } from '../components/ui/Toast'
 import { useNotificationSetup } from '../hooks/useNotificationSetup'
+import { addWidgetToHome, hasWidget } from '../hooks/useWidget'
 import { isNative, openExactAlarmSettings, showNow } from '../lib/notifications'
 import Modal from '../components/ui/Modal'
 import Logo from '../components/Logo'
@@ -17,7 +18,7 @@ import {
   Download, Trash2, Star,
   TrendingUp, Activity,
   Database, Info, Sun, Sliders, Volume2,
-  CalendarCheck, Dumbbell, X, Plus
+  CalendarCheck, Dumbbell, LayoutGrid, X, Plus
 } from 'lucide-react'
 
 function BadgeCard({ badge, earned, progress }) {
@@ -887,6 +888,24 @@ export default function Profile() {
                   {/* ── CONTROL CENTER ── */}
                   {id === 'control-center' && (
                     <div className="space-y-1">
+                      {hasWidget && (
+                        <SettingRow
+                          icon={LayoutGrid}
+                          label="Home screen widget"
+                          sublabel="Tick habits and add water without opening the app"
+                        >
+                          <button
+                            id="add-widget"
+                            className="glass-btn flex-shrink-0 ml-3 px-4 text-sm"
+                            onClick={async () => {
+                              const asked = await addWidgetToHome().catch(() => false)
+                              if (!asked) addToast('Hold an empty spot on your home screen, tap Widgets, then LNbook.', 'info')
+                            }}
+                          >
+                            Add
+                          </button>
+                        </SettingRow>
+                      )}
                       <SettingRow
                         icon={Moon}
                         label="Sleep Tracker"

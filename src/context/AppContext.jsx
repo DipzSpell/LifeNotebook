@@ -9,6 +9,7 @@ import { chooseState } from '../lib/syncPolicy'
 import { useTheme } from './ThemeContext'
 import { useReminders } from '../hooks/useReminders'
 import { useWatchSync } from '../hooks/useWatchSync'
+import { useWidget } from '../hooks/useWidget'
 
 const AppContext = createContext(null)
 
@@ -388,6 +389,16 @@ export function AppProvider({ children }) {
     return false
   }, [uid])
 
+  // For edits nobody makes on screen (watch data, widget taps): waits a little
+  // for the latest copy. False when the account can't be reached.
+  const whenFresh = useCallback(async () => {
+    for (let i = 0; i < 6; i++) {
+      if (i) await new Promise(resolve => setTimeout(resolve, 1500))
+      if (await ensureFresh()) return true
+    }
+    return false
+  }, [ensureFresh])
+
   // Back online: finish the load that failed, or push edits made meanwhile
   useEffect(() => {
     const handleOnline = () => {
@@ -424,16 +435,16 @@ export function AppProvider({ children }) {
     return () => clearTimeout(timer)
   }, [state, uid, syncTick, markSynced])
 
-  // Recalculate today's points. Reads the ref, not the closure: callers run
-  // this from a setTimeout right after a dispatch and need the updated state.
-  const recalcPoints = useCallback(() => {
-    const today = todayKey()
+  // Recalculate a day's points, today's by default. Reads the ref, not the
+  // closure: callers run this from a setTimeout right after a dispatch and
+  // need the updated state.
+  const recalcPoints = useCallback((date = todayKey()) => {
     const { dailyLogs, fitnessLogs, habits, todos, settings } = stateRef.current
     const earned = calculateDayPoints(
-      dailyLogs[today] || { date: today }, habits, todos, fitnessLogs[today] || {},
+      dailyLogs[date] || { date }, habits, todos, fitnessLogs[date] || {},
       { waterGoal: settings?.waterGoal },
     )
-    dispatch({ type: 'UPDATE_POINTS', payload: { date: today, pts: sumPoints(earned) } })
+    dispatch({ type: 'UPDATE_POINTS', payload: { date, pts: sumPoints(earned) } })
   }, [])
 
   // Computed values
@@ -528,8 +539,9 @@ export function AppProvider({ children }) {
 
   useReminders(state, uid, addNotification)
   const watch = useWatchSync({
-    uid, initialized: state.initialized, stateRef, dispatch, recalcPoints, ensureFresh,
+    uid, initialized: state.initialized, stateRef, dispatch, recalcPoints, whenFresh,
   })
+  useWidget({ state, uid, stateRef, dispatch, recalcPoints, whenFresh })
 
   const markAllNotificationsRead = useCallback(() => {
     dispatch({ type: 'MARK_ALL_NOTIFICATIONS_READ' })

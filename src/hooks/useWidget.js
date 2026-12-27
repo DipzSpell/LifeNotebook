@@ -1,0 +1,77 @@
+/**
+ * useWidget.js — keeps the Android home screen widget up to date and brings in
+ * the taps made on it while the app was closed. Used once, by AppProvider.
+ */
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Capacitor, registerPlugin } from '@capacitor/core'
+import { tapActions, widgetSnapshot } from '../lib/widget'
+
+export const hasWidget = Capacitor.getPlatform() === 'android'
+const TodayWidget = registerPlugin('TodayWidget')
+
+/** Ask Android to place the widget. Resolves to false if the launcher can't. */
+export const addWidgetToHome = async () => (await TodayWidget.pin()).supported
+
+export function useWidget({ state, uid, stateRef, dispatch, recalcPoints, whenFresh }) {
+  const { initialized, habits, dailyLogs, fitnessLogs, settings } = state
+  const active = hasWidget && initialized && uid !== 'guest'
+
+  // Taps already in the app state, to be dropped from the phone's queue
+  const appliedRef = useRef(new Set())
+  const busyRef = useRef(false)
+  const [resumed, setResumed] = useState(0)
+
+  const applyTaps = useCallback(async () => {
+    if (busyRef.current) return
+    busyRef.current = true
+    try {
+      const waiting = async () => (await TodayWidget.pending()).taps
+        .filter(t => t.uid === uid && !appliedRef.current.has(t.id))
+      if (!(await waiting()).length) return
+      // Like watch data, taps must land on the latest copy. Offline they stay queued.
+      if (!(await whenFresh())) return
+      const taps = await waiting()
+      const actions = tapActions(stateRef.current, taps)
+      taps.forEach(t => appliedRef.current.add(t.id))
+      actions.forEach(dispatch)
+      const dates = new Set(taps.map(t => t.date))
+      setTimeout(() => dates.forEach(date => recalcPoints(date)), 100)
+      setResumed(n => n + 1) // sends the ids back even when nothing changed
+    } finally {
+      busyRef.current = false
+    }
+  }, [uid, stateRef, dispatch, recalcPoints, whenFresh])
+
+  useEffect(() => {
+    if (!active) return
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return
+      setResumed(n => n + 1)
+      applyTaps().catch(err => console.warn('[Widget] Taps not applied:', err))
+    }
+    refresh()
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('online', refresh)
+    return () => {
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('online', refresh)
+    }
+  }, [active, applyTaps])
+
+  useEffect(() => {
+    if (!active) return
+    const timer = setTimeout(() => {
+      const applied = [...appliedRef.current]
+      TodayWidget.update({ snapshot: widgetSnapshot({ habits, dailyLogs, fitnessLogs, settings }, uid), applied })
+        .then(() => applied.forEach(id => appliedRef.current.delete(id)))
+        .catch(err => console.warn('[Widget] Not updated:', err))
+    }, 150)
+    return () => clearTimeout(timer)
+  }, [active, uid, habits, dailyLogs, fitnessLogs, settings, resumed])
+
+  // Signed out: nobody else should see these habits on the home screen
+  useEffect(() => {
+    if (!active) return
+    return () => { TodayWidget.clear().catch(() => {}) }
+  }, [active, uid])
+}

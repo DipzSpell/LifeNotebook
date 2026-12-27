@@ -11,7 +11,6 @@ import { logUpdate, toReadings } from '../lib/watchData'
 import { connectHealthConnect, isWatchSyncSupported, readWatchData } from '../lib/healthConnectService'
 
 const AUTO_SYNC_GAP = 15 * 60_000
-const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 
 /** Replace this week's watch rows in the synced-readings table. */
 async function saveReadings(uid, days) {
@@ -26,7 +25,7 @@ async function saveReadings(uid, days) {
   if (error) throw error
 }
 
-export function useWatchSync({ uid, initialized, stateRef, dispatch, recalcPoints, ensureFresh }) {
+export function useWatchSync({ uid, initialized, stateRef, dispatch, recalcPoints, whenFresh }) {
   const [saved, setSaved] = useState(() => storage.get('watchSync', uid) || {})
   const [syncing, setSyncing] = useState(false)
   const busyRef = useRef(false)
@@ -48,11 +47,7 @@ export function useWatchSync({ uid, initialized, stateRef, dispatch, recalcPoint
 
       // This edits the saved state without the user touching anything, so it
       // must start from the latest copy or it could undo another device's work
-      let fresh = await ensureFresh()
-      for (let i = 0; !fresh && i < 5; i++) {
-        await wait(1500)
-        fresh = await ensureFresh()
-      }
+      const fresh = await whenFresh()
 
       if (fresh) {
         const { dailyLogs, fitnessLogs, settings } = stateRef.current
@@ -79,7 +74,7 @@ export function useWatchSync({ uid, initialized, stateRef, dispatch, recalcPoint
       busyRef.current = false
       setSyncing(false)
     }
-  }, [uid, stateRef, dispatch, recalcPoints, ensureFresh, remember])
+  }, [uid, stateRef, dispatch, recalcPoints, whenFresh, remember])
 
   const connect = useCallback(async () => {
     await connectHealthConnect()
