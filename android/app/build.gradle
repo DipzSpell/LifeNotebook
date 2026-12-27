@@ -1,5 +1,8 @@
 apply plugin: 'com.android.application'
 
+// Shared with the website, which tells older apps about it. Raise both numbers for every new APK.
+def appVersion = new groovy.json.JsonSlurper().parse(file('../../src/lib/appVersion.json'))
+
 android {
     namespace = "com.lifetracker.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +10,8 @@ android {
         applicationId "com.lifetracker.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 4
-        versionName "1.3"
+        versionCode appVersion.code
+        versionName appVersion.name
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

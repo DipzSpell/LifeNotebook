@@ -1,11 +1,21 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+
+// The Android app reads this file from the website to see if there is a newer APK
+const appVersionFile = {
+  name: 'app-version',
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'app-version.json', source: readFileSync(new URL('./src/lib/appVersion.json', import.meta.url), 'utf8') })
+  },
+}
 
 export default defineConfig({
   base: './',
   plugins: [
     react(),
+    appVersionFile,
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],

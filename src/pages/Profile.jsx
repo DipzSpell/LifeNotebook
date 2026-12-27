@@ -8,7 +8,8 @@ import { WEEKDAYS, changeSchedule, dayProgress, habitStreak, scheduleText, strea
 import Toast, { useToast } from '../components/ui/Toast'
 import { useNotificationSetup } from '../hooks/useNotificationSetup'
 import { hasWidget } from '../hooks/useWidget'
-import { openInstall, useInstall } from '../lib/install'
+import { checkForUpdate, openInstall, useInstall } from '../lib/install'
+import appVersion from '../lib/appVersion.json'
 import { isNative, openExactAlarmSettings, showNow } from '../lib/notifications'
 import Modal from '../components/ui/Modal'
 import Logo from '../components/Logo'
@@ -344,7 +345,17 @@ function GymDaysPicker({ habit, onChange }) {
 }
 
 export default function Profile() {
-  const { way: installWay } = useInstall()
+  const { way: installWay, newVersion } = useInstall()
+  const [updateCheck, setUpdateCheck] = useState('Check for updates')
+  const lookForUpdate = async () => {
+    setUpdateCheck('Checking…')
+    try {
+      if (await checkForUpdate()) openInstall()
+      setUpdateCheck('You have the newest version')
+    } catch {
+      setUpdateCheck('Couldn’t check. Try again')
+    }
+  }
 
   const navigate = useNavigate()
   const { user, logout, updateProfile } = useAuth()
@@ -539,7 +550,7 @@ export default function Profile() {
   const exportData = () => {
     const data = {
       exportedAt: new Date().toISOString(),
-      appVersion: '1.3',
+      appVersion: appVersion.name,
       user: {
         displayName: user?.displayName,
         email: user?.email,
@@ -1176,7 +1187,7 @@ export default function Profile() {
                       <div className="text-center py-2">
                         <Logo size={48} className="rounded-2xl mx-auto mb-3 shadow-lg" />
                         <p className="text-sm font-bold text-white">LifeNotebook</p>
-                        <p className="text-xs text-muted">Version 1.3, {hasWidget ? 'Android app' : 'website'}</p>
+                        <p className="text-xs text-muted">Version {appVersion.name}, {hasWidget ? 'Android app' : 'website'}</p>
                         <p className="text-xs text-muted mt-1">Your day, in one place</p>
                       </div>
                       <div className="space-y-1">
@@ -1194,8 +1205,11 @@ export default function Profile() {
                       </div>
                       {installWay && (
                         <button id="about-install" onClick={openInstall} className="glass-btn glass-btn-accent w-full text-sm font-bold">
-                          <Download size={18} aria-hidden="true" /> {installWay === 'android' ? 'Get the Android app' : 'Install LNbook'}
+                          <Download size={18} aria-hidden="true" /> {installWay === 'update' ? `Update to ${newVersion}` : installWay === 'android' ? 'Get the Android app' : 'Install LNbook'}
                         </button>
+                      )}
+                      {hasWidget && !installWay && (
+                        <button id="about-check-update" onClick={lookForUpdate} disabled={updateCheck === 'Checking…'} className="glass-btn w-full text-sm font-semibold">{updateCheck}</button>
                       )}
                     </div>
                   )}

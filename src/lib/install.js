@@ -2,12 +2,17 @@
  * install.js — how this device can install LNbook.
  * Android gets the real app (public/LNbook.apk), because an installed website
  * can't have widgets. Everything else gets the website as an app.
+ * Inside the Android app it looks for a newer APK on the website instead.
  */
 import { useSyncExternalStore } from 'react'
 import { Capacitor } from '@capacitor/core'
+import appVersion from './appVersion.json'
 
+const SITE = 'https://lnbook.vercel.app'
 export const APK_URL = '/LNbook.apk'
+export const UPDATE_URL = SITE + APK_URL
 const DAY = 86400000
+const HOUR = 3600000
 const SNOOZE_KEY = 'install-snoozed-until'
 
 export function deviceKind({ userAgent, maxTouchPoints = 0 }) {
@@ -23,7 +28,7 @@ const kind = Capacitor.isNativePlatform() ? null : deviceKind(navigator)
 const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
 
 let browserPrompt = null // Chrome and Edge hand this over once the site can be installed
-let state = { way: null, open: false }
+let state = { way: null, open: false, newVersion: null }
 const listeners = new Set()
 const update = (change) => {
   state = { ...state, ...change }
@@ -38,23 +43,46 @@ const findWay = () => {
 state.way = findWay()
 
 window.addEventListener('beforeinstallprompt', (e) => {
+  if (!kind) return // inside the app
   e.preventDefault()
   browserPrompt = e
   update({ way: findWay() })
 })
 window.addEventListener('appinstalled', () => {
+  if (!kind) return
   browserPrompt = null
   update({ way: findWay(), open: kind === 'android' && state.open })
 })
 
-/** way: 'android' | 'ios' | 'computer' | null when there is nothing to install */
+/** Is there a newer APK on the website? Throws when that can't be found out. */
+export async function checkForUpdate() {
+  const answer = await fetch(`${SITE}/app-version.json?t=${Date.now()}`, { cache: 'no-store' })
+  if (!answer.ok) throw new Error(`Version check: ${answer.status}`)
+  const latest = await answer.json()
+  const found = latest.code > appVersion.code
+  update(found ? { way: 'update', newVersion: latest.name } : { way: null, newVersion: null })
+  return found
+}
+
+if (Capacitor.getPlatform() === 'android') {
+  let checkedAt = 0
+  const check = () => {
+    if (document.visibilityState !== 'visible' || Date.now() - checkedAt < HOUR) return
+    checkedAt = Date.now()
+    checkForUpdate().catch(() => { checkedAt = 0 }) // offline: again next time the app is opened
+  }
+  check()
+  document.addEventListener('visibilitychange', check)
+}
+
+/** way: 'android' | 'ios' | 'computer' | 'update' | null when there is nothing to install */
 export const useInstall = () => useSyncExternalStore(l => { listeners.add(l); return () => listeners.delete(l) }, () => state)
 
 export const openInstall = () => update({ open: true })
 export const isSnoozed = () => Number(localStorage.getItem(SNOOZE_KEY)) > Date.now()
 export const snooze = (days) => localStorage.setItem(SNOOZE_KEY, String(Date.now() + days * DAY))
 export const closeInstall = () => {
-  if (!isSnoozed()) snooze(7)
+  if (!isSnoozed()) snooze(state.way === 'update' ? 1 : 7)
   update({ open: false })
 }
 

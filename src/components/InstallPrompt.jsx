@@ -2,12 +2,13 @@
 import { useEffect, useState } from 'react'
 import { Download, Share } from 'lucide-react'
 import Modal from './ui/Modal'
-import { APK_URL, closeInstall, installWebsite, isSnoozed, openInstall, snooze, useInstall } from '../lib/install'
+import { APK_URL, UPDATE_URL, closeInstall, installWebsite, isSnoozed, openInstall, snooze, useInstall } from '../lib/install'
 
 const WAIT = 3000
 const TEXT = {
-  android: 'Get the Android app for home screen widgets and reminders. Your account and data stay the same.',
+  android: 'Get the Android app for home screen widgets and reminders. Already have it? This updates it. Your account and data stay the same.',
   ios: 'Put LNbook on your home screen and open it like an app.',
+  update: 'A newer version of the app is ready. Your data and widgets stay as they are.',
   computer: 'LNbook opens in its own window, without browser tabs.',
 }
 
@@ -25,7 +26,7 @@ function Steps({ children }) {
 }
 
 export default function InstallPrompt() {
-  const { way, open } = useInstall()
+  const { way, open, newVersion } = useInstall()
   const [downloading, setDownloading] = useState(false)
 
   useEffect(() => {
@@ -41,17 +42,23 @@ export default function InstallPrompt() {
   }, [way])
 
   const close = () => { closeInstall(); setDownloading(false) }
-  const download = () => { snooze(90); setDownloading(true) }
+  const download = () => { snooze(way === 'update' ? 1 : 90); setDownloading(true) }
 
   return (
     <Modal
-      isOpen={open && !!way} onClose={close} size="sm" title={downloading ? 'Finish installing' : 'Install LNbook'}
+      isOpen={open && !!way} onClose={close} size="sm" title={way === 'update' ? (downloading ? 'Finish updating' : `Update to ${newVersion}`) : downloading ? 'Finish installing' : 'Install LNbook'}
       footer={
         <>
           <button id="install-later" onClick={close} className="glass-btn flex-1 text-sm font-semibold">{downloading || way === 'ios' ? 'Close' : 'Not now'}</button>
           {way === 'android' && !downloading && (
             <a id="install-android" href={APK_URL} download="LNbook.apk" onClick={download} className="glass-btn glass-btn-accent flex-1 text-sm font-bold">
               <Download size={18} aria-hidden="true" /> Download app
+            </a>
+          )}
+          {/* No download attribute: the app hands this address to the browser */}
+          {way === 'update' && !downloading && (
+            <a id="install-update" href={UPDATE_URL} onClick={download} className="glass-btn glass-btn-accent flex-1 text-sm font-bold">
+              <Download size={18} aria-hidden="true" /> Update
             </a>
           )}
           {way === 'computer' && (
@@ -66,8 +73,8 @@ export default function InstallPrompt() {
         <Steps>
           {[
             'When the download ends, open LNbook.apk from the notification or your Downloads.',
-            'If Android asks, allow your browser to install apps, then tap Install.',
-            'Open LNbook, sign in with the same account, and go to More → Widgets.',
+            `If Android asks, allow your browser to install apps, then tap ${way === 'update' ? 'Update' : 'Install'}.`,
+            way === 'update' ? 'Open LNbook again. You stay signed in.' : 'Open LNbook, sign in with the same account, and go to More → Widgets.',
           ]}
         </Steps>
       ) : (
