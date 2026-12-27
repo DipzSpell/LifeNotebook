@@ -2,6 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Only the Android app signs in with a ?code=. Older versions of it end up here.
+      if (location.hostname !== 'localhost' && /[?&]code=/.test(location.search)) location.replace('/app-login.html' + location.search)
+    </script>
     <link rel="icon" type="image/png" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#FFFFFF" />

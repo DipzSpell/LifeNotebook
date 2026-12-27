@@ -40,7 +40,7 @@ export default defineConfig({
       },
       workbox: {
         importScripts: ['notification-sw.js'], // opens the right page on notification tap
-        navigateFallbackDenylist: [/\.apk$/], // a download, not a page of the app
+        navigateFallbackDenylist: [/\.apk$/, /^\/app-login\.html/], // not pages of the app
         globPatterns: ['**/*.{js,css,html,ico,png,svg,xlsx}'],
         runtimeCaching: [
           {

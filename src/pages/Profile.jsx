@@ -539,7 +539,7 @@ export default function Profile() {
   const exportData = () => {
     const data = {
       exportedAt: new Date().toISOString(),
-      appVersion: '1.2',
+      appVersion: '1.3',
       user: {
         displayName: user?.displayName,
         email: user?.email,
@@ -1176,7 +1176,7 @@ export default function Profile() {
                       <div className="text-center py-2">
                         <Logo size={48} className="rounded-2xl mx-auto mb-3 shadow-lg" />
                         <p className="text-sm font-bold text-white">LifeNotebook</p>
-                        <p className="text-xs text-muted">Version 1.2, {hasWidget ? 'Android app' : 'website'}</p>
+                        <p className="text-xs text-muted">Version 1.3, {hasWidget ? 'Android app' : 'website'}</p>
                         <p className="text-xs text-muted mt-1">Your day, in one place</p>
                       </div>
                       <div className="space-y-1">

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Back to LNbook</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <!--
+      Signing in to the Android app with Google or GitHub ends here, in the
+      browser. Hands the answer to the app (LoginLinkPlugin.java). The one-time
+      code in it is useless without the secret that the app kept.
+    -->
+    <style>
+      body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; font-family: system-ui, sans-serif; background: #fff; color: #1d1736; }
+      main { max-width: 320px; padding: 24px; text-align: center; }
+      img { width: 72px; height: 72px; border-radius: 18px; }
+      h1 { font-size: 24px; margin: 20px 0 8px; }
+      p { font-size: 16px; line-height: 1.5; margin: 0 0 24px; }
+      a { display: block; padding: 15px 20px; border-radius: 16px; background: #5b3fe0; color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; }
+      [hidden] { display: none; }
+      @media (prefers-color-scheme: dark) { body { background: #15121f; color: #f3f0ff; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/apple-touch-icon.png" alt="" />
+      <h1 id="title">One more tap</h1>
+      <p id="text">Go back to the LNbook app to finish signing in.</p>
+      <a id="open" href="/">Open LNbook app</a>
+    </main>
+    <script>
+      const given = new URLSearchParams(location.search)
+      const answer = new URLSearchParams()
+      for (const key of ['code', 'error_description']) if (given.get(key)) answer.set(key, given.get(key))
+      const open = document.getElementById('open')
+      if (!String(answer)) {
+        document.getElementById('title').textContent = 'Nothing to finish here'
+        document.getElementById('text').textContent = 'Open the LNbook app and sign in there.'
+        open.textContent = 'Go to the website'
+      } else if (/Windows|Macintosh|iPhone|iPad|CrOS/.test(navigator.userAgent)) {
+        document.getElementById('title').textContent = 'Continue on your phone'
+        document.getElementById('text').textContent = 'You started in the LNbook Android app. Open it there and sign in.'
+        open.hidden = true
+      } else {
+        // Names the app, so that no other app can take the answer
+        open.href = `intent://login?${answer}#Intent;scheme=com.lifetracker.app;package=com.lifetracker.app;end`
+        location.href = open.href // some browsers wait for a tap; then the button does it
+      }
+    </script>
+  </body>
+</html>

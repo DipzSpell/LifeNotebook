@@ -32,10 +32,10 @@ import { supabase } from '../lib/supabase'
 
 const AuthContext = createContext(null)
 
-// Android app: LoginLinkPlugin.java. The address must also be in Supabase, under
-// Authentication → URL Configuration → Redirect URLs.
+// Android app: Supabase sends the browser to this page of the website, which opens
+// the app again (LoginLinkPlugin.java). Supabase already allows the website's pages.
 const isApp = Capacitor.getPlatform() === 'android'
-const APP_LINK = 'com.lifetracker.app://login'
+const APP_RETURN = 'https://lnbook.vercel.app/app-login.html'
 const LoginLink = registerPlugin('LoginLink')
 
 /** Maps a raw Supabase user → stable app user shape */
@@ -185,7 +185,7 @@ export function AuthProvider({ children }) {
     // In the app this opens the browser; LoginLink brings the answer back
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: isApp ? APP_LINK : window.location.origin },
+      options: { redirectTo: isApp ? APP_RETURN : window.location.origin },
     })
     if (error) throw error
     return data
