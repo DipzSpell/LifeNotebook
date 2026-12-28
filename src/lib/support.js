@@ -9,6 +9,15 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
+  {
+    version: '1.9',
+    items: [
+      'A new Account page: change your username, email and mobile number, and see that everything is saved',
+      'Restore a backup from a downloaded file',
+      'Hold the app icon to go straight to your daily log, habits, tasks or fitness',
+      'The app starts faster, and opens at signing in instead of the website’s first page',
+    ],
+  },
   { version: '1.8', items: ['Security updates'] },
   { version: '1.7', items: ['Today widget: tap a habit once for done, twice for missed, three times to clear it'] },
   { version: '1.6', items: ['A Plans page that shows what is free and what is in Pro'] },

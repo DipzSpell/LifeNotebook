@@ -1,4 +1,4 @@
-/** account.js — everything saved for a person outside the main app state, and deleting it. */
+/** account.js — everything saved for a person outside the main app state: reading, putting back and deleting it. */
 import { supabase } from './supabase'
 
 const TABLES = ['journal_entries', 'notebooks', 'trades', 'health_readings']
@@ -19,6 +19,34 @@ export async function loadRecords(uid) {
     }
   }
   return records
+}
+
+/** The same row always gets the same new id, so a second try finds the first one's rows. */
+async function ownId(uid, id) {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${uid}:${id}`)))
+  const hex = Array.from(hash.slice(0, 16), byte => byte.toString(16).padStart(2, '0')).join('')
+  return hex.replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12})$/, '$1-$2-8$3-a$4-$5')
+}
+
+/** Adds rows from loadRecords() to this account, over the ones that are there already. */
+export async function saveRecords(uid, records) {
+  for (const table of TABLES) {
+    const saved = Array.isArray(records[table]) ? records[table] : []
+    const rows = await Promise.all(saved.map(async (row) => {
+      // One journal entry a day, so the day says which one it is
+      if (table === 'journal_entries') {
+        const { id: _id, ...entry } = row
+        return { ...entry, user_id: uid }
+      }
+      // Another account's rows may still be there under their own ids
+      return { ...row, id: row.user_id === uid ? row.id : await ownId(uid, row.id), user_id: uid }
+    }))
+    for (let from = 0; from < rows.length; from += 500) {
+      const { error } = await supabase.from(table).upsert(rows.slice(from, from + 500), { onConflict: table === 'journal_entries' ? 'user_id,entry_date' : 'id' })
+      if (isMissing(error)) break
+      if (error) throw error
+    }
+  }
 }
 
 export async function deleteRecords(uid) {

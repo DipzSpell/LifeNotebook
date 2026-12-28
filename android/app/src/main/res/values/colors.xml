@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Behind the logo while the app starts: the page colour (bg-base) in src/styles/theme.css -->
+    <color name="start_background">#FFFFFF</color>
+</resources>

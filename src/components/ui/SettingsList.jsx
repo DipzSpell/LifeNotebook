@@ -22,9 +22,19 @@ function RowText({ icon: Icon, tint = 'var(--bg-glass)', label, sub, danger }) {
       )}
       <span className="flex-1 min-w-0">
         <span className="block text-[15px] font-semibold leading-snug" style={{ color: danger ? 'var(--danger)' : 'var(--text-primary)' }}>{label}</span>
-        {sub && <span className="block text-sm leading-snug" style={{ color: 'var(--text-secondary)' }}>{sub}</span>}
+        {sub && <span className="block text-sm leading-snug break-words" style={{ color: 'var(--text-secondary)' }}>{sub}</span>}
       </span>
     </>
+  )
+}
+
+/** Only tells something. */
+export function InfoRow({ id, value, ...text }) {
+  return (
+    <div id={id} className={ROW}>
+      <RowText {...text} />
+      {value && <span className="text-sm flex-shrink-0 max-w-[40%] truncate" style={{ color: 'var(--text-secondary)' }}>{value}</span>}
+    </div>
   )
 }
 

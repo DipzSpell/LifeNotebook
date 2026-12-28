@@ -21,38 +21,41 @@
  *    the token is lost. We guard against this by blocking ALL navigation
  *    (returning the global spinner) while loading=true.
  */
-import { useLayoutEffect } from 'react'
+import { Suspense, lazy, useLayoutEffect } from 'react'
 import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { AppProvider } from './context/AppContext'
 import { ThemeProvider } from './context/ThemeContext'
+import { isInstalled } from './lib/install'
 import Login from './pages/Login'
-import LandingPage from './pages/LandingPage'
-import FeatureAbout from './pages/public/FeatureAbout'
-import Terms from './pages/public/Terms'
-import Privacy from './pages/public/Privacy'
 import ChooseUsername from './components/ChooseUsername'
 import Dashboard from './pages/Dashboard'
-import DailyLog from './pages/DailyLog'
-import Fitness from './pages/Fitness'
-import Habits from './pages/Habits'
-import Todo from './pages/Todo'
-import Stats from './pages/Stats'
-import Profile from './pages/Profile'
-import LoveTracker from './pages/LoveTracker'
-import Journal from './pages/Journal'
-import TradingJournal from './pages/TradingJournal'
-import HealthSync from './pages/HealthSync'
-import WeeklyReview from './pages/WeeklyReview'
-import SheetSync from './pages/SheetSync'
-import Widgets from './pages/Widgets'
-import Help from './pages/Help'
-import Plans from './pages/Plans'
-import Pricing from './pages/public/Pricing'
-import NewPassword from './pages/NewPassword'
 import ErrorBoundary from './components/ErrorBoundary'
 import PageLayout from './components/layout/PageLayout'
 
+// Each page is loaded when it is first opened, so the app itself starts fast
+const LandingPage = lazy(() => import('./pages/LandingPage'))
+const FeatureAbout = lazy(() => import('./pages/public/FeatureAbout'))
+const Terms = lazy(() => import('./pages/public/Terms'))
+const Privacy = lazy(() => import('./pages/public/Privacy'))
+const DailyLog = lazy(() => import('./pages/DailyLog'))
+const Fitness = lazy(() => import('./pages/Fitness'))
+const Habits = lazy(() => import('./pages/Habits'))
+const Todo = lazy(() => import('./pages/Todo'))
+const Stats = lazy(() => import('./pages/Stats'))
+const Profile = lazy(() => import('./pages/Profile'))
+const LoveTracker = lazy(() => import('./pages/LoveTracker'))
+const Journal = lazy(() => import('./pages/Journal'))
+const TradingJournal = lazy(() => import('./pages/TradingJournal'))
+const HealthSync = lazy(() => import('./pages/HealthSync'))
+const WeeklyReview = lazy(() => import('./pages/WeeklyReview'))
+const SheetSync = lazy(() => import('./pages/SheetSync'))
+const Widgets = lazy(() => import('./pages/Widgets'))
+const Help = lazy(() => import('./pages/Help'))
+const Plans = lazy(() => import('./pages/Plans'))
+const Pricing = lazy(() => import('./pages/public/Pricing'))
+const NewPassword = lazy(() => import('./pages/NewPassword'))
+const Account = lazy(() => import('./pages/Account'))
 
 // The window scrolls, so a new page would otherwise open part-way down.
 function ScrollToTop() {
@@ -79,6 +82,15 @@ function GlobalLoader() {
           Loading your life...
         </p>
       </div>
+    </div>
+  )
+}
+
+/** Inside the app, where the menus stay on screen. */
+function PageLoader() {
+  return (
+    <div role="status" aria-label="Loading" className="min-h-[60vh] flex items-center justify-center">
+      <div className="w-10 h-10 rounded-full border-2 animate-spin" style={{ borderColor: 'var(--border-subtle)', borderTopColor: 'var(--accent)' }} />
     </div>
   )
 }
@@ -117,10 +129,10 @@ function AppRoutes() {
 
   return (
     <Routes>
-      {/* Public marketing landing page — signed-in visitors skip straight to the app */}
+      {/* Landing page for visitors in a browser. The app itself starts at signing in */}
       <Route
         path="/"
-        element={user ? <Navigate to="/dashboard" replace /> : <LandingPage />}
+        element={user ? <Navigate to="/dashboard" replace /> : isInstalled ? <Navigate to="/login" replace /> : <LandingPage />}
       />
 
       {/* Login route — only render Login once loading is done */}
@@ -141,25 +153,28 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <PageLayout>
-              <Routes>
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/log"     element={<DailyLog />} />
-                <Route path="/fitness" element={<Fitness />} />
-                <Route path="/habits"  element={<Habits />} />
-                <Route path="/todo"    element={<Todo />} />
-                <Route path="/stats"   element={<Stats />} />
-                <Route path="/review"  element={<WeeklyReview />} />
-                <Route path="/sheet"   element={<SheetSync />} />
-                <Route path="/widgets" element={<Widgets />} />
-                <Route path="/profile" element={<Profile />} />
-                <Route path="/help"    element={<Help />} />
-                <Route path="/plans"   element={<Plans />} />
-                <Route path="/love"    element={<LoveTracker />} />
-                <Route path="/journal"          element={<Journal />} />
-                <Route path="/trading-journal" element={<TradingJournal />} />
-                <Route path="/health-sync"     element={<HealthSync />} />
-                <Route path="*" element={<Navigate to="/dashboard" replace />} />
-              </Routes>
+              <Suspense fallback={<PageLoader />}>
+                <Routes>
+                  <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/log"     element={<DailyLog />} />
+                  <Route path="/fitness" element={<Fitness />} />
+                  <Route path="/habits"  element={<Habits />} />
+                  <Route path="/todo"    element={<Todo />} />
+                  <Route path="/stats"   element={<Stats />} />
+                  <Route path="/review"  element={<WeeklyReview />} />
+                  <Route path="/sheet"   element={<SheetSync />} />
+                  <Route path="/widgets" element={<Widgets />} />
+                  <Route path="/profile" element={<Profile />} />
+                  <Route path="/account" element={<Account />} />
+                  <Route path="/help"    element={<Help />} />
+                  <Route path="/plans"   element={<Plans />} />
+                  <Route path="/love"    element={<LoveTracker />} />
+                  <Route path="/journal"          element={<Journal />} />
+                  <Route path="/trading-journal" element={<TradingJournal />} />
+                  <Route path="/health-sync"     element={<HealthSync />} />
+                  <Route path="*" element={<Navigate to="/dashboard" replace />} />
+                </Routes>
+              </Suspense>
             </PageLayout>
           </ProtectedRoute>
         }
@@ -176,7 +191,9 @@ export default function App() {
       <ThemeProvider>
         <AuthProvider>
           <ErrorBoundary>
-            <AppRoutes />
+            <Suspense fallback={<GlobalLoader />}>
+              <AppRoutes />
+            </Suspense>
           </ErrorBoundary>
         </AuthProvider>
       </ThemeProvider>

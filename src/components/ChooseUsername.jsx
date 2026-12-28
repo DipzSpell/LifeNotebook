@@ -6,36 +6,18 @@
  * App.jsx's ProtectedRoute renders this instead of the app until they claim
  * one; it never reappears afterward since claimUsername() creates the row.
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Check, Loader2, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { USERNAME_NOTES, useUsernameCheck } from '../hooks/useUsernameCheck'
 import Logo from './Logo'
 
 export default function ChooseUsername() {
-  const { user, claimUsername, checkUsernameAvailable } = useAuth()
+  const { user, claimUsername } = useAuth()
   const [username, setUsername] = useState('')
-  const [status, setStatus] = useState('idle') // idle | checking | available | taken | invalid | error
+  const status = useUsernameCheck(username)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
-
-  useEffect(() => {
-    if (!username) { setStatus('idle'); return }
-    if (!/^[a-zA-Z0-9_.]{3,20}$/.test(username)) { setStatus('invalid'); return }
-    setStatus('checking')
-    const t = setTimeout(async () => {
-      try {
-        const ok = await checkUsernameAvailable(username)
-        setStatus(ok ? 'available' : 'taken')
-      } catch (err) {
-        // Silently swallowing this (old behavior) left users stuck with a
-        // permanently disabled Continue and no clue why — most commonly
-        // because profiles_migration.sql was never run in Supabase.
-        console.error('[ChooseUsername] availability check failed:', err)
-        setStatus('error')
-      }
-    }, 400)
-    return () => clearTimeout(t)
-  }, [username, checkUsernameAvailable])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -81,21 +63,16 @@ export default function ChooseUsername() {
                 {(status === 'taken' || status === 'invalid' || status === 'error') && <X size={14} style={{ color: 'var(--danger)' }} />}
               </span>
             </div>
-            <p className="text-xs mt-1.5" style={{
+            <p className="text-sm mt-1.5" style={{
               color: status === 'taken' || status === 'invalid' || status === 'error' ? 'var(--danger)'
                 : status === 'available' ? 'var(--success)' : 'var(--text-muted)',
             }}>
-              {status === 'idle' && '3-20 characters: letters, numbers, dot or underscore.'}
-              {status === 'checking' && 'Checking availability...'}
-              {status === 'available' && 'Available!'}
-              {status === 'taken' && 'That username is already taken.'}
-              {status === 'invalid' && '3-20 characters: letters, numbers, dot or underscore.'}
-              {status === 'error' && 'Could not check availability — please try again in a moment.'}
+              {USERNAME_NOTES[status]}
             </p>
           </div>
 
           {error && (
-            <p className="text-xs" style={{ color: 'var(--danger)' }}>{error}</p>
+            <p className="text-sm" style={{ color: 'var(--danger)' }}>{error}</p>
           )}
 
           <button

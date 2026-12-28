@@ -4,4 +4,8 @@
     <string name="title_activity_main">LifeNotebook</string>
     <string name="package_name">com.lifetracker.app</string>
     <string name="custom_url_scheme">com.lifetracker.app</string>
+    <string name="shortcut_log">Daily log</string>
+    <string name="shortcut_habits">Habits</string>
+    <string name="shortcut_tasks">Tasks</string>
+    <string name="shortcut_fitness">Fitness</string>
 </resources>

@@ -308,6 +308,13 @@ function reduce(state, action) {
         notifications: state.notifications.map(n => ({ ...n, read: true })),
       }
 
+    // From a backup file. What belongs to this account only stays: the PIN and the sheet
+    case 'RESTORE':
+      return reduce(state, {
+        type: 'INIT',
+        payload: { ...action.payload, sheet: state.sheet, loveTracker: { ...action.payload.loveTracker, pin: state.loveTracker.pin } },
+      })
+
     case 'RESET_STATE': {
       return {
         ...getDefaultState(),
@@ -341,12 +348,14 @@ export function AppProvider({ children }) {
   // load would replace the user's saved data with a near-empty state.
   const cloudReadyRef = useRef(false)
   const syncMetaRef = useRef(null)
+  const [syncedStamp, setSyncedStamp] = useState(undefined) // of the copy that is in the account
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [syncTick, setSyncTick] = useState(0)
 
   const markSynced = useCallback((base, stamp) => {
     syncMetaRef.current = { base: base ?? null, stamp: stamp ?? null }
     storage.set('syncMeta', syncMetaRef.current, uid)
+    setSyncedStamp(stamp ?? null)
   }, [uid])
 
   // Load from Supabase (or localStorage fallback) on mount / user change / retry
@@ -607,6 +616,7 @@ export function AppProvider({ children }) {
     getUpcomingTodos,
     recalcPoints,
     uid,
+    saved: syncedStamp === (state.updatedAt ?? null), // everything is in the account
     resetAppState,
     completeProfileOnboarding,
     watch,

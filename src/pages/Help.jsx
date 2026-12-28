@@ -25,8 +25,8 @@ const TOPICS = [
   ['Your data', [
     ['Is my data on all my devices?', 'Yes, when you sign in with the same account. Without internet, changes are kept on the device and saved to your account once you’re back online.'],
     ['Can I use Excel or Google Sheets?', <>Yes. On the <Link className={LINK} to="/sheet">Sheet and Excel</Link> page you can connect a Google Sheet, or upload an Excel file with your plan.</>],
-    ['How do I get a copy of my data?', 'In your Profile, tap “Download your data”.'],
-    ['How do I delete my account?', 'In your Profile, tap “Delete account”. Everything is deleted and can’t be brought back, so download your data first if you want to keep it.'],
+    ['How do I get a copy of my data?', 'In Profile → Account, tap “Download your data”. “Restore a backup” puts that file back.'],
+    ['How do I delete my account?', 'In Profile → Account, tap “Delete account”. Everything is deleted and can’t be brought back, so download your data first if you want to keep it.'],
   ]],
   ['Pro', [
     ['What is in Pro?', <>The <Link className={LINK} to="/plans">Plans</Link> page shows what is free and what is in Pro.</>],
@@ -35,7 +35,7 @@ const TOPICS = [
   ]],
   ['Signing in', [
     ['I forgot my password', 'On the sign-in page, tap “Forgot password?” and enter your email. You get a link for choosing a new one.'],
-    ['I sign in with Google. Can I have a password too?', 'Yes. In your Profile, tap “Add a password”. After that both ways work.'],
+    ['I sign in with Google. Can I have a password too?', 'Yes. In Profile → Account, tap “Add a password”. After that both ways work.'],
   ]],
 ]
 

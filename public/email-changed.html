@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Your new email | LNbook</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <style>
+      body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; font-family: system-ui, sans-serif; background: #fff; color: #1d1736; }
+      main { max-width: 320px; padding: 24px; text-align: center; }
+      img { width: 72px; height: 72px; border-radius: 18px; }
+      h1 { font-size: 24px; margin: 20px 0 8px; }
+      p { font-size: 16px; line-height: 1.5; margin: 0 0 24px; }
+      a { display: block; padding: 15px 20px; border-radius: 16px; background: #5b3fe0; color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; }
+      @media (prefers-color-scheme: dark) { body { background: #15121f; color: #f3f0ff; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/apple-touch-icon.png" alt="" />
+      <h1 id="title">Email confirmed</h1>
+      <p id="text">You can close this page and go back to LNbook. Your new email shows there under Profile → Account.</p>
+      <a href="/">Open LNbook</a>
+    </main>
+    <script>
+      // Supabase sends people here from the link in a "change your email" message
+      const answer = new URLSearchParams(location.hash.slice(1) || location.search)
+      history.replaceState(null, '', location.pathname) // it can hold a sign-in key
+      if (answer.get('error_description')) {
+        document.getElementById('title').textContent = 'This link didn’t work'
+        document.getElementById('text').textContent = 'It may be old or used already. In LNbook, open Profile → Account → Email and ask for a new one.'
+      } else if (/other email/i.test(answer.get('message') || '')) {
+        document.getElementById('title').textContent = 'One more link'
+        document.getElementById('text').textContent = 'We also sent a link to your other email address. Open that one too, and your email is changed.'
+      }
+    </script>
+  </body>
+</html>

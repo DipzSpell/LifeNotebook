@@ -7,6 +7,7 @@
  */
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
+import { onShortcut } from './phone'
 import { reminderId } from './reminders.js'
 
 export const isNative = Capacitor.isNativePlatform()
@@ -107,12 +108,13 @@ function openPath(path) {
   if (path) window.location.hash = `#${path}`
 }
 
-/** Tapping a notification opens its page. Returns an unsubscribe function. */
+/** Tapping a notification or an icon shortcut opens its page. Returns an unsubscribe function. */
 export function listenForTaps() {
   if (isNative) {
     const handle = LocalNotifications.addListener('localNotificationActionPerformed', ({ notification }) =>
       openPath(notification.extra?.path))
-    return () => { handle.then(h => h.remove()) }
+    const shortcut = onShortcut(openPath)
+    return () => { handle.then(h => h.remove()); shortcut.then(h => h.remove()) }
   }
   const onMessage = (e) => { if (e.data?.type === 'open-path') openPath(e.data.path) }
   navigator.serviceWorker?.addEventListener('message', onMessage)

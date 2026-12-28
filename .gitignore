@@ -31,3 +31,8 @@ scratch/
 .env
 .env.local
 .env.production
+
+# The key that signs the Android app — NEVER commit it
+*.jks
+*.keystore
+keystore.properties

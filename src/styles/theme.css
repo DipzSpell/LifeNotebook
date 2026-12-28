@@ -252,6 +252,11 @@
 .glass-btn-accent:hover { background: color-mix(in srgb, var(--accent) 88%, var(--text-primary)); }
 
 /* ── Text fields ──────────────────────────────────────────────────────── */
+/* iPhones zoom the page in when a field with smaller text is tapped */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px !important; }
+}
+
 .glass-input,
 select {
   background-color: var(--bg-elevated);
@@ -263,7 +268,7 @@ select {
 .glass-input {
   width: 100%;
   padding: 0.65rem 0.8rem;
-  font-size: 15px;
+  font-size: 16px;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 

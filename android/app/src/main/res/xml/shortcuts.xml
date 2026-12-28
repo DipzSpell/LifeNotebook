@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown when the app icon is held down. PhonePlugin.java passes "path" on; the website's own are in vite.config.js -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="log"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_log"
+        android:shortcutShortLabel="@string/shortcut_log">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.lifetracker.app"
+            android:targetClass="com.lifetracker.app.MainActivity">
+            <extra android:name="path" android:value="/log" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="habits"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_habits"
+        android:shortcutShortLabel="@string/shortcut_habits">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.lifetracker.app"
+            android:targetClass="com.lifetracker.app.MainActivity">
+            <extra android:name="path" android:value="/habits" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="tasks"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_tasks"
+        android:shortcutShortLabel="@string/shortcut_tasks">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.lifetracker.app"
+            android:targetClass="com.lifetracker.app.MainActivity">
+            <extra android:name="path" android:value="/todo" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="fitness"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_fitness"
+        android:shortcutShortLabel="@string/shortcut_fitness">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.lifetracker.app"
+            android:targetClass="com.lifetracker.app.MainActivity">
+            <extra android:name="path" android:value="/fitness" />
+        </intent>
+    </shortcut>
+</shortcuts>

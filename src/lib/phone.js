@@ -1,4 +1,4 @@
-/** phone.js — saving a file and sharing a link, on the website and in the Android app (PhonePlugin.java). */
+/** phone.js — saving a file, sharing a link and icon shortcuts, on the website and in the Android app (PhonePlugin.java). */
 import { registerPlugin } from '@capacitor/core'
 import { hasWidget as isAndroidApp } from '../hooks/useWidget'
 
@@ -28,6 +28,9 @@ export async function shareApp() {
   return 'copied'
 }
 
+/** Android app: a shortcut on the app icon names the page it opens. Returns the listener's handle. */
+export const onShortcut = (open) => Phone.addListener('open', ({ path }) => { if (/^\/[a-z-]+$/.test(path)) open(path) })
+
 /** One line of a CSV file. */
 export const csvRow = (cells) => cells.map(cell => {
   const text = String(cell ?? '')
@@ -43,7 +46,7 @@ window.lnBack = () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     return 'closed'
   }
-  if (['', '#/', '#/dashboard'].includes(window.location.hash)) return 'leave'
+  if (['', '#/', '#/dashboard', '#/login'].includes(window.location.hash)) return 'leave'
   // React Router numbers its pages; the first one may be a widget's or reminder's page
   if (window.history.state?.idx > 0) window.history.back()
   else window.location.replace('#/')

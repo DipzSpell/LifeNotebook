@@ -45,6 +45,9 @@ export const dateKey = (date) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+/** "29 December 2026", in the person's own language. */
+export const dayText = (value) => new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+
 /** The local date a key stands for. */
 export const keyToDate = (key) => {
   const [y, m, d] = key.split('-').map(Number)

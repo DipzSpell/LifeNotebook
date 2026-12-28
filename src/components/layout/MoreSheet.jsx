@@ -20,7 +20,7 @@ const ITEMS = [
 ]
 
 // Pages that light up "More" in the bottom menu
-export const MORE_PATHS = [...ITEMS.map(i => i.path), '/love', '/help', '/plans']
+export const MORE_PATHS = [...ITEMS.map(i => i.path), '/love', '/account', '/help', '/plans']
 
 export default function MoreSheet({ isOpen, onClose }) {
   const navigate = useNavigate()

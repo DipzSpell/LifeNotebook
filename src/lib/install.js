@@ -27,6 +27,9 @@ export function deviceKind({ userAgent, maxTouchPoints = 0 }) {
 const kind = Capacitor.isNativePlatform() ? null : deviceKind(navigator)
 const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
 
+/** Opened from an icon, not in a browser tab */
+export const isInstalled = !kind || installed
+
 let browserPrompt = null // Chrome and Edge hand this over once the site can be installed
 let state = { way: null, open: false, newVersion: null }
 const listeners = new Set()

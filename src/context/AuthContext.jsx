@@ -26,7 +26,7 @@
  *
  * Reference: https://supabase.com/docs/reference/javascript/auth-onauthstatechange
  */
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useCallback, useContext, useState, useEffect } from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { supabase } from '../lib/supabase'
 import { requestPasswordReset } from '../lib/supabaseClient'
@@ -36,13 +36,17 @@ const AuthContext = createContext(null)
 // Android app: Supabase sends the browser to this page of the website, which opens
 // the app again (LoginLinkPlugin.java). Supabase already allows the website's pages.
 const isApp = Capacitor.getPlatform() === 'android'
-const APP_RETURN = 'https://lnbook.vercel.app/app-login.html'
+const SITE = isApp ? 'https://lnbook.vercel.app' : window.location.origin
+const APP_RETURN = `${SITE}/app-login.html`
 const LoginLink = registerPlugin('LoginLink')
 
 // Supabase puts a failed email link's reason in the hash, where the router would drop it
 const linkProblem = window.location.hash.startsWith('#error')
   ? new URLSearchParams(window.location.hash.slice(1)).get('error_description')
   : null
+
+/** "+91 98765-43210" → "+919876543210", so that both sign in. Usernames stay as they are. */
+const cleanPhone = (text) => (/^\+?[\d\s()-]+$/.test(text ?? '') ? text.replace(/[\s()-]/g, '') : text)
 
 /** Maps a raw Supabase user → stable app user shape */
 const normalizeUser = (sbUser) => {
@@ -60,11 +64,14 @@ const normalizeUser = (sbUser) => {
       sbUser.user_metadata?.avatar_url ||
       sbUser.user_metadata?.picture ||            // Google sends `picture`
       null,
+    newEmail: sbUser.new_email || null,           // asked for, not confirmed yet
     provider: sbUser.app_metadata?.provider || 'email',
+    providers: sbUser.app_metadata?.providers ?? [sbUser.app_metadata?.provider ?? 'email'],
     // Someone who joined with Google may have added a password later
     hasPassword: (sbUser.app_metadata?.providers ?? [sbUser.app_metadata?.provider ?? 'email']).includes('email')
       || !!sbUser.user_metadata?.password_set,
     createdAt: sbUser.created_at,
+    lastSignInAt: sbUser.last_sign_in_at,
   }
 }
 
@@ -212,7 +219,10 @@ export function AuthProvider({ children }) {
   const login = async (identifier, password) => {
     let email = identifier
     if (!identifier.includes('@')) {
-      const { data: resolved, error: rpcError } = await supabase.rpc('resolve_login_email', { identifier, password })
+      const ask = (name) => supabase.rpc('resolve_login_email', { identifier: name, password })
+      let { data: resolved, error: rpcError } = await ask(cleanPhone(identifier))
+      // Numbers from before cleanPhone() are saved the way they were typed
+      if (!resolved && !rpcError && cleanPhone(identifier) !== identifier) ({ data: resolved, error: rpcError } = await ask(identifier))
       if (rpcError) {
         console.error('[Auth] resolve_login_email failed:', rpcError.message)
         throw new Error('Username/mobile login is not available right now. Please sign in with your email.')
@@ -233,7 +243,7 @@ export function AuthProvider({ children }) {
       email,
       password,
       options: {
-        data: { display_name: name, username, phone: phone || null },
+        data: { display_name: name, username, phone: cleanPhone(phone) || null },
         emailRedirectTo: isApp ? undefined : window.location.origin,
       },
     })
@@ -273,6 +283,37 @@ export function AuthProvider({ children }) {
     setProfile(data ?? null)
   }
 
+  // ── Account details ─────────────────────────────────────────────────────────
+  /** `changes`: username and/or phone. */
+  const updateAccount = async (changes) => {
+    const row = { ...changes, ...('phone' in changes && { phone: cleanPhone(changes.phone) || null }) }
+    const { data, error } = await supabase.from('profiles').update(row).eq('user_id', user.uid).select().single()
+    if (error?.code === '23505') throw new Error('phone' in changes ? 'Another account already uses this number.' : 'That username is already taken.')
+    if (error) throw error
+    setProfile(data)
+  }
+
+  const checkPassword = async (password) => {
+    const { error } = await supabase.auth.signInWithPassword({ email: user.email, password })
+    if (error) throw new Error(error.code === 'invalid_credentials' ? 'That isn’t your current password.' : error.message)
+  }
+
+  /** Sends the confirmation emails. The address changes once their links are opened. */
+  const changeEmail = async (email, password) => {
+    await checkPassword(password)
+    const { data, error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: `${SITE}/email-changed.html` })
+    if (error?.code === 'email_exists') throw new Error('Another account already uses this email.')
+    if (error?.status === 429) throw new Error('Too many emails were sent. Wait a few minutes and try again.')
+    if (error) throw error
+    setUser(normalizeUser(data.user))
+  }
+
+  /** Picks up what changed elsewhere, such as an email address confirmed in the browser. */
+  const refreshUser = useCallback(async () => {
+    const { data } = await supabase.auth.getUser()
+    if (data?.user) setUser(current => (current?.uid === data.user.id ? normalizeUser(data.user) : current))
+  }, [])
+
   // ── Sign Out ──────────────────────────────────────────────────────────────────
   // 'local' is this device; Supabase's own default signs out everywhere
   const logout = async () => {
@@ -287,10 +328,7 @@ export function AuthProvider({ children }) {
   // ── Password ──────────────────────────────────────────────────────────────────
   /** `current` is needed when the account has a password already. */
   const changePassword = async (password, current) => {
-    if (current !== undefined) {
-      const { error } = await supabase.auth.signInWithPassword({ email: user.email, password: current })
-      if (error) throw new Error(error.code === 'invalid_credentials' ? 'That isn’t your current password.' : error.message)
-    }
+    if (current !== undefined) await checkPassword(current)
     const { error } = await supabase.auth.updateUser({ password, data: { password_set: true } })
     if (error) throw error
     setRecovering(false)
@@ -321,6 +359,7 @@ export function AuthProvider({ children }) {
         user, loading, profile, needsUsername,
         login, signUpWithDetails, checkUsernameAvailable, claimUsername,
         signInWithGoogle, signInWithGithub, linkError, logout, logoutOthers, updateProfile,
+        updateAccount, changeEmail, refreshUser,
         changePassword, requestPasswordReset, recovering, stopRecovering: () => setRecovering(false),
       }}
     >

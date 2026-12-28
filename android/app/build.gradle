@@ -3,6 +3,11 @@ apply plugin: 'com.android.application'
 // Shared with the website, which tells older apps about it. Raise both numbers for every new APK.
 def appVersion = new groovy.json.JsonSlurper().parse(file('../../src/lib/appVersion.json'))
 
+// Your own key for the Play Store: see android/PLAY-STORE.md. Neither file is ever committed.
+def keyFile = rootProject.file('keystore.properties')
+def key = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
+
 android {
     namespace = "com.lifetracker.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -16,11 +21,22 @@ android {
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
-            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~:!*.apk' // public/LNbook.apk is only for the website
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~:!*.apk:!share:!Spline:!react-spline*:!physics*' // only for the website: its APK, share pictures and the landing page's 3D scene
+        }
+    }
+    if (keyFile.exists()) {
+        signingConfigs {
+            release {
+                storeFile rootProject.file(key.storeFile)
+                storePassword key.storePassword
+                keyAlias key.keyAlias
+                keyPassword key.keyPassword ?: key.storePassword
+            }
         }
     }
     buildTypes {
         release {
+            if (keyFile.exists()) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

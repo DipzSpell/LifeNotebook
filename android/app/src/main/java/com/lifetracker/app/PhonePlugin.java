@@ -13,9 +13,29 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
-/** Saving a file and sharing a link: a web page inside an app can do neither. Used by src/lib/phone.js. */
+/** Saving a file, sharing a link, and the shortcuts on the app icon. Used by src/lib/phone.js. */
 @CapacitorPlugin(name = "Phone")
 public class PhonePlugin extends Plugin {
+
+    /** The app was closed when a shortcut was tapped. */
+    @Override
+    public void load() {
+        openPath(getActivity().getIntent());
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        openPath(intent);
+    }
+
+    /** "path" comes from res/xml/shortcuts.xml. */
+    private void openPath(Intent intent) {
+        String path = intent == null ? null : intent.getStringExtra("path");
+        // From the recent apps list Android sends the old one again
+        if (path == null || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        intent.removeExtra("path"); // Capacitor hands over the first one twice
+        notifyListeners("open", new JSObject().put("path", path), true); // kept until the page listens
+    }
 
     /** Asks where to put the file, then writes it there. */
     @PluginMethod
