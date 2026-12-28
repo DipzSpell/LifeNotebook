@@ -112,7 +112,7 @@ final class WidgetStore {
     }
 
     /** @param kind habit, task, gym or water; @param id of the habit or task, else null */
-    static synchronized void addTap(Context context, String date, String kind, String id, boolean done) {
+    static synchronized void addTap(Context context, String date, String kind, String id, boolean done, boolean missed) {
         String uid = snapshot(context).optString("uid");
         if (uid.isEmpty()) return;
         try {
@@ -122,7 +122,8 @@ final class WidgetStore {
                 .put("date", date)
                 .put("at", System.currentTimeMillis())
                 .put("kind", kind)
-                .put("done", done);
+                .put("done", done)
+                .put("missed", missed);
             if (id != null) tap.put(kind + "Id", id);
             // commit, not apply: the process may end as soon as the tap is handled
             prefs(context).edit().putString(TAPS, taps(context).put(tap).toString()).commit();
@@ -133,7 +134,8 @@ final class WidgetStore {
 
     /**
      * The snapshot with waiting taps worked in. Habits and tasks they changed
-     * keep the app's own value in "wasDone". Null when signed out.
+     * have the time of the last tap in "tapped", and in "wasMarked" whether the
+     * app itself has them as done or missed. Null when signed out.
      */
     static synchronized JSONObject load(Context context) {
         JSONObject data = snapshot(context);
@@ -190,7 +192,7 @@ final class WidgetStore {
         }
         JSONObject habit = find(day, "habits", habitId);
         if (habit != null) {
-            habit.put("done", done);
+            habit.put("done", done).put("missed", value.equals("✗"));
             if (value.equals("-")) habit.put("due", false);
         }
         if (done) logged.put(habitId, 1);
@@ -246,6 +248,8 @@ final class WidgetStore {
         String date = tap.optString("date");
         String kind = tap.optString("kind");
         boolean done = tap.optBoolean("done");
+        boolean missed = tap.optBoolean("missed");
+        long at = tap.optLong("at");
         JSONObject day = data.getJSONObject("days").optJSONObject(date);
 
         switch (kind) {
@@ -257,31 +261,32 @@ final class WidgetStore {
                     String other = dates.next();
                     JSONObject task = find(data.getJSONObject("days").optJSONObject(other), "tasks", tap.optString("taskId"));
                     if (task == null || other.compareTo(date) < 0) continue;
-                    setDone(task, done);
+                    mark(task, done, false, at);
                     // Finished on an earlier day: no longer on this day's list
                     task.put("hidden", done && !other.equals(date));
                 }
                 JSONObject next = find(data, "upcoming", tap.optString("taskId"));
-                if (next != null) setDone(next, done);
+                if (next != null) mark(next, done, false, at);
                 break;
             case "gym":
                 JSONObject gym = data.optJSONObject("gym");
                 if (gym != null) {
-                    if (done) gym.put(date, "done");
+                    if (!done && gym.optString(date).equals("workout")) break; // from the workout log
+                    if (done || missed) gym.put(date, done ? "done" : "skipped");
                     else gym.remove(date);
                 }
-                setHabit(data, day, date, "habit_gym", done);
+                setHabit(data, day, date, "habit_gym", done, missed, at);
                 break;
             case "habit":
-                setHabit(data, day, date, tap.optString("habitId"), done);
+                setHabit(data, day, date, tap.optString("habitId"), done, missed, at);
                 break;
             default:
         }
     }
 
-    private static void setHabit(JSONObject data, JSONObject day, String date, String id, boolean done) throws JSONException {
+    private static void setHabit(JSONObject data, JSONObject day, String date, String id, boolean done, boolean missed, long at) throws JSONException {
         JSONObject habit = find(day, "habits", id);
-        if (habit != null) setDone(habit, done);
+        if (habit != null) mark(habit, done, missed, at);
         JSONObject log = data.optJSONObject("log");
         JSONObject logged = log == null ? null : log.optJSONObject(date);
         if (logged == null || find(data, "habits", id) == null) return;
@@ -289,9 +294,15 @@ final class WidgetStore {
         else logged.remove(id); // not planned for this day after all
     }
 
-    private static void setDone(JSONObject item, boolean done) throws JSONException {
-        if (!item.has("wasDone")) item.put("wasDone", item.optBoolean("done"));
-        item.put("done", done);
+    private static void mark(JSONObject item, boolean done, boolean missed, long at) throws JSONException {
+        if (!item.has("wasMarked")) item.put("wasMarked", item.optBoolean("done") || item.optBoolean("missed"));
+        item.put("done", done).put("missed", missed).put("tapped", at);
+    }
+
+    /** Marked as not done, which is more than not being done yet. */
+    static boolean isMissed(JSONObject data, String date, String habitId) {
+        JSONObject habit = find(data.optJSONObject("days").optJSONObject(date), "habits", habitId);
+        return habit != null && habit.optBoolean("missed");
     }
 
     private static JSONObject find(JSONObject parent, String list, String id) {

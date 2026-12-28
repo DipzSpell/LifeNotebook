@@ -291,7 +291,7 @@ export function markSent(state, taps) {
   if (!state.sheet) return state
   const cells = { ...state.sheet.cells }
   const study = state.sheet.study && { ...state.sheet.study }
-  for (const { kind, habitId, taskId, date, done } of taps) {
+  for (const { kind, habitId, taskId, date, done, missed } of taps) {
     if (kind === 'task') {
       if (study?.[taskId]) study[taskId] = { ...study[taskId], done }
       continue
@@ -301,7 +301,7 @@ export function markSent(state, taps) {
     const month = monthOf(date)
     if (!cells[month]?.[name]) continue
     const day = Number(date.slice(8)) - 1
-    cells[month] = { ...cells[month], [name]: cells[month][name].map((v, i) => (i === day ? (done ? DONE : '') : v)) }
+    cells[month] = { ...cells[month], [name]: cells[month][name].map((v, i) => (i === day ? (done ? DONE : missed ? MISSED : '') : v)) }
   }
   return { ...state, sheet: { ...state.sheet, cells, study } }
 }

@@ -16,7 +16,7 @@ import streak from '../assets/widgets/streak.png'
 import week from '../assets/widgets/week.png'
 
 const ABOUT = {
-  today: { image: today, text: 'Today’s tasks, habits and water.' },
+  today: { image: today, text: 'Today’s tasks, habits and water. Tap a habit once for done, again for missed, and a third time to clear it.' },
   habits: { image: habits, text: 'Your habits for the month.' },
   gym: { image: gym, text: 'Gym days, with a button for today.' },
   water: { image: water, text: 'Fills up as you drink. One tap adds a glass.' },

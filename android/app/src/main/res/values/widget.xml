@@ -13,6 +13,7 @@
     <color name="widget_green_dim">#24482F</color>
     <color name="widget_on_green">#10240F</color>
     <color name="widget_pink">#FF8FCB</color>
+    <color name="widget_missed">#FF8A80</color>
     <color name="widget_pink_dim">#51274C</color>
     <color name="widget_blue">#8FD3FF</color>
     <color name="widget_blue_dim">#1F3350</color>
@@ -60,6 +61,8 @@
     <string name="widget_pro">This widget is part of Pro. Open LNbook to see the plans.</string>
     <string name="widget_nothing">Nothing planned today. Enjoy the rest.</string>
     <string name="widget_item_done">%1$s, done. Tap to undo.</string>
+    <string name="widget_item_done_can_miss">%1$s, done. Tap to mark as missed.</string>
+    <string name="widget_item_missed">%1$s, missed. Tap to clear.</string>
     <string name="widget_item_open">%1$s, not done yet. Tap to mark as done.</string>
 
     <string name="widget_habits_in">Habits in %1$s</string>

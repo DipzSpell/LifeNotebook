@@ -52,7 +52,7 @@ public class StreakWidget extends LnWidget {
             JSONObject habit = habits.optJSONObject(i);
             JSONObject streak = habit == null ? null : habit.optJSONObject("streak");
             if (streak == null) continue; // saved by an older version of the app
-            int count = count(streak, log, habit.optString("id"), data.optString("today"), today);
+            int count = count(data, streak, log, habit.optString("id"), data.optString("today"), today);
             if (count > 0) streaks.add(new Streak((habit.optString("icon") + " " + habit.optString("name")).trim(), count, streak.optBoolean("weeks")));
         }
         streaks.sort((a, b) -> b.days() - a.days());
@@ -79,7 +79,7 @@ public class StreakWidget extends LnWidget {
      * The app gives the streak without the day it was sent on. That day and the
      * ones since are counted here, by the rules of src/lib/habits.js.
      */
-    private static int count(JSONObject streak, JSONObject log, String id, String sent, String today) {
+    private static int count(JSONObject data, JSONObject streak, JSONObject log, String id, String sent, String today) {
         int count = streak.optInt("before");
         if (streak.optBoolean("weeks") || sent.isEmpty()) return count;
         int freezes = streak.optInt("freezes");
@@ -87,7 +87,7 @@ public class StreakWidget extends LnWidget {
             JSONObject logged = log.optJSONObject(day);
             if (logged == null || !logged.has(id)) continue; // not planned for that day
             if (logged.optInt(id) == 1) count++;
-            else if (day.equals(today) || count == 0) continue; // still time to do it
+            else if (count == 0 || day.equals(today) && !WidgetStore.isMissed(data, today, id)) continue; // still time to do it
             else if (freezes > 0) freezes--;
             else count = 0;
         }

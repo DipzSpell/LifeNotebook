@@ -21,6 +21,9 @@ public class TodayWidget extends LnWidget {
 
     static final int TWO_COLUMNS_FROM = 420;
 
+    /** Long enough to tap a habit again: done, missed, nothing. */
+    static final long TURN_AFTER_MS = 3_000;
+
     /** A row: a task, the gym or a habit. */
     static final class Item {
 
@@ -29,7 +32,9 @@ public class TodayWidget extends LnWidget {
         final String name;
         final String note;
         final boolean done;
-        final boolean wasDone;
+        final boolean missed;
+        final boolean wasMarked;
+        final long tapped;
         final boolean counts;
 
         Item(String kind, JSONObject from, String name, String note) {
@@ -38,7 +43,9 @@ public class TodayWidget extends LnWidget {
             this.name = name;
             this.note = note;
             this.done = from.optBoolean("done");
-            this.wasDone = from.optBoolean("wasDone", done);
+            this.missed = from.optBoolean("missed");
+            this.wasMarked = from.optBoolean("wasMarked", done || missed);
+            this.tapped = from.optLong("tapped");
             this.counts = done || from.optBoolean("due", true);
         }
     }
@@ -166,25 +173,30 @@ public class TodayWidget extends LnWidget {
         views.setProgressBar(line, tally[1], tally[0], false);
     }
 
-    /** @param onPaper dark text, for a light background */
-    static void drawItems(Context context, RemoteViews views, List<Item> items, String today, int rows, boolean wide, boolean onPaper) {
-        int room = wide ? rows * 2 : rows;
-        // When some don't fit, what's left to do comes first. That order ignores
-        // taps, so a row never moves away under the finger, until every row on
-        // show is done and there is more to do.
-        List<Item> shown = items;
-        if (items.size() > room) {
-            shown = new ArrayList<>(items);
-            shown.sort((a, b) -> Boolean.compare(a.wasDone, b.wasDone));
-            shown = shown.subList(0, room);
-            boolean finished = true;
-            for (Item item : shown) finished &= item.done;
-            if (finished) {
-                shown = new ArrayList<>(items);
-                shown.sort((a, b) -> Boolean.compare(a.done, b.done));
-                shown = shown.subList(0, room);
+    /**
+     * The rows to show when not all fit, what's left to do first. That order
+     * ignores taps, so a row never moves away under the finger. Once every row
+     * on show is marked and none was tapped just now, the next ones follow.
+     */
+    private static List<Item> page(List<Item> items, int room) {
+        if (items.size() <= room) return items;
+        List<Item> sorted = new ArrayList<>(items);
+        sorted.sort((a, b) -> Boolean.compare(a.wasMarked, b.wasMarked));
+        long now = System.currentTimeMillis();
+        for (int from = 0; from < sorted.size(); from += room) {
+            // The last page is filled up with rows from the one before
+            int start = Math.min(from, sorted.size() - room);
+            List<Item> page = sorted.subList(start, start + room);
+            for (Item item : page) {
+                if (!item.done && !item.missed || Math.abs(now - item.tapped) < TURN_AFTER_MS) return page;
             }
         }
+        return sorted.subList(0, room);
+    }
+
+    /** @param onPaper dark text, for a light background */
+    static void drawItems(Context context, RemoteViews views, List<Item> items, String today, int rows, boolean wide, boolean onPaper) {
+        List<Item> shown = page(items, wide ? rows * 2 : rows);
 
         views.removeAllViews(R.id.widget_column_1);
         views.removeAllViews(R.id.widget_column_2);
@@ -194,15 +206,20 @@ public class TodayWidget extends LnWidget {
             RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_item);
             row.setTextViewText(R.id.item_name, item.name);
             row.setTextViewText(R.id.item_note, item.note);
-            row.setImageViewResource(R.id.item_check, item.done ? R.drawable.widget_check_on : R.drawable.widget_check_off);
+            row.setImageViewResource(R.id.item_check, item.done ? R.drawable.widget_check_on : item.missed ? R.drawable.widget_check_missed : R.drawable.widget_check_off);
             int color = item.kind.equals("task") ? R.color.widget_orange : item.kind.equals("gym") ? R.color.widget_green : R.color.widget_pink;
-            row.setInt(R.id.item_check, "setColorFilter", context.getColor(onPaper ? R.color.widget_paper_accent : color));
+            row.setInt(R.id.item_check, "setColorFilter", context.getColor(onPaper ? R.color.widget_paper_accent : item.missed ? R.color.widget_missed : color));
             if (onPaper) {
                 row.setTextColor(R.id.item_name, context.getColor(R.color.widget_ink));
                 row.setTextColor(R.id.item_note, context.getColor(R.color.widget_ink_soft));
             }
-            row.setContentDescription(R.id.item_row, context.getString(item.done ? R.string.widget_item_done : R.string.widget_item_open, item.name));
-            row.setOnClickPendingIntent(R.id.item_row, tap(context, today, item.kind, item.kind.equals("gym") ? null : item.id, !item.done));
+            // Habits and the gym go round: done, missed, nothing. A task is done or not.
+            boolean canMiss = !item.kind.equals("task");
+            int spoken = item.missed ? R.string.widget_item_missed : !item.done ? R.string.widget_item_open
+                : canMiss ? R.string.widget_item_done_can_miss : R.string.widget_item_done;
+            row.setContentDescription(R.id.item_row, context.getString(spoken, item.name));
+            row.setOnClickPendingIntent(R.id.item_row, tap(context, today, item.kind, item.kind.equals("gym") ? null : item.id,
+                !item.done && !item.missed, item.done && canMiss));
             views.addView(wide && i % 2 == 1 ? R.id.widget_column_2 : R.id.widget_column_1, row);
         }
     }

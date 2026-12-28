@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="26dp" android:height="26dp" android:viewportWidth="26" android:viewportHeight="26">
+    <!-- White: TodayWidget.java tints it -->
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.28" android:strokeColor="#FFFFFF" android:strokeWidth="2.4" android:pathData="M8,2 H18 A6,6 0 0,1 24,8 V18 A6,6 0 0,1 18,24 H8 A6,6 0 0,1 2,18 V8 A6,6 0 0,1 8,2 Z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M9,9 L17,17 M17,9 L9,17" />
+</vector>

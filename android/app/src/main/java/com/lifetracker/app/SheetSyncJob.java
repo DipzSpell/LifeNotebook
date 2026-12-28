@@ -100,7 +100,7 @@ public class SheetSyncJob extends JobService {
             } else {
                 String row = rowOf(links, kind.equals("gym") ? "habit_gym" : tap.optString("habitId"));
                 if (row == null) continue;
-                cells.put(new JSONObject().put("date", tap.optString("date")).put("habit", row).put("value", done ? "✓" : ""));
+                cells.put(new JSONObject().put("date", tap.optString("date")).put("habit", row).put("value", done ? "✓" : tap.optBoolean("missed") ? "✗" : ""));
             }
             sent.add(tap.optString("id"));
         }

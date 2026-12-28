@@ -26,14 +26,19 @@ function gymOn({ dailyLogs, fitnessLogs, habits }, day) {
   return dailyLogs[day]?.gymStatus || undefined
 }
 
+/** Marked as not done (✗), which is more than not being done yet. */
+const isMissed = (state, habit, day) =>
+  habit.entries?.[day]?.status === 'failed' || (habit.id === GYM_HABIT && gymOn(state, day) === 'skipped')
+
 /** Still open on that day (late ones included), or finished on it. */
 const tasksOn = (tasks, day, inSheet) => tasks
   .filter(t => (t.status === 'done' ? t.completedDate === day : dueDay(t) <= day))
   .sort(byDue).slice(0, MAX_TASKS)
   .map(t => ({ id: t.id, title: t.title, due: t.dueDate, done: t.status === 'done', sheet: Boolean(inSheet[t.id]) }))
 
-/** Without today, which StreakWidget.java adds itself, so that a tap counts at once. */
+/** Without today being done or missed: StreakWidget.java adds that, so that a tap counts at once. */
 function streakOn(habit, today, doneToday) {
+  if (habit.entries?.[today]?.status === 'failed') habit = { ...habit, entries: { ...habit.entries, [today]: undefined } }
   const { count, unit, freezesLeft } = habitStreak(habit, today)
   const weeks = unit === 'week'
   return { before: count - (doneToday && !weeks ? 1 : 0), weeks, freezes: freezesLeft }
@@ -58,7 +63,7 @@ export function widgetSnapshot(state, uid, today = todayKey()) {
       tasks: tasksOn(tasks, day, inSheet),
       habits: habits.filter(h => habitDone(h, day) || !isRestDay(h, day)).map(h => ({
         id: h.id, name: h.id === GYM_HABIT ? gymName(h, day) : h.name, icon: h.icon,
-        done: habitDone(h, day), due: isDue(h, day), gym: h.id === GYM_HABIT,
+        done: habitDone(h, day), missed: !habitDone(h, day) && isMissed(state, h, day), due: isDue(h, day), gym: h.id === GYM_HABIT,
       })),
     }
   }
@@ -102,19 +107,23 @@ export function widgetSnapshot(state, uid, today = todayKey()) {
 
 const changedAfter = (loggedAt, at) => !!loggedAt && new Date(loggedAt).getTime() > at
 
-function gymActions({ dailyLogs, habits }, { date, done, at }) {
+const statusOf = ({ done, missed }) => (done ? 'done' : missed ? 'failed' : null)
+
+function gymActions({ dailyLogs, fitnessLogs, habits }, tap) {
+  const { date, done, missed, at } = tap
+  if (!done && fitnessLogs[date]?.workoutType) return []
   const entry = habits[GYM_HABIT]?.entries?.[date]
   if (changedAfter(entry?.loggedAt, at)) return []
-  const actions = [{ type: 'SAVE_DAILY_LOG', payload: { date, log: { gymStatus: done ? 'done' : '' } } }]
-  if (!done && !dailyLogs[date]?.gymStatus) actions.pop()
-  if (habits[GYM_HABIT]) actions.push({ type: 'LOG_HABIT', payload: { habitId: GYM_HABIT, date, status: done ? 'done' : null } })
+  const actions = [{ type: 'SAVE_DAILY_LOG', payload: { date, log: { gymStatus: done ? 'done' : missed ? 'skipped' : '' } } }]
+  if (!done && !missed && !dailyLogs[date]?.gymStatus) actions.pop()
+  if (habits[GYM_HABIT]) actions.push({ type: 'LOG_HABIT', payload: { habitId: GYM_HABIT, date, status: statusOf(tap) } })
   return actions
 }
 
 /**
  * Turns queued taps into reducer actions.
  * @param taps oldest first, each with { kind, date, at } and
- *   'habit': habitId, done · 'task': taskId, done · 'gym': done · 'water': nothing more
+ *   'habit': habitId, done, missed · 'task': taskId, done · 'gym': done, missed · 'water': nothing more
  */
 export function tapActions(state, taps) {
   const water = {}
@@ -144,7 +153,7 @@ export function tapActions(state, taps) {
       const habit = state.habits[tap.habitId]
       // Deleted since, or changed in the app or on another device after the tap
       if (!habit || changedAfter(habit.entries?.[date]?.loggedAt, at)) continue
-      actions.push({ type: 'LOG_HABIT', payload: { habitId: habit.id, date, status: done ? 'done' : null } })
+      actions.push({ type: 'LOG_HABIT', payload: { habitId: habit.id, date, status: statusOf(tap) } })
     }
   }
   if (sent.length) actions.push({ type: 'SHEET_SENT', payload: sent })

@@ -9,6 +9,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.widget.RemoteViews;
 import java.util.Calendar;
 import org.json.JSONObject;
@@ -18,6 +20,7 @@ abstract class LnWidget extends AppWidgetProvider {
 
     private static final String ACTION_TAP = "com.lifetracker.app.widget.TAP";
     private static final String ACTION_REFRESH = "com.lifetracker.app.widget.REFRESH";
+    private static final Handler LATER = new Handler(Looper.getMainLooper());
     private static final LnWidget[] ALL = {
         new TodayWidget(), new HabitsWidget(), new GymWidget(), new WaterWidget(), new TasksWidget(), new StreakWidget(), new WeekWidget(),
     };
@@ -58,10 +61,11 @@ abstract class LnWidget extends AppWidgetProvider {
             String date = tap == null ? null : tap.getQueryParameter("date");
             // Drawn before midnight and tapped after: show the new day, count nothing
             if (WidgetStore.today().equals(date)) {
-                WidgetStore.addTap(context, date, tap.getAuthority(), tap.getQueryParameter("id"), tap.getBooleanQueryParameter("done", true));
+                WidgetStore.addTap(context, date, tap.getAuthority(), tap.getQueryParameter("id"), tap.getBooleanQueryParameter("done", true), tap.getBooleanQueryParameter("missed", false));
                 SheetSyncJob.runSoon(context);
             }
             refreshAll(context);
+            refreshLater(context.getApplicationContext());
         } else if (ACTION_REFRESH.equals(action)) {
             refreshAll(context);
         } else {
@@ -93,6 +97,15 @@ abstract class LnWidget extends AppWidgetProvider {
         return value > 0 ? value : unknown;
     }
 
+    /**
+     * Shows the next rows once the ones on show have been left alone for a
+     * moment (TodayWidget.page). If Android ends the process first, the next tap does it.
+     */
+    private static void refreshLater(Context context) {
+        LATER.removeCallbacksAndMessages(null);
+        LATER.postDelayed(() -> refreshAll(context), TodayWidget.TURN_AFTER_MS + 100);
+    }
+
     /** Some minutes late is fine, so this needs no exact-alarm permission. */
     private static void refreshAtMidnight(Context context) {
         Calendar midnight = Calendar.getInstance();
@@ -106,11 +119,16 @@ abstract class LnWidget extends AppWidgetProvider {
         if (alarms != null) alarms.set(AlarmManager.RTC, midnight.getTimeInMillis(), refresh);
     }
 
-    /** The data makes each intent distinct; extras alone would not. */
     static PendingIntent tap(Context context, String date, String kind, String id, boolean done) {
+        return tap(context, date, kind, id, done, false);
+    }
+
+    /** The data makes each intent distinct; extras alone would not. */
+    static PendingIntent tap(Context context, String date, String kind, String id, boolean done, boolean missed) {
         Uri.Builder data = new Uri.Builder().scheme("lnbook").authority(kind)
             .appendQueryParameter("date", date)
-            .appendQueryParameter("done", String.valueOf(done));
+            .appendQueryParameter("done", String.valueOf(done))
+            .appendQueryParameter("missed", String.valueOf(missed));
         if (id != null) data.appendQueryParameter("id", id);
         Intent intent = new Intent(context, TodayWidget.class).setAction(ACTION_TAP).setData(data.build());
         return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
