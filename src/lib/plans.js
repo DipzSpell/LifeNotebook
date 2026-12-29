@@ -17,5 +17,5 @@ export const FREE_FEATURES = [
   'Today and Water widgets', 'Your data on all your devices',
 ]
 export const PRO_FEATURES = [
-  'Everything in Free', 'Google Sheet sync and Excel upload', 'All 7 home screen widgets', 'Sync with your watch', 'Extra themes',
+  'Everything in Free', 'Google Sheet sync and Excel upload', 'All 8 home screen widgets', 'Sync with your watch', 'Extra themes',
 ]

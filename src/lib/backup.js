@@ -4,7 +4,7 @@ import appVersion from './appVersion.json'
 
 // What the file holds of the app's own state, and what each part must be
 const PARTS = {
-  profile: 'object', dailyLogs: 'object', habits: 'object', todos: 'array', fitnessLogs: 'object', pointsHistory: 'object',
+  profile: 'object', dailyLogs: 'object', habits: 'object', todos: 'array', countdowns: 'array', fitnessLogs: 'object', pointsHistory: 'object',
   weekGoals: 'object', plan: 'object', settings: 'object', loveTracker: 'object', earnedBadges: 'array', notifications: 'array',
 }
 const NEEDED = ['dailyLogs', 'habits', 'todos']

@@ -23,6 +23,7 @@ abstract class LnWidget extends AppWidgetProvider {
     private static final Handler LATER = new Handler(Looper.getMainLooper());
     private static final LnWidget[] ALL = {
         new TodayWidget(), new HabitsWidget(), new GymWidget(), new WaterWidget(), new TasksWidget(), new StreakWidget(), new WeekWidget(),
+        new CountdownWidget(),
     };
 
     /**
@@ -136,6 +137,12 @@ abstract class LnWidget extends AppWidgetProvider {
 
     static PendingIntent openApp(Context context) {
         Intent intent = new Intent(context, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Opens the app on one of its pages; PhonePlugin.java passes "path" on. */
+    static PendingIntent openPage(Context context, String path) {
+        Intent intent = new Intent(context, MainActivity.class).setAction(Intent.ACTION_VIEW + path).putExtra("path", path);
         return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 

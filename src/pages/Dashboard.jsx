@@ -14,6 +14,7 @@ import { findInsights, insightForToday } from '../lib/insights'
 import { hoursText, pendingReview } from '../lib/weeklyReview'
 import { endedMonth, monthName } from '../lib/sheetSync'
 import { sleepMinutes } from '../lib/dayRules'
+import { daysText, sortCountdowns } from '../lib/countdowns'
 import { dayProgress, isRestDay } from '../lib/habits'
 import CheckCircle from '../components/ui/CheckCircle'
 import HabitNote from '../components/HabitNote'
@@ -267,7 +268,7 @@ function SleepNote() {
 export default function Dashboard() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { todos, habits, dailyLogs, fitnessLogs, pointsHistory, settings, profile, weekGoals, sheet } = useApp()
+  const { todos, habits, dailyLogs, fitnessLogs, pointsHistory, settings, profile, weekGoals, sheet, countdowns } = useApp()
   const { logHabit, toggleTask, addWater, setMood, waterGoal } = useQuickActions()
   const { toasts, addToast, removeToast } = useToast()
   const [quickLogOpen, setQuickLogOpen] = useState(false)
@@ -285,6 +286,7 @@ export default function Dashboard() {
   const showSleep = settings?.sleepTrackerEnabled !== false
 
   const weekGoal = weekGoals[mondayOf(today)]
+  const countdown = sortCountdowns(countdowns, today).coming[0]
   const monthReady = endedMonth(sheet, today)
   const reviewDue = pendingReview({ dailyLogs, pointsHistory, habits, weekGoals }, today)
 
@@ -350,6 +352,15 @@ export default function Dashboard() {
           </span>
           <ChevronRight size={18} className="flex-shrink-0" style={{ color: 'var(--text-muted)' }} />
         </button>
+      )}
+
+      {countdown && (
+        <Link id="today-countdown" to="/countdowns" className="glass-card flex items-center gap-3 p-4" style={{ color: 'var(--text-primary)' }}>
+          <span className="text-2xl leading-none flex-shrink-0" aria-hidden="true">{countdown.icon}</span>
+          <span className="flex-1 min-w-0 text-[15px] font-semibold break-words">{countdown.name}</span>
+          <span className="text-lg font-extrabold flex-shrink-0" style={{ color: 'var(--accent)' }}>{daysText(countdown.days)}</span>
+          <ChevronRight size={18} className="flex-shrink-0" style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
+        </Link>
       )}
 
       <HabitsCard

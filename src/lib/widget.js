@@ -90,6 +90,8 @@ export function widgetSnapshot(state, uid, today = todayKey()) {
     upcoming: tasks.filter(t => t.status !== 'done' && dueDay(t) >= today).sort(byDue).slice(0, MAX_TASKS)
       .map(t => ({ id: t.id, title: t.title, due: t.dueDate, sheet: Boolean(inSheet[t.id]) })),
     today,
+    // Counted by CountdownWidget.java itself
+    countdowns: (state.countdowns || []).map(({ name, icon, date, yearly, first }) => ({ name, icon, date, yearly, first })),
     habits: habits.map(h => ({ id: h.id, name: h.name, icon: h.icon, streak: streakOn(h, today, isDone(h, today)) })),
     log,
     gym,

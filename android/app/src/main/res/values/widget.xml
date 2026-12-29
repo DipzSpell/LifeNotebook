@@ -38,6 +38,10 @@
     <color name="widget_streak_to">#C2410C</color>
     <color name="widget_streak_soft">#FFE3D1</color>
 
+    <color name="widget_countdown_from">#0A3F3C</color>
+    <color name="widget_countdown_to">#0F766E</color>
+    <color name="widget_countdown_soft">#CFF5EE</color>
+
     <string name="widget_name">Today</string>
     <string name="widget_description">Tick off tasks and habits, and count water.</string>
     <string name="widget_habits_name">Habits this month</string>
@@ -100,6 +104,11 @@
     <string name="widget_week_name">This week</string>
     <string name="widget_week_description">How full each day of this week was.</string>
     <string name="widget_week_bars">Bars of how many habits were done each day this week</string>
+
+    <string name="widget_countdown_name">Countdown</string>
+    <string name="widget_countdown_description">Days left until an exam, a trip or a birthday.</string>
+    <string name="widget_countdown_today">Today</string>
+    <string name="widget_countdown_none">Tap to add a date to count down to.</string>
 
     <plurals name="widget_days">
         <item quantity="one">%1$d day</item>

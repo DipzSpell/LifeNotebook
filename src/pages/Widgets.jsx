@@ -13,6 +13,7 @@ import gym from '../assets/widgets/gym.png'
 import water from '../assets/widgets/water.png'
 import tasks from '../assets/widgets/tasks.png'
 import streak from '../assets/widgets/streak.png'
+import countdown from '../assets/widgets/countdown.png'
 import week from '../assets/widgets/week.png'
 
 const ABOUT = {
@@ -22,6 +23,7 @@ const ABOUT = {
   water: { image: water, text: 'Fills up as you drink. One tap adds a glass.' },
   tasks: { image: tasks, text: 'Late, today’s and coming tasks. Tap one to tick it off.' },
   streak: { image: streak, text: 'Your longest running streaks.' },
+  countdown: { image: countdown, text: 'Days left until your exam, trip or a birthday. Add the dates in More → Countdowns.' },
   week: { image: week, text: 'How full each day of this week was.' },
 }
 

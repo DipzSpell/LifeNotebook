@@ -19,7 +19,8 @@ public class TodayWidgetPlugin extends Plugin {
     /** The names used in src/hooks/useWidget.js. */
     private static final Map<String, Class<?>> WIDGETS = Map.of(
         "today", TodayWidget.class, "habits", HabitsWidget.class, "gym", GymWidget.class, "water", WaterWidget.class,
-        "tasks", TasksWidget.class, "streak", StreakWidget.class, "week", WeekWidget.class
+        "tasks", TasksWidget.class, "streak", StreakWidget.class, "week", WeekWidget.class,
+        "countdown", CountdownWidget.class
     );
 
     @PluginMethod

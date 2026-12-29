@@ -74,6 +74,8 @@ const getDefaultState = () => ({
   },
   // In-app notification history — each: { id, title, description, time, type, read }
   notifications: [],
+  // Days left until a date; see lib/countdowns.js
+  countdowns: [],
   // The guide for a new account; see lib/firstDay.js
   guide: null,
   // Stamped on every real edit — lets sync tell unsaved local work from old copies
@@ -214,6 +216,15 @@ function reduce(state, action) {
     }
     case 'DISCONNECT_SHEET':
       return { ...state, sheet: null }
+
+    // Countdowns
+    case 'SAVE_COUNTDOWN': {
+      const saved = action.payload
+      const others = state.countdowns.filter(c => c.id !== saved.id).map(c => (saved.first && c.first ? { ...c, first: false } : c))
+      return { ...state, countdowns: [...others, saved] }
+    }
+    case 'DELETE_COUNTDOWN':
+      return { ...state, countdowns: state.countdowns.filter(c => c.id !== action.payload) }
 
     // First-day guide
     case 'SET_GUIDE':

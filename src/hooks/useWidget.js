@@ -10,14 +10,14 @@ export const hasWidget = Capacitor.getPlatform() === 'android'
 const TodayWidget = registerPlugin('TodayWidget')
 
 export const WIDGETS = [
-  ['today', 'Today'], ['tasks', 'Tasks'], ['water', 'Water'], ['streak', 'Streaks'], ['week', 'This week'], ['habits', 'Habits'], ['gym', 'Gym'],
+  ['today', 'Today'], ['tasks', 'Tasks'], ['water', 'Water'], ['streak', 'Streaks'], ['week', 'This week'], ['habits', 'Habits'], ['gym', 'Gym'], ['countdown', 'Countdown'],
 ]
 
 /** Ask Android to place a widget. Resolves to false if the launcher can't. */
 export const addWidgetToHome = async (widget) => (await TodayWidget.pin({ widget })).supported
 
 export function useWidget({ state, uid, locked, stateRef, dispatch, recalcPoints, whenFresh }) {
-  const { initialized, habits, dailyLogs, fitnessLogs, todos, settings, sheet, plan } = state
+  const { initialized, habits, dailyLogs, fitnessLogs, todos, countdowns, settings, sheet, plan } = state
   const active = hasWidget && initialized && uid !== 'guest'
 
   // Taps already in the app state, to be dropped from the phone's queue
@@ -66,14 +66,14 @@ export function useWidget({ state, uid, locked, stateRef, dispatch, recalcPoints
     if (!active) return
     const timer = setTimeout(() => {
       const applied = [...appliedRef.current]
-      const snapshot = widgetSnapshot({ habits, dailyLogs, fitnessLogs, todos, settings, sheet, plan }, uid)
+      const snapshot = widgetSnapshot({ habits, dailyLogs, fitnessLogs, todos, countdowns, settings, sheet, plan }, uid)
       // Without Pro: only the free widgets, and no sheet sync while the app is closed
       TodayWidget.update({ snapshot: locked ? { ...snapshot, locked, sheet: null } : snapshot, applied })
         .then(() => applied.forEach(id => appliedRef.current.delete(id)))
         .catch(err => console.warn('[Widget] Not updated:', err))
     }, 150)
     return () => clearTimeout(timer)
-  }, [active, uid, locked, habits, dailyLogs, fitnessLogs, todos, settings, sheet, plan, resumed])
+  }, [active, uid, locked, habits, dailyLogs, fitnessLogs, todos, countdowns, settings, sheet, plan, resumed])
 
   // Signed out: nobody else should see these habits on the home screen
   useEffect(() => {
