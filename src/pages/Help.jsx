@@ -27,6 +27,7 @@ const TOPICS = [
     ['Is my data on all my devices?', 'Yes, when you sign in with the same account. Without internet, changes are kept on the device and saved to your account once you’re back online.'],
     ['Can I use Excel or Google Sheets?', <>Yes. On the <Link className={LINK} to="/sheet">Sheet and Excel</Link> page you can connect a Google Sheet, or upload an Excel file with your plan.</>],
     ['How do I get a copy of my data?', 'In Profile → Account, tap “Download your data”. “Restore a backup” puts that file back.'],
+    ['Can I lock the app?', <>Yes. In <Link className={LINK} to="/account">Profile → Account</Link>, tap “App lock” and choose a PIN. {isAndroidApp && 'You can also use your fingerprint. '}It is for this device only, and widgets and reminders can still be seen. If you forget the PIN, log out on the lock screen and sign in again.</>],
     ['How do I delete my account?', 'In Profile → Account, tap “Delete account”. Everything is deleted and can’t be brought back, so download your data first if you want to keep it.'],
   ]],
   ['Pro', [

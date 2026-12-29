@@ -142,6 +142,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- App lock: PhonePlugin -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- The hourly sheet sync survives a restart -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

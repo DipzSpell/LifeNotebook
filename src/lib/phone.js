@@ -1,4 +1,4 @@
-/** phone.js — saving a file, sharing a link and icon shortcuts, on the website and in the Android app (PhonePlugin.java). */
+/** phone.js — saving a file, sharing a link, icon shortcuts and the fingerprint, on the website and in the Android app (PhonePlugin.java). */
 import { registerPlugin } from '@capacitor/core'
 import { hasWidget as isAndroidApp } from '../hooks/useWidget'
 
@@ -31,6 +31,15 @@ export async function shareApp() {
 /** Android app: a shortcut on the app icon names the page it opens. Returns the listener's handle. */
 export const onShortcut = (open) => Phone.addListener('open', ({ path }) => { if (/^\/[a-z-]+$/.test(path)) open(path) })
 
+/** Whether this phone has a fingerprint or face set up that the app may ask for. */
+export const canFingerprint = async () => isAndroidApp && (await Phone.canFingerprint().catch(() => null))?.ok === true
+
+/** Shows Android's own fingerprint or face screen. Resolves to false when that didn't work or was closed. */
+export const askFingerprint = async () => (await Phone.askFingerprint().catch(() => null))?.ok === true
+
+/** Leaves the app's picture out of the list of recent apps. */
+export const hideInRecents = (hide) => { if (isAndroidApp) Phone.hideInRecents({ hide }).catch(() => {}) }
+
 /** One line of a CSV file. */
 export const csvRow = (cells) => cells.map(cell => {
   const text = String(cell ?? '')
@@ -42,6 +51,7 @@ export const csvRow = (cells) => cells.map(cell => {
  * back a page. 'leave' on the first page lets the app go to the background.
  */
 window.lnBack = () => {
+  if (document.getElementById('app-lock')) return 'leave'
   if (document.querySelector('[role="dialog"]')) {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     return 'closed'

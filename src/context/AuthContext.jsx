@@ -28,6 +28,7 @@
  */
 import { createContext, useCallback, useContext, useState, useEffect } from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
+import { removeLocks } from '../lib/appLock'
 import { supabase } from '../lib/supabase'
 import { requestPasswordReset } from '../lib/supabaseClient'
 
@@ -104,6 +105,7 @@ export function AuthProvider({ children }) {
 
         setUser(normalizeUser(session?.user ?? null))
         if (event === 'PASSWORD_RECOVERY') setRecovering(true)
+        if (event === 'SIGNED_OUT') removeLocks()
 
         // If a session is established, clear any error queries from the URL history
         if (session) {

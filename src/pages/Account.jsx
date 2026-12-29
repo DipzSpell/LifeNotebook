@@ -1,12 +1,14 @@
 /** Account.jsx — who you are to LNbook, how you sign in, and your data. */
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  ArrowLeft, AtSign, CloudCheck, CloudUpload, Download, KeyRound, LogOut, Mail, MonitorSmartphone, Phone, RotateCcw, Smartphone, Table, Trash2, User, UserX,
+  ArrowLeft, AtSign, CloudCheck, CloudUpload, Download, KeyRound, Lock, LogOut, Mail, MonitorSmartphone, Phone, RotateCcw, Smartphone, Table, Trash2, User, UserX,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
+import { hasWidget as isAndroidApp } from '../hooks/useWidget'
 import { useRowAction } from '../hooks/useRowAction'
+import { getLock, watchLock } from '../lib/appLock'
 import { buildBackup } from '../lib/backup'
 import { deviceName } from '../lib/device'
 import { csvRow, saveFile } from '../lib/phone'
@@ -14,11 +16,12 @@ import { dayText, todayKey } from '../lib/storage'
 import {
   ChangeEmail, ChangePassword, ChangePhone, ChangeUsername, DeleteAccount, DeleteData, EditProfile, RestoreBackup,
 } from '../components/profile/Account'
+import AppLockDialog from '../components/profile/AppLockDialog'
 import { Group, InfoRow, Row } from '../components/ui/SettingsList'
 import Toast, { useToast } from '../components/ui/Toast'
 
 const DIALOGS = {
-  edit: EditProfile, username: ChangeUsername, email: ChangeEmail, phone: ChangePhone, password: ChangePassword,
+  edit: EditProfile, username: ChangeUsername, email: ChangeEmail, phone: ChangePhone, password: ChangePassword, lock: AppLockDialog,
   restore: RestoreBackup, clear: DeleteData, delete: DeleteAccount,
 }
 const PROVIDERS = { google: 'Google', github: 'GitHub' }
@@ -30,6 +33,7 @@ export default function Account() {
   const { toasts, addToast, removeToast } = useToast()
   const { busy, run } = useRowAction('account', addToast)
   const [open, setOpen] = useState(null)
+  const lock = useSyncExternalStore(watchLock, () => getLock(user.uid))
 
   // An email change is finished in the inbox, so look again on coming back
   useEffect(() => {
@@ -87,6 +91,7 @@ export default function Account() {
 
       <Group title="Signing in">
         <Row {...row('password')} icon={KeyRound} tint="var(--tint-steps)" label={user.hasPassword ? 'Change password' : 'Add a password'} sub={user.hasPassword ? 'Sign in with your email, username or number' : 'Then you can also sign in without Google or GitHub'} />
+        <Row {...row('lock')} icon={Lock} tint="var(--tint-sleep)" label="App lock" sub={isAndroidApp ? 'Ask for a PIN or fingerprint when LNbook opens' : 'Ask for a PIN when LNbook opens'} value={lock ? 'On' : 'Off'} />
         {social.map(name => <InfoRow key={name} id={`account-${name}`} icon={User} tint="var(--tint-water)" label={PROVIDERS[name]} value="Connected" />)}
         <InfoRow id="account-device" icon={Smartphone} tint="var(--tint-mood)" label="This device" sub={`${deviceName()}${user.lastSignInAt ? `, signed in ${dayText(user.lastSignInAt)}` : ''}`} />
         <Row

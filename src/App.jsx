@@ -28,6 +28,7 @@ import { AppProvider } from './context/AppContext'
 import { ThemeProvider } from './context/ThemeContext'
 import { isInstalled } from './lib/install'
 import Login from './pages/Login'
+import AppLock from './components/AppLock'
 import ChooseUsername from './components/ChooseUsername'
 import Dashboard from './pages/Dashboard'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -106,7 +107,7 @@ function ProtectedRoute({ children }) {
   if (needsUsername) return <ChooseUsername />
 
   // ✅ User confirmed — mount the app data layer and render.
-  return <AppProvider key={user.uid}>{children}</AppProvider>
+  return <AppProvider key={user.uid}><AppLock>{children}</AppLock></AppProvider>
 }
 
 // ── Route definitions ─────────────────────────────────────────────────────────
