@@ -9,6 +9,7 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
+  { version: '1.10', items: ['When something breaks, the app now tells us by itself, without your name or data, so we can fix it sooner'] },
   {
     version: '1.9',
     items: [

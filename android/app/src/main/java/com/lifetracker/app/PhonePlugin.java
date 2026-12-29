@@ -2,6 +2,7 @@ package com.lifetracker.app;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSObject;
@@ -62,6 +63,15 @@ public class PhonePlugin extends Plugin {
             return;
         }
         call.resolve(new JSObject().put("saved", true));
+    }
+
+    /** Why the app died last time, once. See LNbookApp. */
+    @PluginMethod
+    public void lastCrash(PluginCall call) {
+        SharedPreferences crashes = LNbookApp.crashes(getContext());
+        JSObject answer = new JSObject().put("text", crashes.getString("text", "")).put("version", crashes.getString("version", ""));
+        crashes.edit().clear().apply();
+        call.resolve(answer);
     }
 
     @PluginMethod

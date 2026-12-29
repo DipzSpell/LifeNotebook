@@ -17,6 +17,10 @@ export default function Privacy() {
         weight, those are stored too. The Android app also reads steps, heart rate, sleep and active calories from
         Health Connect, only after you allow it.
       </Section>
+      <Section title="When something goes wrong">
+        If LNbook breaks, it sends us a short report: the error, the page, the app version, and the type of phone or
+        browser. It has no name, email or account in it, and we remove quoted text and long numbers from the error first. We use it only to fix the problem.
+      </Section>
       <Section title="What we don't collect">
         No ad network, no third-party analytics-for-sale, no cross-site trackers. Your mobile number, if you add
         one, is stored as a login lookup key only — it is never SMS-verified and never used for marketing contact.

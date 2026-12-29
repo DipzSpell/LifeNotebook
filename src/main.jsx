@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import './index.css'
+import './lib/crash' // first, so that it also hears what goes wrong below
 import './lib/phone' // the phone's back button must work on every page
 import App from './App.jsx'
 
