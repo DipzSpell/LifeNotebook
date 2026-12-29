@@ -1,5 +1,6 @@
 import { createContext, useContext, useReducer, useEffect, useCallback, useRef, useState } from 'react'
 import { storage, todayKey } from '../lib/storage'
+import { isBlank, startingHabits } from '../lib/firstDay'
 import { calculateDayPoints, sumPoints } from '../lib/points'
 import { useAuth } from './AuthContext'
 import { deleteRecords } from '../lib/account'
@@ -73,21 +74,12 @@ const getDefaultState = () => ({
   },
   // In-app notification history — each: { id, title, description, time, type, read }
   notifications: [],
+  // The guide for a new account; see lib/firstDay.js
+  guide: null,
   // Stamped on every real edit — lets sync tell unsaved local work from old copies
   updatedAt: null,
   initialized: false,
 })
-
-const getDefaultHabits = () => Object.fromEntries([
-  ['habit_gym', 'Gym', '🏋️', 'fitness'],
-  ['habit_walk', 'Walk / Run', '🚶', 'fitness'],
-  ['habit_read', 'Read', '📚', 'mind'],
-  ['habit_meditate', 'Meditate', '🧘', 'mind'],
-  ['habit_water', 'Drink Water Goal', '💧', 'health'],
-  ['habit_sleep', 'Sleep on Time', '😴', 'health'],
-].map(([id, name, icon, category]) => [
-  id, { id, name, type: 'good', icon, category, entries: {}, createdAt: new Date().toISOString() },
-]))
 
 // ── Reducer ────────────────────────────────────────────────────────────────
 function appReducer(state, action) {
@@ -223,6 +215,10 @@ function reduce(state, action) {
     case 'DISCONNECT_SHEET':
       return { ...state, sheet: null }
 
+    // First-day guide
+    case 'SET_GUIDE':
+      return { ...state, guide: action.payload }
+
     // Badges
     case 'SET_BADGES':
       return { ...state, earnedBadges: action.payload }
@@ -319,7 +315,7 @@ function reduce(state, action) {
     case 'RESET_STATE': {
       return {
         ...getDefaultState(),
-        habits: getDefaultHabits(),
+        habits: startingHabits(),
         settings: {
           ...state.settings,
         },
@@ -395,7 +391,7 @@ export function AppProvider({ children }) {
         } else {
           // Uploaded by the save effect below, because its stamp isn't synced yet
           syncMetaRef.current = meta
-          const payload = source === 'local' ? local : { habits: getDefaultHabits() }
+          const payload = source === 'local' && !isBlank(local) ? local : { habits: startingHabits(), guide: { step: 'habits' } }
           dispatch({
             type: 'INIT',
             payload: { ...payload, updatedAt: payload.updatedAt || new Date().toISOString() },

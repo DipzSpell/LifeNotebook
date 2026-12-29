@@ -10,6 +10,10 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
   {
+    version: '1.14',
+    items: ['A first-day guide for new accounts: choose habits, turn on reminders and add a widget. You can open it any time from Help'],
+  },
+  {
     version: '1.13',
     items: ['App lock: ask for a PIN, or your fingerprint in the Android app, when LNbook opens. Turn it on in Profile, Account'],
   },

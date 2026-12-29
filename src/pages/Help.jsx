@@ -1,5 +1,6 @@
 /** Help.jsx — answers to common questions. */
-import { ChevronDown, MessageSquare } from 'lucide-react'
+import { ChevronDown, MessageSquare, Sparkles } from 'lucide-react'
+import { useApp } from '../context/AppContext'
 import { Link } from 'react-router-dom'
 import { hasWidget as isAndroidApp } from '../hooks/useWidget'
 import { feedbackLink } from '../lib/support'
@@ -42,9 +43,13 @@ const TOPICS = [
 ]
 
 export default function Help() {
+  const { dispatch } = useApp()
   return (
     <div className="space-y-6" style={{ color: 'var(--text-primary)' }}>
       <h1 className="page-title">Help</h1>
+      <button id="help-guide" onClick={() => dispatch({ type: 'SET_GUIDE', payload: { step: 'habits', again: true } })} className="glass-btn w-full text-sm font-semibold">
+        <Sparkles size={18} aria-hidden="true" /> Show the first-day guide
+      </button>
       {TOPICS.map(([title, questions]) => (
         <section key={title}>
           <h2 className="section-label px-1 mb-2">{title}</h2>

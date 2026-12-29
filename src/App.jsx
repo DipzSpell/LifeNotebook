@@ -31,6 +31,7 @@ import Login from './pages/Login'
 import AppLock from './components/AppLock'
 import ChooseUsername from './components/ChooseUsername'
 import Dashboard from './pages/Dashboard'
+import FirstDay from './components/FirstDay'
 import ErrorBoundary from './components/ErrorBoundary'
 import PageLayout from './components/layout/PageLayout'
 import PageLoader from './components/ui/PageLoader'
@@ -107,7 +108,7 @@ function ProtectedRoute({ children }) {
   if (needsUsername) return <ChooseUsername />
 
   // ✅ User confirmed — mount the app data layer and render.
-  return <AppProvider key={user.uid}><AppLock>{children}</AppLock></AppProvider>
+  return <AppProvider key={user.uid}><AppLock><FirstDay>{children}</FirstDay></AppLock></AppProvider>
 }
 
 // ── Route definitions ─────────────────────────────────────────────────────────

@@ -51,7 +51,8 @@ export const csvRow = (cells) => cells.map(cell => {
  * back a page. 'leave' on the first page lets the app go to the background.
  */
 window.lnBack = () => {
-  if (document.getElementById('app-lock')) return 'leave'
+  // Nothing to go back to: the lock, and the first step of the guide
+  if (document.querySelector('#app-lock, #first-day[data-first]')) return 'leave'
   if (document.querySelector('[role="dialog"]')) {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     return 'closed'
