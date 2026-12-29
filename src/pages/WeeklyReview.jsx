@@ -4,10 +4,13 @@
  */
 import { useState } from 'react'
 import { format } from 'date-fns'
-import { BarChart2, Check, ChevronLeft, ChevronRight, Lightbulb, Target, ThumbsUp, TrendingUp } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { BarChart2, Check, ChevronLeft, ChevronRight, Target, ThumbsUp, TrendingUp } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { addDays, keyToDate, mondayOf, todayKey } from '../lib/storage'
-import { findPatterns, hasActivity, hoursText, reviewWeek, weekToReview } from '../lib/weeklyReview'
+import { findInsights } from '../lib/insights'
+import { hasActivity, hoursText, reviewWeek, weekToReview } from '../lib/weeklyReview'
+import InsightList from '../components/InsightList'
 import Section from '../components/ui/Section'
 import Toast, { useToast } from '../components/ui/Toast'
 
@@ -91,7 +94,7 @@ export default function WeeklyReview() {
 
   const state = { dailyLogs, fitnessLogs, pointsHistory, habits, todos, settings }
   const { now, before, wins, misses, ideas } = reviewWeek(state, monday, today)
-  const patterns = findPatterns(state, today)
+  const insights = findInsights(state, today).slice(0, 2)
 
   const setGoal = (week, updates) => dispatch({ type: 'SET_WEEK_GOAL', payload: { week, updates } })
   const goal = weekGoals[monday]
@@ -161,28 +164,12 @@ export default function WeeklyReview() {
       )}
 
       <Section icon={BarChart2} title="What goes together" note="Last 60 days">
-        {patterns.length === 0 ? (
+        {insights.length === 0 ? (
           <Muted>Log your sleep, mood and gym for a few weeks. Links between them will show up here.</Muted>
         ) : (
-          <>
-            <ul className="space-y-4">
-              {patterns.map(p => (
-                <li key={p.id}>
-                  <h3 className="text-[15px] font-bold mb-1" style={{ color: 'var(--text-primary)' }}>{p.title}</h3>
-                  {[[p.yes, p.yesValue, p.yesDays], [p.no, p.noValue, p.noDays]].map(([label, value, days]) => (
-                    <p key={label} className="flex items-baseline justify-between gap-3 text-[15px]" style={{ color: 'var(--text-secondary)' }}>
-                      <span>{label} <span className="text-xs">({days} days)</span></span>
-                      <span className="font-semibold whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>{p.measure} {value}</span>
-                    </p>
-                  ))}
-                </li>
-              ))}
-            </ul>
-            <p className="flex items-start gap-2 text-sm mt-4" style={{ color: 'var(--text-secondary)' }}>
-              <Lightbulb size={16} className="flex-shrink-0 mt-0.5" /> These happen together. It doesn’t prove one causes the other.
-            </p>
-          </>
+          <InsightList insights={insights} />
         )}
+        <Link to="/insights" className="glass-btn w-full min-h-[44px] mt-4 font-semibold">See all insights</Link>
       </Section>
 
       {/* A goal for a week that is already over would be of no use */}

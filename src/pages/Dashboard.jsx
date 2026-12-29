@@ -2,15 +2,16 @@
  * Dashboard.jsx — "Today": the few things done every day, each in one tap.
  * Trends, streaks and history live on Stats.
  */
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { format, isValid } from 'date-fns'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { CalendarCheck, ChevronRight, Download, Droplets, Footprints, Gift, Minus, Moon, PenLine, Plus, Target } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { useQuickActions } from '../hooks/useQuickActions'
 import { mondayOf, todayKey } from '../lib/storage'
-import { pendingReview } from '../lib/weeklyReview'
+import { findInsights, insightForToday } from '../lib/insights'
+import { hoursText, pendingReview } from '../lib/weeklyReview'
 import { endedMonth, monthName } from '../lib/sheetSync'
 import { sleepMinutes } from '../lib/dayRules'
 import { dayProgress, isRestDay } from '../lib/habits'
@@ -242,6 +243,27 @@ function TasksCard({ todos, onToggle, onOpen }) {
   )
 }
 
+/** After a short night: what such days are usually like, once the insights know. */
+function SleepNote() {
+  const { dailyLogs, fitnessLogs, pointsHistory, habits, settings } = useApp()
+  const today = todayKey()
+  const note = useMemo(() => {
+    const state = { dailyLogs, fitnessLogs, pointsHistory, habits, settings }
+    return insightForToday(findInsights(state, today), state, today)
+  }, [dailyLogs, fitnessLogs, pointsHistory, habits, settings, today])
+  if (!note) return null
+  return (
+    <Link
+      id="today-insight" to="/insights"
+      className="flex items-center gap-3 p-4" style={{ background: 'var(--tint-sleep)', borderRadius: 20, color: 'var(--text-primary)' }}
+    >
+      <Moon size={22} className="flex-shrink-0" aria-hidden="true" />
+      <span className="flex-1 text-sm font-medium">You slept {hoursText(note.sleep)}. {note.text} Go easy on yourself today.</span>
+      <ChevronRight size={18} className="flex-shrink-0" aria-hidden="true" />
+    </Link>
+  )
+}
+
 export default function Dashboard() {
   const navigate = useNavigate()
   const { user } = useAuth()
@@ -313,6 +335,8 @@ export default function Dashboard() {
           <button id="today-month" onClick={() => navigate('/sheet')} className="glass-btn glass-btn-accent px-4 text-sm font-bold flex-shrink-0">Download</button>
         </div>
       )}
+
+      <SleepNote />
 
       {weekGoal && !weekGoal.result && (
         <button

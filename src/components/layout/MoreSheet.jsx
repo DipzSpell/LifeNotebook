@@ -2,7 +2,7 @@
  * MoreSheet.jsx — bottom sheet with every page that isn't in the BottomNav.
  */
 import { useNavigate } from 'react-router-dom'
-import { BookOpen, BookMarked, Dumbbell, CalendarCheck, CheckSquare, FileSpreadsheet, LayoutGrid, LineChart, Watch, User } from 'lucide-react'
+import { BookOpen, BookMarked, Dumbbell, CalendarCheck, CheckSquare, FileSpreadsheet, LayoutGrid, LineChart, Sparkles, Watch, User } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import Modal from '../ui/Modal'
 
@@ -13,6 +13,7 @@ const ITEMS = [
   { path: '/fitness',         icon: Dumbbell,    label: 'Fitness',   sub: 'Workouts and weight',  tint: 'var(--tint-steps)' },
   { path: '/trading-journal', icon: LineChart,   label: 'Trades',    sub: 'Trading journal',      tint: 'var(--tint-water)' },
   { path: '/health-sync',     icon: Watch,       label: 'Health',    sub: 'Watch and sync',       tint: 'var(--tint-sleep)' },
+  { path: '/insights',        icon: Sparkles,    label: 'Insights',  sub: 'What goes together',   tint: 'var(--tint-water)' },
   { path: '/review',          icon: CalendarCheck, label: 'Weekly review', sub: 'Look back, pick a goal', tint: 'var(--tint-mood)' },
   { path: '/sheet',           icon: FileSpreadsheet, label: 'Sheet and Excel', sub: 'Sync, upload, download', tint: 'var(--tint-tasks)' },
   { path: '/widgets',         icon: LayoutGrid,  label: 'Widgets',   sub: 'For your home screen', tint: 'var(--tint-steps)' },

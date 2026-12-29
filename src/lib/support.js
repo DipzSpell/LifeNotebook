@@ -10,6 +10,13 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
   {
+    version: '1.12',
+    items: [
+      'Insights: see what goes together in your own days, such as sleep and mood, or sleep and trading results',
+      'Links in the weekly review now leave out differences that could be chance',
+    ],
+  },
+  {
     version: '1.11',
     items: [
       'See your heart rate live from a watch over Bluetooth, now also in the Android app',

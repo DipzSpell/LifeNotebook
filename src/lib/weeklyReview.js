@@ -10,9 +10,7 @@ import { dayProgress, isDone, isDue } from './habits.js'
 import { metWaterGoal } from './points.js'
 import { sleepMinutes } from './dayRules.js'
 
-const GOOD_SLEEP = 7 * 60
-const PATTERN_DAYS = 60
-const MIN_GROUP = 5 // days on each side before a difference is worth mentioning
+export const GOOD_SLEEP = 7 * 60
 
 const weekDays = (monday) => Array.from({ length: 7 }, (_, i) => addDays(monday, i))
 const goodHabits = (state) => Object.values(state.habits).filter(h => h.type === 'good')
@@ -21,7 +19,7 @@ const present = (list) => list.filter(n => n !== null)
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 /** One day's numbers; null where nothing was logged. */
-function dayFacts(state, day) {
+export function dayFacts(state, day) {
   const log = state.dailyLogs[day] || {}
   const fitness = state.fitnessLogs[day] || {}
   const { done, total } = dayProgress(goodHabits(state), day)
@@ -135,30 +133,4 @@ export function reviewWeek(state, monday, today) {
   ].filter(Boolean).slice(0, 3)
 
   return { now, before, wins, misses, ideas }
-}
-
-/** Differences between two kinds of days over the last two months. They show
- *  what happens together, which isn't proof that one causes the other. */
-export function findPatterns(state, today) {
-  const days = Array.from({ length: PATTERN_DAYS }, (_, i) => dayFacts(state, addDays(today, -1 - i)))
-  const stepGoal = state.settings?.stepGoal || 8000
-  const sleptWell = f => (f.sleep === null ? null : f.sleep >= GOOD_SLEEP)
-  const walked = f => (f.steps === null ? null : f.steps >= stepGoal)
-  const mood = { key: 'mood', name: 'mood', least: 0.5, show: n => `${n.toFixed(1)} of 10` }
-  const habits = { key: 'habitsPct', name: 'habits done', least: 10, show: n => `${Math.round(n)}%` }
-
-  return [
-    { id: 'sleep-mood', split: sleptWell, measure: mood, title: 'Sleep and mood', yes: '7 hours or more', no: 'Less than 7 hours' },
-    { id: 'gym-mood', split: f => f.gym, measure: mood, title: 'Gym and mood', yes: 'Gym days', no: 'Other days' },
-    { id: 'steps-mood', split: walked, measure: mood, title: 'Steps and mood', yes: 'Step goal reached', no: 'Not reached' },
-    { id: 'sleep-habits', split: sleptWell, measure: habits, title: 'Sleep and habits', yes: '7 hours or more', no: 'Less than 7 hours' },
-  ].flatMap(({ split, measure, ...rest }) => {
-    const known = days.filter(f => f[measure.key] !== null && split(f) !== null)
-    const yes = known.filter(split).map(f => f[measure.key])
-    const no = known.filter(f => !split(f)).map(f => f[measure.key])
-    if (yes.length < MIN_GROUP || no.length < MIN_GROUP) return []
-    const [a, b] = [average(yes), average(no)]
-    if (Math.abs(a - b) < measure.least) return []
-    return [{ ...rest, measure: measure.name, yesValue: measure.show(a), noValue: measure.show(b), yesDays: yes.length, noDays: no.length }]
-  })
 }

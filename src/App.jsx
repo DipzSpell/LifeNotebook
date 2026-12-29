@@ -32,6 +32,7 @@ import ChooseUsername from './components/ChooseUsername'
 import Dashboard from './pages/Dashboard'
 import ErrorBoundary from './components/ErrorBoundary'
 import PageLayout from './components/layout/PageLayout'
+import PageLoader from './components/ui/PageLoader'
 
 // Each page is loaded when it is first opened, so the app itself starts fast
 const LandingPage = lazy(() => import('./pages/LandingPage'))
@@ -48,6 +49,7 @@ const LoveTracker = lazy(() => import('./pages/LoveTracker'))
 const Journal = lazy(() => import('./pages/Journal'))
 const TradingJournal = lazy(() => import('./pages/TradingJournal'))
 const HealthSync = lazy(() => import('./pages/HealthSync'))
+const Insights = lazy(() => import('./pages/Insights'))
 const WeeklyReview = lazy(() => import('./pages/WeeklyReview'))
 const SheetSync = lazy(() => import('./pages/SheetSync'))
 const Widgets = lazy(() => import('./pages/Widgets'))
@@ -82,15 +84,6 @@ function GlobalLoader() {
           Loading your life...
         </p>
       </div>
-    </div>
-  )
-}
-
-/** Inside the app, where the menus stay on screen. */
-function PageLoader() {
-  return (
-    <div role="status" aria-label="Loading" className="min-h-[60vh] flex items-center justify-center">
-      <div className="w-10 h-10 rounded-full border-2 animate-spin" style={{ borderColor: 'var(--border-subtle)', borderTopColor: 'var(--accent)' }} />
     </div>
   )
 }
@@ -161,6 +154,7 @@ function AppRoutes() {
                   <Route path="/habits"  element={<Habits />} />
                   <Route path="/todo"    element={<Todo />} />
                   <Route path="/stats"   element={<Stats />} />
+                  <Route path="/insights" element={<Insights />} />
                   <Route path="/review"  element={<WeeklyReview />} />
                   <Route path="/sheet"   element={<SheetSync />} />
                   <Route path="/widgets" element={<Widgets />} />
