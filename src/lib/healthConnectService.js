@@ -14,6 +14,8 @@ export const isWatchSyncSupported = Capacitor.getPlatform() === 'android'
 
 const TYPES = ['steps', 'heartRate', 'sleep', 'calories']
 const DAYS = 7
+const MAX_DAYS = 30 // Health Connect gives nothing older
+const DAY = 24 * 60 * 60_000
 
 /** Shows Android's permission sheet. Throws with a readable message. */
 export async function connectHealthConnect() {
@@ -25,8 +27,13 @@ export async function connectHealthConnect() {
 
 export const openHealthConnect = () => Health.openHealthConnectSettings()
 
-/** @returns {{ days, sources: string[] }} the last 7 days, and the apps the data came from */
-export async function readWatchData() {
+/**
+ * The last 7 days, or everything since the last sync when that is longer ago.
+ * @returns {{ days, sources: string[] }} sources: the apps the data came from
+ */
+export async function readWatchData(lastSynced) {
+  const away = lastSynced ? Math.ceil((Date.now() - lastSynced) / DAY) + 1 : 0
+  const count = Math.min(MAX_DAYS, Math.max(DAYS, away))
   const { readAuthorized } = await Health.checkAuthorization({ read: TYPES, write: [] })
   if (!readAuthorized.length) throw new Error('Health Connect permission was removed. Connect again.')
   const can = (type) => readAuthorized.includes(type)
@@ -39,7 +46,7 @@ export async function readWatchData() {
   // Totals come from Health Connect itself, which doesn't count the same steps
   // twice when both the phone and the watch recorded them
   const perDay = async (dataType, aggregation) => can(dataType)
-    ? (await Health.queryAggregated({ dataType, startDate: midnight(DAYS - 1), endDate, bucket: 'day', aggregation })).samples
+    ? (await Health.queryAggregated({ dataType, startDate: midnight(count - 1), endDate, bucket: 'day', aggregation })).samples
     : []
   const raw = async (dataType, startDate) => can(dataType)
     ? (await Health.readSamples({ dataType, startDate, endDate, limit: 2000, ascending: true })).samples
@@ -47,7 +54,7 @@ export async function readWatchData() {
 
   const [steps, calories, heartRate, sleep, hrToday, stepsToday] = await Promise.all([
     perDay('steps', 'sum'), perDay('calories', 'sum'), perDay('heartRate', 'average'),
-    raw('sleep', midnight(DAYS)), raw('heartRate', midnight(0)), raw('steps', midnight(0)),
+    raw('sleep', midnight(count)), raw('heartRate', midnight(0)), raw('steps', midnight(0)),
   ])
 
   const latestHeartRate = hrToday.reduce(

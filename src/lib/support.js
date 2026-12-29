@@ -9,6 +9,14 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
+  {
+    version: '1.11',
+    items: [
+      'See your heart rate live from a watch over Bluetooth, now also in the Android app',
+      'Watch steps for every brand, not only Fastrack',
+      'Watch data keeps syncing while the app is open, and catches up on the last 30 days if you were away',
+    ],
+  },
   { version: '1.10', items: ['When something breaks, the app now tells us by itself, without your name or data, so we can fix it sooner'] },
   {
     version: '1.9',

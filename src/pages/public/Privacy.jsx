@@ -15,7 +15,7 @@ export default function Privacy() {
         your name, email, and profile photo. Beyond that, we only store what you actively log inside the app:
         habits, journal entries, fitness data, trades, and tasks. If you add a profile photo, date of birth, height or
         weight, those are stored too. The Android app also reads steps, heart rate, sleep and active calories from
-        Health Connect, only after you allow it.
+        Health Connect, only after you allow it. If you connect a watch over Bluetooth, we store its heart rate every few minutes.
       </Section>
       <Section title="When something goes wrong">
         If LNbook breaks, it sends us a short report: the error, the page, the app version, and the type of phone or

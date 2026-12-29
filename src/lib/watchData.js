@@ -2,17 +2,16 @@
  * watchData.js — turns raw Health Connect records into per-day values.
  * Pure logic (dates are local); reading them is in healthConnectService.js.
  */
+import { BRANDS } from './bandData.js'
 import { dateKey } from './storage.js'
 
 const MIN_NIGHT_HOURS = 2      // shorter sleep is a nap, not the night
 const SAME_NIGHT_GAP = 60 * 60_000 // one night is sometimes saved in pieces
 
 const SOURCE_NAMES = {
-  'com.titan.fastrack.reflex': 'Fastrack Smart World',
+  ...Object.fromEntries(BRANDS.filter(b => b.source).map(b => [b.source, b.app])),
   'com.google.android.apps.fitness': 'Google Fit',
-  'com.sec.android.app.shealth': 'Samsung Health',
 }
-export const FASTRACK_ID = 'com.titan.fastrack.reflex'
 export const sourceLabel = (id) => SOURCE_NAMES[id] || id
 
 const clock = (ms) => {

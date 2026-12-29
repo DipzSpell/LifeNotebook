@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(TodayWidgetPlugin.class);
         registerPlugin(LoginLinkPlugin.class);
         registerPlugin(PhonePlugin.class);
+        registerPlugin(BandPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Without this, the back button closes the app from every page. See lnBack in src/lib/phone.js

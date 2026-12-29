@@ -1,7 +1,7 @@
 /**
  * useWatchSync.js — brings watch data (via Health Connect) into the app.
- * Used once, by AppProvider: syncs when the app opens or comes back to the
- * front, and on demand from the Health Sync page.
+ * Used once, by AppProvider: syncs when the app opens, comes back to the
+ * front or stays open, and on demand from the Health Sync page.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
@@ -12,7 +12,7 @@ import { connectHealthConnect, isWatchSyncSupported, readWatchData } from '../li
 
 const AUTO_SYNC_GAP = 15 * 60_000
 
-/** Replace this week's watch rows in the synced-readings table. */
+/** Replace the watch rows of these days in the synced-readings table. */
 async function saveReadings(uid, days) {
   const rows = toReadings(days)
   if (!rows.length) return
@@ -30,9 +30,11 @@ export function useWatchSync({ uid, locked, initialized, stateRef, dispatch, rec
   const [syncing, setSyncing] = useState(false)
   const busyRef = useRef(false)
   const lastTryRef = useRef(0)
+  const lastSyncedRef = useRef(saved.lastSynced)
 
   const remember = useCallback((next) => {
     storage.set('watchSync', next, uid)
+    lastSyncedRef.current = next.lastSynced
     setSaved(next)
   }, [uid])
 
@@ -43,7 +45,7 @@ export function useWatchSync({ uid, locked, initialized, stateRef, dispatch, rec
     lastTryRef.current = Date.now()
     setSyncing(true)
     try {
-      const { days, sources } = await readWatchData()
+      const { days, sources } = await readWatchData(lastSyncedRef.current)
 
       // This edits the saved state without the user touching anything, so it
       // must start from the latest copy or it could undo another device's work
@@ -68,7 +70,8 @@ export function useWatchSync({ uid, locked, initialized, stateRef, dispatch, rec
         console.error('[WatchSync] Saving readings failed:', err)
         warning ??= err.message
       }
-      remember({ connected: true, lastSynced: Date.now(), sources, today: days[dateKey(new Date())] || null })
+      // What didn't reach the account is read again next time
+      remember({ connected: true, lastSynced: !fresh ? lastSyncedRef.current ?? null : Date.now(), sources, today: days[dateKey(new Date())] || null })
       return { days, sources, applied: fresh, warning }
     } finally {
       busyRef.current = false
@@ -91,7 +94,11 @@ export function useWatchSync({ uid, locked, initialized, stateRef, dispatch, rec
     }
     auto()
     document.addEventListener('visibilitychange', auto)
-    return () => document.removeEventListener('visibilitychange', auto)
+    const timer = setInterval(auto, AUTO_SYNC_GAP)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', auto)
+    }
   }, [initialized, locked, uid, saved.connected, sync])
 
   return { ...saved, syncing, connect, sync, disconnect }

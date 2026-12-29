@@ -9,6 +9,7 @@ import { updateTodos } from '../lib/recurring'
 import { chooseState } from '../lib/syncPolicy'
 import { useTheme } from './ThemeContext'
 import { useReminders } from '../hooks/useReminders'
+import { useBandSaving } from '../hooks/useBand'
 import { useWatchSync } from '../hooks/useWatchSync'
 import { useWidget } from '../hooks/useWidget'
 import { useSheetSync } from '../hooks/useSheetSync'
@@ -575,6 +576,7 @@ export function AppProvider({ children }) {
 
   useReminders(state, uid, addNotification)
   const pro = usePro(uid)
+  useBandSaving({ uid, initialized: state.initialized })
   const watch = useWatchSync({
     uid, locked: pro.locked, initialized: state.initialized, stateRef, dispatch, recalcPoints, whenFresh,
   })

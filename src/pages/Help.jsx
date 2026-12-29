@@ -19,7 +19,7 @@ const TOPICS = [
     ['Why don’t I get reminders?', isAndroidApp
       ? 'Check that Notifications are on in your Profile and tap “Send test”. If nothing arrives, allow notifications in phone Settings → Apps → LNbook. Some phones also need “No restrictions” under Battery.'
       : 'Check that Notifications are on in your Profile. In a browser they arrive only while LNbook is open. The Android app sends them even when it is closed.'],
-    ['How do I connect my watch?', <>Open <Link className={LINK} to="/health-sync">Health</Link>. The Android app reads steps, sleep, heart rate and calories from Health Connect, where your watch’s own app puts them.</>],
+    ['How do I connect my watch?', <>Open <Link className={LINK} to="/health-sync">Health</Link>. The Android app reads steps, sleep, heart rate and calories from Health Connect, where your watch’s own app puts them. Watches that share their pulse over Bluetooth can also show it live there.</>],
     ['How do I update the Android app?', 'The app tells you when a newer version is ready. You can also tap “Check for updates” in your Profile. Your data stays as it is.'],
   ]],
   ['Your data', [
