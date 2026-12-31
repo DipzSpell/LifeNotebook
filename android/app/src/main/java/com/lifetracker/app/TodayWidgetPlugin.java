@@ -25,7 +25,8 @@ public class TodayWidgetPlugin extends Plugin {
         "tasks", new Class<?>[] { TasksWidget.Small.class, TasksWidget.class, TasksWidget.Large.class },
         "streak", new Class<?>[] { StreakWidget.Small.class, StreakWidget.class, StreakWidget.Large.class },
         "week", new Class<?>[] { WeekWidget.Small.class, WeekWidget.class, WeekWidget.Large.class },
-        "countdown", new Class<?>[] { CountdownWidget.Small.class, CountdownWidget.class, CountdownWidget.Large.class }
+        "countdown", new Class<?>[] { CountdownWidget.Small.class, CountdownWidget.class, CountdownWidget.Large.class },
+        "study", new Class<?>[] { StudyWidget.Small.class, StudyWidget.class, StudyWidget.Large.class }
     );
 
     @PluginMethod

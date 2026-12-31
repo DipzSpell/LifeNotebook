@@ -83,6 +83,13 @@ final class WidgetStore {
         return snapshot(context).optString("uid");
     }
 
+    /** When the study timer runs out; 0 if none is running. */
+    static long studyEnds(Context context) {
+        JSONObject study = snapshot(context).optJSONObject("study");
+        JSONObject timer = study == null ? null : study.optJSONObject("timer");
+        return timer == null ? 0 : timer.optLong("ends");
+    }
+
     /** url, key and links of the connected sheet; null without one. */
     static JSONObject sheet(Context context) {
         return snapshot(context).optJSONObject("sheet");

@@ -107,6 +107,8 @@ final class WidgetArt {
     static final int[] ON_DARK = { R.color.widget_track, R.color.widget_green, R.color.widget_green, R.color.widget_orange, R.color.widget_text_soft };
     static final int[] ON_WATER = { R.color.widget_water_track, R.color.widget_water_fill, R.color.widget_water_button, R.color.widget_text, R.color.widget_water_button };
 
+    static final int[] ON_STUDY = { R.color.widget_study_track, R.color.widget_study_fill, R.color.widget_study_soft, R.color.widget_text, R.color.widget_study_soft };
+
     /** Seven bars, 0 to 1 each, over the days' first letters. */
     static Bitmap bars(Context context, float[] shares, int today, int width, int height, int[] colors) {
         float dp = context.getResources().getDisplayMetrics().density;

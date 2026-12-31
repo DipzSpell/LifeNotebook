@@ -96,7 +96,8 @@ export function syncScheduled(reminders) {
         })),
       })
     }
-    const keep = new Set(wanted.map(r => reminderId(r.key)))
+    // One that is due but a little late must still come, so it isn't stale
+    const keep = new Set((granted ? reminders : []).map(r => reminderId(r.key)))
     const { notifications: pending } = await LocalNotifications.getPending()
     const stale = pending.filter(n => !keep.has(n.id)).map(({ id }) => ({ id }))
     if (stale.length) await LocalNotifications.cancel({ notifications: stale })

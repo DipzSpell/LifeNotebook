@@ -8,6 +8,7 @@
  */
 import { addDays, mondayOf, todayKey } from './storage.js'
 import { habitStreak, isDone, isDue, isRestDay, timesPerWeek } from './habits.js'
+import { NEW_STUDY, studySnapshot } from './study.js'
 import { waterActions, waterOn } from './water.js'
 import { gymPlan, gymSource, hasLocalChanges } from './sheetSync.js'
 
@@ -94,6 +95,7 @@ export function widgetSnapshot(state, uid, today = todayKey()) {
     today,
     // Counted by CountdownWidget.java itself
     countdowns: (state.countdowns || []).map(({ name, icon, date, yearly, first }) => ({ name, icon, date, yearly, first })),
+    study: studySnapshot(state.study || NEW_STUDY, state.timer, today),
     habits: habits.map(h => ({ id: h.id, name: h.name, icon: h.icon, streak: streakOn(h, today, isDone(h, today)) })),
     log,
     waterWeek,

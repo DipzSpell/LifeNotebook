@@ -42,6 +42,12 @@
     <color name="widget_countdown_to">#0F766E</color>
     <color name="widget_countdown_soft">#CFF5EE</color>
 
+    <color name="widget_study_from">#5E1034</color>
+    <color name="widget_study_to">#9D174D</color>
+    <color name="widget_study_track">#4A0C29</color>
+    <color name="widget_study_fill">#E0709B</color>
+    <color name="widget_study_soft">#FFDCE8</color>
+
     <string name="widget_name">Today</string>
     <string name="widget_description">Tick off tasks and habits, and count water.</string>
     <string name="widget_habits_name">Habits this month</string>
@@ -119,6 +125,20 @@
     <string name="widget_countdown_description">Days left until an exam, a trip or a birthday.</string>
     <string name="widget_countdown_today">Today</string>
     <string name="widget_countdown_none">Tap to add a date to count down to.</string>
+
+    <string name="widget_study_name">Study</string>
+    <string name="widget_study_description">How long you studied today and this week.</string>
+    <string name="widget_study_goal">of %1$s today</string>
+    <string name="widget_study_reached">today, goal reached</string>
+    <string name="widget_study_until">Until %1$s</string>
+    <string name="widget_study_break">☕ Until %1$s</string>
+    <string name="widget_study_paused">Paused, %1$s left</string>
+    <string name="widget_study_paused_short">Paused</string>
+    <string name="widget_study_over">Time is up</string>
+    <string name="widget_study_bars">Bars of how long you studied each day this week</string>
+    <string name="widget_minutes">%1$dm</string>
+    <string name="widget_hours">%1$dh</string>
+    <string name="widget_hours_minutes">%1$dh %2$dm</string>
 
     <plurals name="widget_days">
         <item quantity="one">%1$d day</item>

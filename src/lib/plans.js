@@ -13,9 +13,9 @@ export const FREE_WIDGETS = ['today', 'water']
 export const PRO_THEMES = ['midnight', 'matrix', 'cyberpunk']
 
 export const FREE_FEATURES = [
-  'Habits, streaks and tasks', 'Daily log and journal', 'Fitness, sleep and stats', 'Trading journal', 'Reminders and weekly review',
+  'Habits, streaks and tasks', 'Daily log and journal', 'Fitness, sleep and stats', 'Trading journal', 'Study timer', 'Reminders and weekly review',
   'Today and Water widgets', 'Your data on all your devices',
 ]
 export const PRO_FEATURES = [
-  'Everything in Free', 'Google Sheet sync and Excel upload', 'All 8 home screen widgets', 'Sync with your watch', 'Extra themes',
+  'Everything in Free', 'Google Sheet sync and Excel upload', 'All 9 home screen widgets', 'Sync with your watch', 'Extra themes',
 ]

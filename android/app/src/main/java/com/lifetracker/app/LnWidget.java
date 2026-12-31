@@ -35,6 +35,7 @@ abstract class LnWidget extends AppWidgetProvider {
         new StreakWidget(), new StreakWidget.Small(), new StreakWidget.Large(),
         new WeekWidget(), new WeekWidget.Small(), new WeekWidget.Large(),
         new CountdownWidget(), new CountdownWidget.Small(), new CountdownWidget.Large(),
+        new StudyWidget(), new StudyWidget.Small(), new StudyWidget.Large(),
     };
 
     /** Below this in dp a widget shows only its main thing. */
@@ -54,13 +55,13 @@ abstract class LnWidget extends AppWidgetProvider {
             any |= ids.length > 0;
             widget.draw(context, manager, ids);
         }
-        if (any) refreshAtMidnight(context);
+        if (any) planRefreshes(context);
     }
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         draw(context, manager, ids);
-        refreshAtMidnight(context);
+        planRefreshes(context);
     }
 
     @Override
@@ -121,17 +122,24 @@ abstract class LnWidget extends AppWidgetProvider {
         LATER.postDelayed(() -> refreshAll(context), TodayWidget.TURN_AFTER_MS + 100);
     }
 
-    /** Some minutes late is fine, so this needs no exact-alarm permission. */
-    private static void refreshAtMidnight(Context context) {
+    /** At midnight, and when the study timer runs out. */
+    private static void planRefreshes(Context context) {
         Calendar midnight = Calendar.getInstance();
         midnight.add(Calendar.DAY_OF_MONTH, 1);
         midnight.set(Calendar.HOUR_OF_DAY, 0);
         midnight.set(Calendar.MINUTE, 0);
         midnight.set(Calendar.SECOND, 5);
+        refreshAt(context, 0, midnight.getTimeInMillis());
+        long studyEnds = WidgetStore.studyEnds(context);
+        if (studyEnds > System.currentTimeMillis()) refreshAt(context, 1, studyEnds + 500);
+    }
+
+    /** Some minutes late is fine, so this needs no exact-alarm permission. */
+    private static void refreshAt(Context context, int request, long time) {
         Intent intent = new Intent(context, TodayWidget.class).setAction(ACTION_REFRESH);
-        PendingIntent refresh = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent refresh = PendingIntent.getBroadcast(context, request, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         AlarmManager alarms = context.getSystemService(AlarmManager.class);
-        if (alarms != null) alarms.set(AlarmManager.RTC, midnight.getTimeInMillis(), refresh);
+        if (alarms != null) alarms.set(AlarmManager.RTC, time, refresh);
     }
 
     static PendingIntent tap(Context context, String date, String kind, String id, boolean done) {

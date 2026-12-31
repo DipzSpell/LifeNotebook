@@ -326,6 +326,42 @@
                 android:resource="@xml/countdown_widget_large_info" />
         </receiver>
 
+        <receiver
+            android:name=".StudyWidget"
+            android:exported="false"
+            android:label="@string/widget_study_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/study_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".StudyWidget$Small"
+            android:exported="false"
+            android:label="@string/widget_study_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/study_widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name=".StudyWidget$Large"
+            android:exported="false"
+            android:label="@string/widget_study_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/study_widget_large_info" />
+        </receiver>
+
         <!-- Keeps the widgets and the habit sheet the same while the app is closed -->
         <service
             android:name=".SheetSyncJob"

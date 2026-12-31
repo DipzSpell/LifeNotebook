@@ -14,6 +14,7 @@ const TOPICS = [
     ['Can I plan a habit for certain days only?', <>Yes. Open <Link className={LINK} to="/habits">Habits</Link>, edit the habit and choose certain days, or a number of times a week. Other days then don’t break the streak.</>],
   ]],
   ['Your phone', [
+    ['Does the study timer run with the phone locked?', <>Yes. <Link className={LINK} to="/study">Study</Link> goes by the clock, so the time is right even when the app was closed. {isAndroidApp ? 'A notification tells you when the time is up.' : 'In a browser you are told when the time is up only while LNbook is open. The Android app tells you even when it is closed.'}</>],
     ['How do I add a widget to my home screen?', isAndroidApp
       ? <>Open <Link className={LINK} to="/widgets">Widgets</Link>, choose one and tap “Add to home screen”.</>
       : 'Widgets are part of the Android app. The website can’t add them. You can get the app from your Profile page on an Android phone.'],

@@ -10,6 +10,10 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
   {
+    version: '1.17',
+    items: ['Study timer: study in sessions with breaks, see the hours for each subject, and reach a daily goal. It keeps the right time with the phone locked, and has its own widget'],
+  },
+  {
     version: '1.16',
     items: ['Every widget now comes in Small, Medium and Large, and shows more as you make it bigger. Small Gym and Habits are just the month'],
   },

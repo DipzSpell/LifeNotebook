@@ -5,12 +5,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { storage } from '../lib/storage'
 import { buildReminders, dueReminders } from '../lib/reminders'
+import { studyReminder } from '../lib/study'
 import { isNative, listenForTaps, showNow, syncScheduled } from '../lib/notifications'
 
 const CHECK_MS = 20_000
 
-export function useReminders(state, uid, addNotification) {
-  const { initialized, settings, todos, habits, dailyLogs, weekGoals } = state
+export function useReminders(state, uid, addNotification, studyTimer) {
+  const { initialized, settings, todos, habits, dailyLogs, weekGoals, study } = state
   const active = initialized && uid !== 'guest'
   const latest = useRef(state)
   useEffect(() => { latest.current = state }, [state])
@@ -24,10 +25,12 @@ export function useReminders(state, uid, addNotification) {
   useEffect(() => {
     if (!active || !isNative) return
     const timer = setTimeout(() => {
-      syncScheduled(buildReminders({ settings, todos, habits, dailyLogs, weekGoals }))
+      // First, as only so many are handed over
+      const timeUp = studyReminder(studyTimer, study)
+      syncScheduled([...(timeUp ? [timeUp] : []), ...buildReminders({ settings, todos, habits, dailyLogs, weekGoals })])
     }, 300)
     return () => clearTimeout(timer)
-  }, [active, settings, todos, habits, dailyLogs, weekGoals, resumed])
+  }, [active, settings, todos, habits, dailyLogs, weekGoals, studyTimer, study, resumed])
 
   // Signed out: the next person on this phone shouldn't get these reminders
   useEffect(() => {

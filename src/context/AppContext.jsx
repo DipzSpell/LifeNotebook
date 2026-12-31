@@ -17,6 +17,8 @@ import { useSheetSync } from '../hooks/useSheetSync'
 import { usePro } from '../hooks/usePro'
 import { applySheet, markSent } from '../lib/sheetSync'
 import { applyImport, setWorkout } from '../lib/excelPlan'
+import { NEW_STUDY, withSessions, withoutSession } from '../lib/study'
+import { useStudyTimer } from '../hooks/useStudyTimer'
 
 const AppContext = createContext(null)
 
@@ -76,6 +78,8 @@ const getDefaultState = () => ({
   notifications: [],
   // Days left until a date; see lib/countdowns.js
   countdowns: [],
+  // What was studied, and how; see lib/study.js
+  study: NEW_STUDY,
   // The guide for a new account; see lib/firstDay.js
   guide: null,
   // Stamped on every real edit — lets sync tell unsaved local work from old copies
@@ -113,6 +117,7 @@ function reduce(state, action) {
         ...p,
         settings,
         profile: { ...base.profile, ...p.profile },
+        study: { ...base.study, ...p.study },
         loveTracker: { ...base.loveTracker, ...p.loveTracker },
         updatedAt: p.updatedAt ?? null,
         initialized: true,
@@ -225,6 +230,14 @@ function reduce(state, action) {
     }
     case 'DELETE_COUNTDOWN':
       return { ...state, countdowns: state.countdowns.filter(c => c.id !== action.payload) }
+
+    // Study
+    case 'SET_STUDY':
+      return { ...state, study: { ...state.study, ...action.payload } }
+    case 'ADD_STUDY':
+      return { ...state, study: withSessions(state.study, action.payload) }
+    case 'DELETE_STUDY':
+      return { ...state, study: withoutSession(state.study, action.payload.day, action.payload.id) }
 
     // First-day guide
     case 'SET_GUIDE':
@@ -499,6 +512,9 @@ export function AppProvider({ children }) {
     dispatch({ type: 'UPDATE_POINTS', payload: { date, pts: sumPoints(earned) } })
   }, [])
 
+  const studyTimer = useStudyTimer({ state, uid, stateRef, dispatch, recalcPoints, whenFresh })
+  const { timer, forget: forgetStudy } = studyTimer
+
   // Computed values
   const totalPoints = Object.values(state.pointsHistory).reduce((s, p) => s + (p || 0), 0) + (state.profile?.bonusPoints || 0)
 
@@ -548,6 +564,7 @@ export function AppProvider({ children }) {
     if (!uid || uid === 'guest') return
     
     await deleteRecords(uid)
+    forgetStudy()
 
     // Reset local react-driven application state
     dispatch({ type: 'RESET_STATE' })
@@ -581,13 +598,13 @@ export function AppProvider({ children }) {
     _fireSystemNotif(title, body)
   }, [addNotification, _fireSystemNotif])
 
-  useReminders(state, uid, addNotification)
+  useReminders(state, uid, addNotification, timer)
   const pro = usePro(uid)
   useBandSaving({ uid, initialized: state.initialized })
   const watch = useWatchSync({
     uid, locked: pro.locked, initialized: state.initialized, stateRef, dispatch, recalcPoints, whenFresh,
   })
-  useWidget({ state, uid, locked: pro.locked, stateRef, dispatch, recalcPoints, whenFresh })
+  useWidget({ state, study: studyTimer.study, timer, uid, locked: pro.locked, stateRef, dispatch, recalcPoints, whenFresh })
   const sheetSync = useSheetSync({ state, uid, locked: pro.locked, stateRef, dispatch, recalcPoints, whenFresh })
 
   const markAllNotificationsRead = useCallback(() => {
@@ -617,6 +634,8 @@ export function AppProvider({ children }) {
 
   const value = {
     ...state,
+    study: studyTimer.study,
+    studyTimer,
     dispatch,
     totalPoints,
     todayPoints,

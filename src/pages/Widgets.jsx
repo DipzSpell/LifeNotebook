@@ -23,6 +23,7 @@ const ABOUT = {
   week: { small: 'How full each day of this week was.', medium: 'How full each day was, with larger bars.', large: 'Also how often you did each habit this week.' },
   habits: { small: 'Only the month, with how full each day was.', medium: 'The month and your average.', large: 'The month, your average, this week, and how often you did each habit.' },
   gym: { small: 'Only the month, with your gym days in green.', medium: 'The month, with a button for today.', large: 'The month, this week, today’s plan and the button.' },
+  study: { small: 'How long you studied today, and until when the timer runs.', medium: 'Also how long you studied each day this week.', large: 'Today, this week, and the time for each subject.' },
   countdown: { text: 'Add the dates in More → Countdowns.', small: 'Days left until one date.', medium: 'One large, and the next ones beside it.', large: 'One large, and more dates below it.' },
 }
 

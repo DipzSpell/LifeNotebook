@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react'
 import { format, isValid } from 'date-fns'
 import { Link, useNavigate } from 'react-router-dom'
-import { CalendarCheck, ChevronRight, Download, Droplets, Footprints, Gift, Minus, Moon, PenLine, Plus, Target } from 'lucide-react'
+import { CalendarCheck, ChevronRight, Download, Droplets, Footprints, Gift, Minus, Moon, PenLine, Plus, Target, Timer } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { useQuickActions } from '../hooks/useQuickActions'
@@ -15,6 +15,7 @@ import { hoursText, pendingReview } from '../lib/weeklyReview'
 import { endedMonth, monthName } from '../lib/sheetSync'
 import { sleepMinutes } from '../lib/dayRules'
 import { daysText, sortCountdowns } from '../lib/countdowns'
+import { isUsed, minutesOn, minutesText, subjectName } from '../lib/study'
 import { dayProgress, isRestDay } from '../lib/habits'
 import CheckCircle from '../components/ui/CheckCircle'
 import HabitNote from '../components/HabitNote'
@@ -268,7 +269,7 @@ function SleepNote() {
 export default function Dashboard() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { todos, habits, dailyLogs, fitnessLogs, pointsHistory, settings, profile, weekGoals, sheet, countdowns } = useApp()
+  const { todos, habits, dailyLogs, fitnessLogs, pointsHistory, settings, profile, weekGoals, sheet, countdowns, study, studyTimer } = useApp()
   const { logHabit, toggleTask, addWater, setMood, waterGoal } = useQuickActions()
   const { toasts, addToast, removeToast } = useToast()
   const [quickLogOpen, setQuickLogOpen] = useState(false)
@@ -359,6 +360,24 @@ export default function Dashboard() {
           <span className="text-2xl leading-none flex-shrink-0" aria-hidden="true">{countdown.icon}</span>
           <span className="flex-1 min-w-0 text-[15px] font-semibold break-words">{countdown.name}</span>
           <span className="text-lg font-extrabold flex-shrink-0" style={{ color: 'var(--accent)' }}>{daysText(countdown.days)}</span>
+          <ChevronRight size={18} className="flex-shrink-0" style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
+        </Link>
+      )}
+
+      {(studyTimer.timer || isUsed(study)) && (
+        <Link id="today-study" to="/study" className="glass-card flex items-center gap-3 p-4" style={{ color: 'var(--text-primary)' }}>
+          <Timer size={22} className="flex-shrink-0" style={{ color: 'var(--accent)' }} aria-hidden="true" />
+          <span className="flex-1 min-w-0">
+            <span className="block text-[15px] font-semibold">Study</span>
+            {studyTimer.timer && (
+              <span className="block text-sm break-words" style={{ color: 'var(--text-secondary)' }}>
+                {studyTimer.timer.kind === 'break' ? 'Break' : subjectName(study, studyTimer.timer.subject)}{studyTimer.timer.from === null ? ', paused' : ', running now'}
+              </span>
+            )}
+          </span>
+          <span className="flex-shrink-0 text-sm" style={{ color: 'var(--text-secondary)' }}>
+            <span className="text-lg font-extrabold" style={{ color: 'var(--accent)' }}>{minutesText(minutesOn(study, today))}</span> of {minutesText(study.goal)}
+          </span>
           <ChevronRight size={18} className="flex-shrink-0" style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
         </Link>
       )}
