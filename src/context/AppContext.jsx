@@ -18,6 +18,7 @@ import { usePro } from '../hooks/usePro'
 import { applySheet, markSent } from '../lib/sheetSync'
 import { applyImport, setWorkout } from '../lib/excelPlan'
 import { NEW_STUDY, withSessions, withoutSession } from '../lib/study'
+import { withCounts, withMistake, withNote, withoutMistake } from '../lib/mistakes'
 import { useStudyTimer } from '../hooks/useStudyTimer'
 
 const AppContext = createContext(null)
@@ -80,6 +81,8 @@ const getDefaultState = () => ({
   countdowns: [],
   // What was studied, and how; see lib/study.js
   study: NEW_STUDY,
+  // Days with a mistake: { [dateKey]: [{ id, note }] }; see lib/mistakes.js
+  mistakes: {},
   // The guide for a new account; see lib/firstDay.js
   guide: null,
   // Stamped on every real edit — lets sync tell unsaved local work from old copies
@@ -238,6 +241,16 @@ function reduce(state, action) {
       return { ...state, study: withSessions(state.study, action.payload) }
     case 'DELETE_STUDY':
       return { ...state, study: withoutSession(state.study, action.payload.day, action.payload.id) }
+
+    // Mistakes
+    case 'ADD_MISTAKE':
+      return { ...state, mistakes: withMistake(state.mistakes, action.payload) }
+    case 'NOTE_MISTAKE':
+      return { ...state, mistakes: withNote(state.mistakes, action.payload) }
+    case 'DELETE_MISTAKE':
+      return { ...state, mistakes: withoutMistake(state.mistakes, action.payload) }
+    case 'FILL_MISTAKES':
+      return { ...state, mistakes: withCounts(state.mistakes, action.payload) }
 
     // First-day guide
     case 'SET_GUIDE':

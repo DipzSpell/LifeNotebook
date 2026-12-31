@@ -10,6 +10,10 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
   {
+    version: '1.18',
+    items: ['Mistakes: mark the days you made one, see each month and year with its percentage, and bring in the dates you already have in a sheet'],
+  },
+  {
     version: '1.17',
     items: ['Study timer: study in sessions with breaks, see the hours for each subject, and reach a daily goal. It keeps the right time with the phone locked, and has its own widget'],
   },

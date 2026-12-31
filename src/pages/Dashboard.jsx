@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react'
 import { format, isValid } from 'date-fns'
 import { Link, useNavigate } from 'react-router-dom'
-import { CalendarCheck, ChevronRight, Download, Droplets, Footprints, Gift, Minus, Moon, PenLine, Plus, Target, Timer } from 'lucide-react'
+import { CalendarCheck, ChevronRight, CircleAlert, Download, Droplets, Footprints, Gift, Minus, Moon, PenLine, Plus, Target, Timer } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { useQuickActions } from '../hooks/useQuickActions'
@@ -15,6 +15,7 @@ import { hoursText, pendingReview } from '../lib/weeklyReview'
 import { endedMonth, monthName } from '../lib/sheetSync'
 import { sleepMinutes } from '../lib/dayRules'
 import { daysText, sortCountdowns } from '../lib/countdowns'
+import { daysSince } from '../lib/mistakes'
 import { isUsed, minutesOn, minutesText, subjectName } from '../lib/study'
 import { dayProgress, isRestDay } from '../lib/habits'
 import CheckCircle from '../components/ui/CheckCircle'
@@ -269,7 +270,7 @@ function SleepNote() {
 export default function Dashboard() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { todos, habits, dailyLogs, fitnessLogs, pointsHistory, settings, profile, weekGoals, sheet, countdowns, study, studyTimer } = useApp()
+  const { todos, habits, dailyLogs, fitnessLogs, pointsHistory, settings, profile, weekGoals, sheet, countdowns, study, studyTimer, mistakes } = useApp()
   const { logHabit, toggleTask, addWater, setMood, waterGoal } = useQuickActions()
   const { toasts, addToast, removeToast } = useToast()
   const [quickLogOpen, setQuickLogOpen] = useState(false)
@@ -288,6 +289,7 @@ export default function Dashboard() {
 
   const weekGoal = weekGoals[mondayOf(today)]
   const countdown = sortCountdowns(countdowns, today).coming[0]
+  const sinceMistake = daysSince(mistakes, today)
   const monthReady = endedMonth(sheet, today)
   const reviewDue = pendingReview({ dailyLogs, pointsHistory, habits, weekGoals }, today)
 
@@ -378,6 +380,15 @@ export default function Dashboard() {
           <span className="flex-shrink-0 text-sm" style={{ color: 'var(--text-secondary)' }}>
             <span className="text-lg font-extrabold" style={{ color: 'var(--accent)' }}>{minutesText(minutesOn(study, today))}</span> of {minutesText(study.goal)}
           </span>
+          <ChevronRight size={18} className="flex-shrink-0" style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
+        </Link>
+      )}
+
+      {sinceMistake !== null && (
+        <Link id="today-mistakes" to="/mistakes" className="glass-card flex items-center gap-3 p-4" style={{ color: 'var(--text-primary)' }}>
+          <CircleAlert size={22} className="flex-shrink-0" style={{ color: 'var(--accent)' }} aria-hidden="true" />
+          <span className="flex-1 min-w-0 text-[15px] font-semibold">Since the last mistake</span>
+          <span className="text-lg font-extrabold flex-shrink-0" style={{ color: 'var(--accent)' }}>{sinceMistake} {sinceMistake === 1 ? 'day' : 'days'}</span>
           <ChevronRight size={18} className="flex-shrink-0" style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
         </Link>
       )}

@@ -13,7 +13,7 @@ export const FREE_WIDGETS = ['today', 'water']
 export const PRO_THEMES = ['midnight', 'matrix', 'cyberpunk']
 
 export const FREE_FEATURES = [
-  'Habits, streaks and tasks', 'Daily log and journal', 'Fitness, sleep and stats', 'Trading journal', 'Study timer', 'Reminders and weekly review',
+  'Habits, streaks and tasks', 'Daily log and journal', 'Fitness, sleep and stats', 'Trading journal', 'Study timer', 'Mistake tracker', 'Reminders and weekly review',
   'Today and Water widgets', 'Your data on all your devices',
 ]
 export const PRO_FEATURES = [
