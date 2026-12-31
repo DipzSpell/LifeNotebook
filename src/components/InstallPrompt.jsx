@@ -6,7 +6,7 @@ import { APK_URL, UPDATE_URL, closeInstall, installWebsite, isSnoozed, openInsta
 
 const WAIT = 3000
 const TEXT = {
-  android: 'Get the Android app for home screen widgets and reminders. Already have it? This updates it. Your account and data stay the same.',
+  android: 'Get the Android app for home screen widgets and reminders. Already have version 1.15 or older? Open it once while online, so that everything is saved to your account, then remove it before you install this one.',
   ios: 'Put LNbook on your home screen and open it like an app.',
   update: 'A newer version of the app is ready. Your data and widgets stay as they are.',
   computer: 'LNbook opens in its own window, without browser tabs.',
