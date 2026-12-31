@@ -8,7 +8,8 @@ export default function CheckCircle({ checked, missed = false, size = 32 }) {
   return (
     <span
       aria-hidden="true"
-      className="flex items-center justify-center flex-shrink-0 rounded-full transition-colors duration-150"
+      className="flex items-center justify-center flex-shrink-0 rounded-full tick"
+      data-on={on}
       style={{
         width: size, height: size,
         background: on ? fill : 'transparent',
@@ -16,8 +17,7 @@ export default function CheckCircle({ checked, missed = false, size = 32 }) {
         color: missed ? 'var(--bg-base)' : 'var(--on-accent)',
       }}
     >
-      {checked && <Check size={size * 0.55} strokeWidth={3} />}
-      {missed && <X size={size * 0.55} strokeWidth={3} />}
+      {missed ? <X size={size * 0.55} strokeWidth={3} /> : <Check size={size * 0.55} strokeWidth={3} />}
     </span>
   )
 }

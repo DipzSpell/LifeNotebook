@@ -1,13 +1,19 @@
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useDragControls } from 'framer-motion'
 import { X } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 
+const PHONE = window.matchMedia('(max-width: 639px)')
+const SLIDE = { type: 'spring', stiffness: 380, damping: 38 }
+
 const SIZES = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg', xl: 'max-w-xl', full: 'max-w-full mx-4' }
 
-/** Bottom sheet on phones, centred dialog from `sm` up. */
+/** Bottom sheet on phones, which can be pulled down to close; centred dialog from `sm` up. */
 export default function Modal({ isOpen, onClose, title, children, footer, size = 'md' }) {
   const titleId = useId()
+  const drag = useDragControls()
+  const phone = PHONE.matches
+  const away = phone ? { y: '100%' } : { opacity: 0, scale: 0.96, y: 12 }
   const onCloseRef = useRef(onClose)
   useEffect(() => { onCloseRef.current = onClose })
 
@@ -31,6 +37,7 @@ export default function Modal({ isOpen, onClose, title, children, footer, size =
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
             onClick={onClose}
             className="fixed inset-0 z-50"
             style={{ background: 'rgba(20, 16, 40, 0.5)' }}
@@ -40,15 +47,23 @@ export default function Modal({ isOpen, onClose, title, children, footer, size =
               role="dialog"
               aria-modal="true"
               aria-labelledby={titleId}
-              initial={{ opacity: 0, y: 40 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 40 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
+              initial={away}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ ...away, transition: { duration: 0.2, ease: 'easeIn' } }}
+              transition={phone ? SLIDE : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              drag={phone && 'y'} dragControls={drag} dragListener={false}
+              dragConstraints={{ top: 0 }} dragElastic={0} dragMomentum={false} dragSnapToOrigin
+              onDragEnd={(_, { offset, velocity }) => { if (offset.y > 120 || velocity.y > 600) onClose() }}
               className={`pointer-events-auto relative flex flex-col max-h-[88vh] sm:max-h-[85vh] w-full ${SIZES[size] || SIZES.md}
                           rounded-t-3xl sm:rounded-3xl overflow-hidden`}
               style={{ background: 'var(--bg-elevated)', boxShadow: 'var(--shadow-pop)' }}
             >
-              <div className="flex-shrink-0 flex items-center justify-between gap-3 px-5 pt-5 pb-3">
+              {/* Pulled by its top only, so the content below can still scroll */}
+              <div
+                onPointerDown={e => phone && drag.start(e)}
+                className="relative flex-shrink-0 flex items-center justify-between gap-3 px-5 pt-5 pb-3 touch-none sm:touch-auto"
+              >
+                <span className="sm:hidden absolute top-2 left-1/2 -translate-x-1/2 w-10 h-1 rounded-full" style={{ background: 'var(--border-glass)' }} aria-hidden="true" />
                 <h2 id={titleId} className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>{title}</h2>
                 <button
                   onClick={onClose}

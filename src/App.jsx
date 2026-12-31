@@ -21,8 +21,9 @@
  *    the token is lost. We guard against this by blocking ALL navigation
  *    (returning the global spinner) while loading=true.
  */
-import { Suspense, lazy, useLayoutEffect } from 'react'
-import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { Suspense, lazy, useEffect } from 'react'
+import { HashRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { MotionConfig } from 'framer-motion'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { AppProvider } from './context/AppContext'
 import { ThemeProvider } from './context/ThemeContext'
@@ -34,18 +35,28 @@ import Dashboard from './pages/Dashboard'
 import FirstDay from './components/FirstDay'
 import ErrorBoundary from './components/ErrorBoundary'
 import PageLayout from './components/layout/PageLayout'
+import ScrollMemory from './components/layout/ScrollMemory'
 import PageLoader from './components/ui/PageLoader'
 
-// Each page is loaded when it is first opened, so the app itself starts fast
+// Each page is loaded when it is first opened, so the app itself starts fast.
+// The most used ones are fetched as soon as the phone has nothing else to do
+const pages = {
+  DailyLog: () => import('./pages/DailyLog'),
+  Habits: () => import('./pages/Habits'),
+  Todo: () => import('./pages/Todo'),
+  Stats: () => import('./pages/Stats'),
+}
+const whenIdle = window.requestIdleCallback || (run => setTimeout(run, 1500))
+const fetchPages = () => whenIdle(() => Object.values(pages).forEach(get => get().catch(() => {}))) // offline: tried again on opening
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const FeatureAbout = lazy(() => import('./pages/public/FeatureAbout'))
 const Terms = lazy(() => import('./pages/public/Terms'))
 const Privacy = lazy(() => import('./pages/public/Privacy'))
-const DailyLog = lazy(() => import('./pages/DailyLog'))
+const DailyLog = lazy(pages.DailyLog)
 const Fitness = lazy(() => import('./pages/Fitness'))
-const Habits = lazy(() => import('./pages/Habits'))
-const Todo = lazy(() => import('./pages/Todo'))
-const Stats = lazy(() => import('./pages/Stats'))
+const Habits = lazy(pages.Habits)
+const Todo = lazy(pages.Todo)
+const Stats = lazy(pages.Stats)
 const Profile = lazy(() => import('./pages/Profile'))
 const LoveTracker = lazy(() => import('./pages/LoveTracker'))
 const Journal = lazy(() => import('./pages/Journal'))
@@ -64,13 +75,6 @@ const Plans = lazy(() => import('./pages/Plans'))
 const Pricing = lazy(() => import('./pages/public/Pricing'))
 const NewPassword = lazy(() => import('./pages/NewPassword'))
 const Account = lazy(() => import('./pages/Account'))
-
-// The window scrolls, so a new page would otherwise open part-way down.
-function ScrollToTop() {
-  const { pathname } = useLocation()
-  useLayoutEffect(() => { window.scrollTo(0, 0) }, [pathname])
-  return null
-}
 
 // ── Global loading screen ─────────────────────────────────────────────────────
 // Shown while Supabase resolves the initial session / OAuth token.
@@ -99,6 +103,8 @@ function GlobalLoader() {
 // loading=true so we never redirect prematurely.
 function ProtectedRoute({ children }) {
   const { user, loading, needsUsername } = useAuth()
+  const signedIn = Boolean(user)
+  useEffect(() => { if (signedIn) fetchPages() }, [signedIn])
 
   // ✅ While loading: show spinner. NEVER navigate to /login here.
   if (loading) return <GlobalLoader />
@@ -191,16 +197,18 @@ function AppRoutes() {
 export default function App() {
   return (
     <HashRouter>
-      <ScrollToTop />
-      <ThemeProvider>
-        <AuthProvider>
-          <ErrorBoundary>
-            <Suspense fallback={<GlobalLoader />}>
-              <AppRoutes />
-            </Suspense>
-          </ErrorBoundary>
-        </AuthProvider>
-      </ThemeProvider>
+      <ScrollMemory />
+      <MotionConfig reducedMotion="user">
+        <ThemeProvider>
+          <AuthProvider>
+            <ErrorBoundary>
+              <Suspense fallback={<GlobalLoader />}>
+                <AppRoutes />
+              </Suspense>
+            </ErrorBoundary>
+          </AuthProvider>
+        </ThemeProvider>
+      </MotionConfig>
     </HashRouter>
   )
 }

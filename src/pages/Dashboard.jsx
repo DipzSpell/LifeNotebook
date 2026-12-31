@@ -19,6 +19,8 @@ import { daysSince } from '../lib/mistakes'
 import { isUsed, minutesOn, minutesText, subjectName } from '../lib/study'
 import { dayProgress, isRestDay } from '../lib/habits'
 import CheckCircle from '../components/ui/CheckCircle'
+import { MotionList, MotionRow } from '../components/ui/MotionList'
+import ProgressRing from '../components/bevel/ProgressRing'
 import HabitNote from '../components/HabitNote'
 import NotificationBell from '../components/layout/NotificationBell'
 import PointsPill from '../components/layout/PointsPill'
@@ -63,6 +65,34 @@ function EmptyNote({ children, action, onAction }) {
   )
 }
 
+/** The day at a glance. Filled with the accent, so it is the first thing seen. */
+function DayCard({ greeting, habits, todos, today }) {
+  const { done, total } = dayProgress(habits, today)
+  const tasks = todos.filter(t => t.status !== 'done' && t.dueDate && t.dueDate.split('T')[0] <= today).length
+  const left = [
+    total > done && `${total - done} ${total - done === 1 ? 'habit' : 'habits'}`,
+    tasks > 0 && `${tasks} ${tasks === 1 ? 'task' : 'tasks'}`,
+  ].filter(Boolean).join(' and ')
+  const complete = total > 0 && done >= total
+
+  return (
+    <section id="today-progress" className="flex items-center gap-4 p-4 sm:p-5" style={{ background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: 24 }}>
+      <div className="flex-1 min-w-0">
+        <h2 className="text-xl font-extrabold leading-snug">{greeting}</h2>
+        <p key={left} className="bump text-[15px] mt-1">
+          {left ? `${left} left today` : complete ? 'Everything is done today 🎉' : 'Tap anything below to log it'}
+        </p>
+      </div>
+      {total > 0 && (
+        <ProgressRing
+          pct={(done / total) * 100} size={76} stroke={8} from="var(--on-accent)" trackColor="color-mix(in srgb, var(--on-accent) 28%, transparent)"
+          center={<span className="text-lg font-extrabold" style={{ color: 'var(--on-accent)' }}>{done}<span className="text-sm font-semibold">/{total}</span><span className="sr-only"> habits done</span></span>}
+        />
+      )}
+    </section>
+  )
+}
+
 function HabitsCard({ habits, today, onToggle, onOpen }) {
   const { done, total } = dayProgress(habits, today)
   const planned = habits.filter(h => !isRestDay(h, today))
@@ -77,9 +107,6 @@ function HabitsCard({ habits, today, onToggle, onOpen }) {
         <p className="text-[15px] py-1" style={{ color: 'var(--text-secondary)' }}>Nothing planned today. Enjoy the rest.</p>
       ) : (
         <>
-          <div className="progress-bar mb-2">
-            <div className="progress-fill" style={{ width: `${total ? (done / total) * 100 : 100}%` }} />
-          </div>
           <ul>
             {planned.slice(0, HABITS_SHOWN).map(h => {
               const checked = h.entries?.[today]?.status === 'done'
@@ -114,17 +141,22 @@ function HabitsCard({ habits, today, onToggle, onOpen }) {
   )
 }
 
-function Tile({ tint, icon: Icon, label, value, note, onClick, id }) {
+function Tile({ tint, icon: Icon, label, value, note, onClick, id, share }) {
   return (
     <button
       id={id}
       onClick={onClick}
-      className="flex flex-col items-start p-4 text-left min-w-0"
+      className="pressable flex flex-col items-start p-4 text-left min-w-0"
       style={{ background: tint, borderRadius: 20, color: 'var(--text-primary)' }}
     >
       <span className="flex items-center gap-2 text-sm font-semibold"><Icon size={18} /> {label}</span>
       <span className="mt-auto pt-3 text-2xl font-extrabold leading-tight">{value}</span>
       <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{note}</span>
+      {share !== undefined && (
+        <span className="block w-full h-1.5 mt-2 rounded-full overflow-hidden" style={{ background: 'color-mix(in srgb, var(--text-primary) 14%, transparent)' }}>
+          <span className="block h-full rounded-full fill-x" style={{ '--fill': Math.min(share, 1), background: 'var(--text-primary)' }} />
+        </span>
+      )}
     </button>
   )
 }
@@ -133,16 +165,18 @@ function WaterTile({ glasses, goal, onChange }) {
   const round = 'w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 active:scale-95 transition-transform'
   return (
     <div
-      className="col-span-2 sm:col-span-1 flex items-center sm:items-stretch sm:flex-col justify-between gap-3 p-4"
+      className="relative overflow-hidden col-span-2 sm:col-span-1 flex items-center sm:items-stretch sm:flex-col justify-between gap-3 p-4"
       style={{ background: 'var(--tint-water)', borderRadius: 20, color: 'var(--text-primary)' }}
     >
-      <div>
+      {/* The tile fills up with every glass */}
+      <span aria-hidden="true" className="fill-y absolute inset-0" style={{ '--fill': Math.min(glasses / goal, 1), background: 'color-mix(in srgb, #38A3F5 22%, transparent)' }} />
+      <div className="relative">
         <p className="flex items-center gap-2 text-sm font-semibold"><Droplets size={18} /> Water</p>
         <p className="mt-1 text-2xl font-extrabold leading-tight" aria-live="polite">
-          {glasses} <span className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>of {goal} glasses</span>
+          <span key={glasses} className="bump">{glasses}</span> <span className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>of {goal} glasses</span>
         </p>
       </div>
-      <div className="flex gap-2">
+      <div className="relative flex gap-2">
         <button
           id="today-water-minus" aria-label="Remove a glass of water" disabled={glasses === 0}
           onClick={() => onChange(-1)} className={`${round} disabled:opacity-40`}
@@ -177,10 +211,10 @@ function MoodCard({ mood, onPick }) {
               role="radio"
               aria-checked={on}
               onClick={() => onPick(value)}
-              className="flex flex-col items-center gap-1 py-2 rounded-2xl transition-colors"
+              className="flex flex-col items-center gap-1 py-2 rounded-2xl transition-[background,box-shadow] duration-200"
               style={{ background: on ? 'var(--bg-elevated)' : 'transparent', boxShadow: on ? 'inset 0 0 0 2px var(--accent)' : 'none' }}
             >
-              <span className="text-3xl leading-none" aria-hidden="true">{emoji}</span>
+              <span className="mood-face text-3xl leading-none" aria-hidden="true">{emoji}</span>
               <span className="text-xs" style={{ color: 'var(--text-primary)', fontWeight: on ? 700 : 500 }}>{label}</span>
             </button>
           )
@@ -208,7 +242,15 @@ function dueLabel(due) {
 }
 
 function TasksCard({ todos, onToggle, onOpen }) {
-  const next = todos.filter(t => t.status !== 'done').sort(byUrgency)
+  // A task just ticked stays for a moment, so that the tick can be seen
+  const [ticked, setTicked] = useState([])
+  const next = todos.filter(t => t.status !== 'done' || ticked.includes(t.id)).sort(byUrgency)
+  const toggle = (task) => {
+    onToggle(task)
+    if (task.status === 'done') return
+    setTicked(ids => [...ids, task.id])
+    setTimeout(() => setTicked(ids => ids.filter(id => id !== task.id)), 650)
+  }
 
   return (
     <section className="glass-card p-4 sm:p-5">
@@ -216,20 +258,20 @@ function TasksCard({ todos, onToggle, onOpen }) {
       {next.length === 0 ? (
         <EmptyNote action="Add a task" onAction={onOpen}>Nothing waiting.</EmptyNote>
       ) : (
-        <ul>
+        <MotionList className="relative">
           {next.slice(0, TASKS_SHOWN).map(t => {
             const due = dueDate(t)
             const overdue = due && due < new Date()
             return (
-              <li key={t.id}>
+              <MotionRow key={t.id}>
                 <button
                   id={`today-task-${t.id}`}
                   role="checkbox"
-                  aria-checked="false"
-                  onClick={() => onToggle(t)}
+                  aria-checked={t.status === 'done'}
+                  onClick={() => toggle(t)}
                   className="w-full flex items-center gap-3 min-h-[56px] text-left"
                 >
-                  <CheckCircle size={28} />
+                  <CheckCircle checked={t.status === 'done'} size={28} />
                   <span className="flex-1 min-w-0">
                     <span className="block text-base font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{t.title}</span>
                     {due && (
@@ -237,10 +279,10 @@ function TasksCard({ todos, onToggle, onOpen }) {
                     )}
                   </span>
                 </button>
-              </li>
+              </MotionRow>
             )
           })}
-        </ul>
+        </MotionList>
       )}
     </section>
   )
@@ -313,9 +355,7 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <p className="text-base" style={{ color: 'var(--text-secondary)' }}>
-        {greeting}{name && `, ${name}`}. Tap anything to log it.
-      </p>
+      <DayCard greeting={`${greeting}${name && `, ${name}`}`} habits={goodHabits} todos={todos} today={today} />
 
       {needsSetup && (
         <div className="flex items-center gap-3 p-4" style={{ background: 'var(--tint-tasks)', borderRadius: 20, color: 'var(--text-primary)' }}>
@@ -403,6 +443,7 @@ export default function Dashboard() {
         {showSteps && (
           <Tile
             id="today-steps" tint="var(--tint-steps)" icon={Footprints} label="Steps"
+            share={steps / stepGoal}
             value={steps.toLocaleString()} note={`Goal ${stepGoal.toLocaleString()}`}
             onClick={() => navigate('/fitness')}
           />

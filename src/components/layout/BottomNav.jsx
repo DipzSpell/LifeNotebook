@@ -12,11 +12,11 @@ function NavButton({ id, icon: Icon, label, active, ...props }) {
     <button
       id={id}
       aria-current={active ? 'page' : undefined}
-      className="flex flex-col items-center justify-center gap-1 flex-1 min-w-0 h-full"
+      className="flex flex-col items-center justify-center gap-0.5 flex-1 min-w-0 h-full"
       style={{ color: active ? 'var(--accent)' : 'var(--text-muted)' }}
       {...props}
     >
-      <Icon size={23} strokeWidth={active ? 2.5 : 2} />
+      <span className="nav-icon"><Icon size={22} strokeWidth={active ? 2.5 : 2} /></span>
       <span className="text-xs leading-none" style={{ fontWeight: active ? 700 : 500 }}>{label}</span>
     </button>
   )
@@ -42,7 +42,7 @@ export default function BottomNav({ onQuickLog }) {
               id="nav-quick-log"
               onClick={onQuickLog}
               aria-label="Quick log"
-              className="w-14 h-14 rounded-full flex items-center justify-center active:scale-95 transition-transform"
+              className="w-14 h-14 rounded-full flex items-center justify-center active:scale-90 transition-transform duration-200"
               style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
             >
               <Plus size={28} strokeWidth={2.5} />

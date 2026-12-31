@@ -7,7 +7,6 @@
  */
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
 import TopBar from './TopBar'
 import BottomNav from './BottomNav'
 import Sidebar from './Sidebar'
@@ -40,17 +39,10 @@ export default function PageLayout({ children }) {
       <main className="flex-1 relative z-10 pb-28 lg:pb-10 lg:ml-[240px]">
         <OfflineBar />
         <div className="max-w-3xl mx-auto px-4 py-4 lg:px-8 lg:py-8">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={pathname}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.12 }}
-            >
-              <ErrorBoundary>{children}</ErrorBoundary>
-            </motion.div>
-          </AnimatePresence>
+          {/* No fading out first: that opened every page twice. The parts rise in styles/motion.css */}
+          <div key={pathname} className="page">
+            <ErrorBoundary>{children}</ErrorBoundary>
+          </div>
         </div>
       </main>
 

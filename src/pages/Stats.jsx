@@ -10,6 +10,7 @@ import { dayProgress, habitStreak } from '../lib/habits'
 import { generateDailyInsight } from '../lib/dailyInsight'
 import HabitWeek from '../components/HabitWeek'
 import Section from '../components/ui/Section'
+import WhenSeen from '../components/ui/WhenSeen'
 import { BarChart2, CalendarCheck, Sparkles, CalendarDays, ChevronLeft, ChevronRight, Download, Check, Droplets, Dumbbell, Flame, Footprints, Lightbulb, Moon, Smile, Trophy, X } from 'lucide-react'
 
 /* ── Design-system palette (mirrors src/styles/theme.css) — CSS-var strings
@@ -48,7 +49,7 @@ const AXIS = { tick: { fill: MUTED, fontSize: 13 }, axisLine: false, tickLine: f
 function DayChart({ data, dataKey, name, line = false, ...yAxis }) {
   const Chart = line ? LineChart : BarChart
   return (
-    <div className="h-[170px] w-full">
+    <WhenSeen className="h-[170px] w-full">
       <ResponsiveContainer width="100%" height="100%">
         <Chart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--border-subtle)" />
@@ -61,7 +62,7 @@ function DayChart({ data, dataKey, name, line = false, ...yAxis }) {
             : <Bar dataKey={dataKey} name={name} fill={CYAN} radius={[4, 4, 0, 0]} maxBarSize={22} isAnimationActive={false} />}
         </Chart>
       </ResponsiveContainer>
-    </div>
+    </WhenSeen>
   )
 }
 
@@ -700,7 +701,7 @@ export default function Stats() {
 
       {/* Habit Heatmap */}
       <Section icon={CalendarDays} title="Habit calendar">
-        <HabitHeatmap habitsData={habitsData} logHabit={logHabit} />
+        <WhenSeen className="min-h-[320px]"><HabitHeatmap habitsData={habitsData} logHabit={logHabit} /></WhenSeen>
       </Section>
 
       {todayRows.length > 0 && (

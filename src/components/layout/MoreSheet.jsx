@@ -39,7 +39,7 @@ export default function MoreSheet({ isOpen, onClose }) {
             key={path}
             id={`more-sheet-${label.toLowerCase().replace(/\s+/g, '-')}`}
             onClick={() => { onClose(); navigate(path) }}
-            className="flex flex-col items-start gap-3 p-4 text-left active:scale-[0.98] transition-transform"
+            className="flex flex-col items-start gap-3 p-4 text-left pressable"
             style={{ background: tint, borderRadius: 18, color: 'var(--text-primary)' }}
           >
             <Icon size={22} />

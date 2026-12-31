@@ -6,6 +6,7 @@ import { useApp } from '../context/AppContext'
 import { PRIORITY_POINTS, useQuickActions } from '../hooks/useQuickActions'
 import CheckCircle from '../components/ui/CheckCircle'
 import Modal from '../components/ui/Modal'
+import { MotionList, MotionRow } from '../components/ui/MotionList'
 import Toast, { useToast } from '../components/ui/Toast'
 import { useNotificationSetup } from '../hooks/useNotificationSetup'
 import { Bell, BellRing, ChevronRight, ListTodo, Plus, Trash2, Clock, RefreshCw } from 'lucide-react'
@@ -120,7 +121,7 @@ function AddTaskModal({ isOpen, onClose }) {
   )
 }
 
-function TaskRow({ task }) {
+function TaskRow({ task, ref, ...row }) {
   const { dispatch, recalcPoints, gtasks } = useApp()
   const list = gtasks?.lists.find(l => l.id === gtasks.known[task.id]?.l)?.title
   const { toggleTask } = useQuickActions()
@@ -135,7 +136,7 @@ function TaskRow({ task }) {
   }
 
   return (
-    <li className="glass-card flex items-start gap-1 pl-4 pr-2 py-3">
+    <MotionRow ref={ref} {...row} className="glass-card flex items-start gap-1 pl-4 pr-2 py-3">
       <button
         id={`todo-${task.id}-toggle`} role="checkbox" aria-checked={done} onClick={() => toggleTask(task)}
         className="flex-1 min-w-0 flex items-start gap-3 text-left"
@@ -170,7 +171,7 @@ function TaskRow({ task }) {
       >
         <Trash2 size={17} />
       </button>
-    </li>
+    </MotionRow>
   )
 }
 
@@ -192,7 +193,7 @@ export default function Todo() {
     return true
   }).sort((a, b) => {
     const pOrd = { high: 0, medium: 1, low: 2 }
-    return (pOrd[a.priority] ?? 2) - (pOrd[b.priority] ?? 2)
+    return (a.status === 'done') - (b.status === 'done') || (pOrd[a.priority] ?? 2) - (pOrd[b.priority] ?? 2)
   })
 
   const pendingCount = todos.filter(t => t.status === 'pending').length
@@ -238,7 +239,7 @@ export default function Todo() {
           {filter === 'done' ? 'Nothing finished yet.' : 'Nothing waiting here.'}
         </p>
       ) : (
-        <ul className="space-y-3">{filtered.map(t => <TaskRow key={t.id} task={t} />)}</ul>
+        <MotionList className="space-y-3 relative">{filtered.map(t => <TaskRow key={t.id} task={t} count={filtered.length} />)}</MotionList>
       )}
 
       <AddTaskModal isOpen={addOpen} onClose={() => setAddOpen(false)} />
