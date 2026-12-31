@@ -51,6 +51,30 @@
         </receiver>
 
         <receiver
+            android:name=".TodayWidget$Small"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/today_widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name=".TodayWidget$Large"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/today_widget_large_info" />
+        </receiver>
+
+        <receiver
             android:name=".HabitsWidget"
             android:exported="false"
             android:label="@string/widget_habits_name">
@@ -60,6 +84,30 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/habits_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".HabitsWidget$Small"
+            android:exported="false"
+            android:label="@string/widget_habits_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/habits_widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name=".HabitsWidget$Large"
+            android:exported="false"
+            android:label="@string/widget_habits_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/habits_widget_large_info" />
         </receiver>
 
         <receiver
@@ -75,6 +123,30 @@
         </receiver>
 
         <receiver
+            android:name=".GymWidget$Small"
+            android:exported="false"
+            android:label="@string/widget_gym_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/gym_widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name=".GymWidget$Large"
+            android:exported="false"
+            android:label="@string/widget_gym_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/gym_widget_large_info" />
+        </receiver>
+
+        <receiver
             android:name=".WaterWidget"
             android:exported="false"
             android:label="@string/widget_water_name">
@@ -84,6 +156,30 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/water_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".WaterWidget$Small"
+            android:exported="false"
+            android:label="@string/widget_water_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/water_widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name=".WaterWidget$Large"
+            android:exported="false"
+            android:label="@string/widget_water_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/water_widget_large_info" />
         </receiver>
 
         <receiver
@@ -99,6 +195,30 @@
         </receiver>
 
         <receiver
+            android:name=".TasksWidget$Small"
+            android:exported="false"
+            android:label="@string/widget_tasks">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tasks_widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name=".TasksWidget$Large"
+            android:exported="false"
+            android:label="@string/widget_tasks">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tasks_widget_large_info" />
+        </receiver>
+
+        <receiver
             android:name=".StreakWidget"
             android:exported="false"
             android:label="@string/widget_streak_name">
@@ -108,6 +228,30 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/streak_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".StreakWidget$Small"
+            android:exported="false"
+            android:label="@string/widget_streak_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/streak_widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name=".StreakWidget$Large"
+            android:exported="false"
+            android:label="@string/widget_streak_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/streak_widget_large_info" />
         </receiver>
 
         <receiver
@@ -123,6 +267,30 @@
         </receiver>
 
         <receiver
+            android:name=".WeekWidget$Small"
+            android:exported="false"
+            android:label="@string/widget_week_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/week_widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name=".WeekWidget$Large"
+            android:exported="false"
+            android:label="@string/widget_week_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/week_widget_large_info" />
+        </receiver>
+
+        <receiver
             android:name=".CountdownWidget"
             android:exported="false"
             android:label="@string/widget_countdown_name">
@@ -132,6 +300,30 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/countdown_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".CountdownWidget$Small"
+            android:exported="false"
+            android:label="@string/widget_countdown_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/countdown_widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name=".CountdownWidget$Large"
+            android:exported="false"
+            android:label="@string/widget_countdown_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/countdown_widget_large_info" />
         </receiver>
 
         <!-- Keeps the widgets and the habit sheet the same while the app is closed -->

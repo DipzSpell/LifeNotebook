@@ -8,14 +8,23 @@ import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** The longest running streak in big numbers, and the ones behind it. */
+/** The longest running streak in big numbers, and the ones behind it; below it when the widget is tall. */
 public class StreakWidget extends LnWidget {
+
+    /** The same widget, placed smaller or larger; see LnWidget.ALL. */
+    public static class Small extends StreakWidget {}
+
+    public static class Large extends StreakWidget {}
 
     // In dp, matching res/layout/widget_streak.xml and widget_streak_row.xml
     private static final int PADDING = 14;
     private static final int ROW_HEIGHT = 32;
 
+    private static final int TALL_HEAD = 2 * 16 + 112;
+
     private static final int LIST_FROM = 230;
+    private static final int TALL_FROM = 250;
+    private static final int LONG_NAME_FROM = 132;
 
     private static final class Streak {
 
@@ -43,7 +52,8 @@ public class StreakWidget extends LnWidget {
         JSONObject log = data == null ? null : data.optJSONObject("log");
         if (log == null || log.optJSONObject(today) == null) return signedOut(context);
 
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_streak);
+        boolean tall = height >= TALL_FROM;
+        RemoteViews views = new RemoteViews(context.getPackageName(), tall ? R.layout.widget_streak_tall : R.layout.widget_streak);
         views.setOnClickPendingIntent(android.R.id.background, openApp(context));
 
         List<Streak> streaks = new ArrayList<>();
@@ -62,10 +72,12 @@ public class StreakWidget extends LnWidget {
         views.setTextViewText(R.id.streak_count, any ? streaks.get(0).text(context) : "");
         views.setTextViewText(R.id.streak_name, any ? streaks.get(0).name : context.getString(R.string.widget_streak_none));
 
-        boolean list = width >= LIST_FROM && streaks.size() > 1;
+        views.setInt(R.id.streak_name, "setMaxLines", height >= LONG_NAME_FROM ? 2 : 1);
+
+        boolean list = (tall || width >= LIST_FROM) && streaks.size() > 1;
         views.setViewVisibility(R.id.streak_rows, list ? View.VISIBLE : View.GONE);
         views.removeAllViews(R.id.streak_rows);
-        int rows = Math.max(1, (height - 2 * PADDING) / ROW_HEIGHT);
+        int rows = Math.max(1, (height - (tall ? TALL_HEAD : 2 * PADDING)) / ROW_HEIGHT);
         for (int i = 1; list && i < streaks.size() && i <= rows; i++) {
             RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_streak_row);
             row.setTextViewText(R.id.streak_row_name, streaks.get(i).name);

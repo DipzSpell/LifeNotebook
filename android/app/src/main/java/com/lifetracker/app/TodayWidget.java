@@ -10,11 +10,17 @@ import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Today's tasks, gym, habits and water, each one tap. Two columns when wide. */
+/** Today's tasks, gym, habits and water, each one tap. Small: no water. Large: the next task and how far each kind is. Two columns when wide. */
 public class TodayWidget extends LnWidget {
+
+    /** The same widget, placed smaller or larger; see LnWidget.ALL. */
+    public static class Small extends TodayWidget {}
+
+    public static class Large extends TodayWidget {}
 
     // Heights in dp, matching res/layout/widget_today.xml and widget_item.xml
     private static final int SMALL_FRAME = 116;
+    private static final int WATER = 52;
     private static final int LARGE_FRAME = 204;
     private static final int ROW_HEIGHT = 44;
     private static final int MAX_ROWS = 12;
@@ -60,6 +66,7 @@ public class TodayWidget extends LnWidget {
 
         boolean large = width >= 280 && height >= LARGE_FRAME + 2 * ROW_HEIGHT;
         boolean wide = width >= TWO_COLUMNS_FROM;
+        boolean small = width < SMALL && height < SMALL;
         List<Item> items = items(context, day, today);
 
         views.setViewVisibility(R.id.widget_small_header, large ? View.GONE : View.VISIBLE);
@@ -73,10 +80,11 @@ public class TodayWidget extends LnWidget {
             views.setTextViewText(R.id.widget_count, count(context, items, null));
         }
 
-        int rows = Math.max(1, Math.min(MAX_ROWS, (height - (large ? LARGE_FRAME : SMALL_FRAME)) / ROW_HEIGHT));
-        drawItems(context, views, items, today, rows, wide, false);
+        int rows = Math.max(1, Math.min(MAX_ROWS, (height - (large ? LARGE_FRAME : small ? SMALL_FRAME - WATER : SMALL_FRAME)) / ROW_HEIGHT));
+        drawItems(context, views, items, today, rows, width, false);
         views.setViewVisibility(R.id.widget_message, items.isEmpty() ? View.VISIBLE : View.GONE);
 
+        views.setViewVisibility(R.id.widget_bottom, small ? View.GONE : View.VISIBLE);
         int glasses = day.optInt("water");
         int goal = data.optInt("waterGoal", 8);
         views.setTextViewText(R.id.widget_glasses, context.getString(R.string.widget_glasses, glasses, goal));
@@ -195,7 +203,8 @@ public class TodayWidget extends LnWidget {
     }
 
     /** @param onPaper dark text, for a light background */
-    static void drawItems(Context context, RemoteViews views, List<Item> items, String today, int rows, boolean wide, boolean onPaper) {
+    static void drawItems(Context context, RemoteViews views, List<Item> items, String today, int rows, int width, boolean onPaper) {
+        boolean wide = width >= TWO_COLUMNS_FROM;
         List<Item> shown = page(items, wide ? rows * 2 : rows);
 
         views.removeAllViews(R.id.widget_column_1);
@@ -206,6 +215,7 @@ public class TodayWidget extends LnWidget {
             RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_item);
             row.setTextViewText(R.id.item_name, item.name);
             row.setTextViewText(R.id.item_note, item.note);
+            row.setViewVisibility(R.id.item_note, width < SMALL ? View.GONE : View.VISIBLE); // the name needs the room
             row.setImageViewResource(R.id.item_check, item.done ? R.drawable.widget_check_on : item.missed ? R.drawable.widget_check_missed : R.drawable.widget_check_off);
             int color = item.kind.equals("task") ? R.color.widget_orange : item.kind.equals("gym") ? R.color.widget_green : R.color.widget_pink;
             row.setInt(R.id.item_check, "setColorFilter", context.getColor(onPaper ? R.color.widget_paper_accent : item.missed ? R.color.widget_missed : color));
@@ -229,10 +239,7 @@ public class TodayWidget extends LnWidget {
         views.setViewVisibility(R.id.widget_gym_week, wide && target > 0 ? View.VISIBLE : View.GONE);
         if (!wide || target == 0) return;
         JSONObject gym = data.optJSONObject("gym");
-        int done = 0;
-        String day = WidgetArt.mondayOf(today);
-        for (int i = 0; i < 7; i++, day = WidgetArt.addDays(day, 1)) if (WidgetArt.isGymDay(gym, day)) done++;
-        views.setTextViewText(R.id.widget_gym_count, context.getString(R.string.widget_gym_week, done, target));
+        views.setTextViewText(R.id.widget_gym_count, context.getString(R.string.widget_gym_week, WidgetArt.gymDays(gym, today), target));
         views.setImageViewBitmap(R.id.widget_gym_dots, WidgetArt.gymWeek(context, gym, today));
     }
 }

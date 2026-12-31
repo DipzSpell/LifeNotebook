@@ -83,6 +83,31 @@
         </LinearLayout>
     </LinearLayout>
 
+    <LinearLayout
+        android:id="@+id/water_week"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="12dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/water_week_label"
+            android:layout_width="match_parent"
+            android:layout_height="22dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/widget_water_button"
+            android:textSize="14sp" />
+
+        <ImageView
+            android:id="@+id/water_week_bars"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/widget_water_bars"
+            android:scaleType="fitCenter" />
+    </LinearLayout>
+
     <TextView
         android:id="@+id/water_add"
         android:layout_width="match_parent"

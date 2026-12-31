@@ -13,8 +13,10 @@ export const WIDGETS = [
   ['today', 'Today'], ['tasks', 'Tasks'], ['water', 'Water'], ['streak', 'Streaks'], ['week', 'This week'], ['habits', 'Habits'], ['gym', 'Gym'], ['countdown', 'Countdown'],
 ]
 
+export const SIZES = [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']]
+
 /** Ask Android to place a widget. Resolves to false if the launcher can't. */
-export const addWidgetToHome = async (widget) => (await TodayWidget.pin({ widget })).supported
+export const addWidgetToHome = async (widget, size = 'medium') => (await TodayWidget.pin({ widget, size })).supported
 
 export function useWidget({ state, uid, locked, stateRef, dispatch, recalcPoints, whenFresh }) {
   const { initialized, habits, dailyLogs, fitnessLogs, todos, countdowns, settings, sheet, plan } = state

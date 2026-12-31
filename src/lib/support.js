@@ -10,6 +10,10 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
   {
+    version: '1.16',
+    items: ['Every widget now comes in Small, Medium and Large, and shows more as you make it bigger. Small Gym and Habits are just the month'],
+  },
+  {
     version: '1.15',
     items: ['Countdowns: see how many days are left until an exam, a trip or a birthday, on Today and with a new home screen widget'],
   },

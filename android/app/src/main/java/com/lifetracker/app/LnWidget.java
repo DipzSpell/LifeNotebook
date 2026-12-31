@@ -21,10 +21,24 @@ abstract class LnWidget extends AppWidgetProvider {
     private static final String ACTION_TAP = "com.lifetracker.app.widget.TAP";
     private static final String ACTION_REFRESH = "com.lifetracker.app.widget.REFRESH";
     private static final Handler LATER = new Handler(Looper.getMainLooper());
+
+    /**
+     * Android gives a widget its first size by its class, so each has three:
+     * small, medium and large. What it shows depends only on its size now.
+     */
     private static final LnWidget[] ALL = {
-        new TodayWidget(), new HabitsWidget(), new GymWidget(), new WaterWidget(), new TasksWidget(), new StreakWidget(), new WeekWidget(),
-        new CountdownWidget(),
+        new TodayWidget(), new TodayWidget.Small(), new TodayWidget.Large(),
+        new HabitsWidget(), new HabitsWidget.Small(), new HabitsWidget.Large(),
+        new GymWidget(), new GymWidget.Small(), new GymWidget.Large(),
+        new WaterWidget(), new WaterWidget.Small(), new WaterWidget.Large(),
+        new TasksWidget(), new TasksWidget.Small(), new TasksWidget.Large(),
+        new StreakWidget(), new StreakWidget.Small(), new StreakWidget.Large(),
+        new WeekWidget(), new WeekWidget.Small(), new WeekWidget.Large(),
+        new CountdownWidget(), new CountdownWidget.Small(), new CountdownWidget.Large(),
     };
+
+    /** Below this in dp a widget shows only its main thing. */
+    static final int SMALL = 230;
 
     /**
      * @param data from WidgetStore.load; null when signed out

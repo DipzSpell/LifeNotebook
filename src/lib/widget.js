@@ -70,6 +70,7 @@ export function widgetSnapshot(state, uid, today = todayKey()) {
 
   // This month and this week. log: 1 = done, 0 = planned but not done
   const log = {}
+  const waterWeek = {}
   const gym = {}
   const monthStart = `${today.slice(0, 7)}-01`
   const monday = mondayOf(today)
@@ -79,6 +80,7 @@ export function widgetSnapshot(state, uid, today = todayKey()) {
       if (habitDone(h, day)) log[day][h.id] = 1
       else if (isDue(h, day)) log[day][h.id] = 0
     }
+    if (day >= monday && day < today) waterWeek[day] = waterOn(state, day)
     const status = gymOn(state, day)
     if (status) gym[day] = status
   }
@@ -94,6 +96,7 @@ export function widgetSnapshot(state, uid, today = todayKey()) {
     countdowns: (state.countdowns || []).map(({ name, icon, date, yearly, first }) => ({ name, icon, date, yearly, first })),
     habits: habits.map(h => ({ id: h.id, name: h.name, icon: h.icon, streak: streakOn(h, today, isDone(h, today)) })),
     log,
+    waterWeek,
     gym,
     gymTarget: state.habits[GYM_HABIT] ? timesPerWeek(state.habits[GYM_HABIT].schedule) : 0,
     // For SheetSyncJob.java, which talks to the sheet while the app is closed.

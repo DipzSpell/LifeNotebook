@@ -78,6 +78,10 @@
     <string name="widget_gym_in">Gym in %1$s</string>
     <string name="widget_gym_done">Done</string>
     <string name="widget_gym_is_done">✓ Done today</string>
+    <string name="widget_gym_is_done_short">✓ Done</string>
+    <string name="widget_gym_plan">Today: %1$s</string>
+    <string name="widget_gym_none">Today: rest</string>
+    <string name="widget_this_week">This week %1$d/%2$d</string>
     <string name="widget_gym_undo">Undo</string>
     <string name="widget_gym_month">Calendar of gym days</string>
     <string name="widget_water_name">Water</string>
@@ -85,6 +89,11 @@
     <string name="widget_water_button">+ 1 glass</string>
     <string name="widget_of">of %1$d</string>
     <string name="widget_water_reached">Goal reached 🎉</string>
+    <string name="widget_water_bars">Bars of how much water you drank each day this week</string>
+    <plurals name="widget_water_week">
+        <item quantity="one">This week · goal reached on %1$d day</item>
+        <item quantity="other">This week · goal reached on %1$d days</item>
+    </plurals>
     <plurals name="widget_water_left">
         <item quantity="one">%d glass to go</item>
         <item quantity="other">%d glasses to go</item>
@@ -103,6 +112,7 @@
 
     <string name="widget_week_name">This week</string>
     <string name="widget_week_description">How full each day of this week was.</string>
+    <string name="widget_week_percent">This week · %1$d%%</string>
     <string name="widget_week_bars">Bars of how many habits were done each day this week</string>
 
     <string name="widget_countdown_name">Countdown</string>

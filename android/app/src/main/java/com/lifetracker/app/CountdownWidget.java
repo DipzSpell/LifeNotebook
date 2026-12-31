@@ -13,14 +13,22 @@ import java.util.Locale;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Days left until a date in big numbers, and the dates after it. Counts by the rules of src/lib/countdowns.js. */
+/** Days left until a date in big numbers, and the dates after it; below it when the widget is tall. Counts by the rules of src/lib/countdowns.js. */
 public class CountdownWidget extends LnWidget {
+
+    /** The same widget, placed smaller or larger; see LnWidget.ALL. */
+    public static class Small extends CountdownWidget {}
+
+    public static class Large extends CountdownWidget {}
 
     // In dp, matching res/layout/widget_countdown.xml and widget_countdown_row.xml
     private static final int PADDING = 14;
     private static final int ROW_HEIGHT = 44;
 
+    private static final int TALL_HEAD = 2 * 16 + 144;
+
     private static final int LIST_FROM = 230;
+    private static final int TALL_FROM = 250;
     private static final int ICON_FROM = 119;
     private static final int DATE_FROM = 139;
     private static final int LONG_NAME_FROM = 161;
@@ -51,7 +59,8 @@ public class CountdownWidget extends LnWidget {
         JSONArray saved = data == null ? null : data.optJSONArray("countdowns");
         if (saved == null) return signedOut(context);
 
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_countdown);
+        boolean tall = height >= TALL_FROM;
+        RemoteViews views = new RemoteViews(context.getPackageName(), tall ? R.layout.widget_countdown_tall : R.layout.widget_countdown);
         views.setOnClickPendingIntent(android.R.id.background, openPage(context, "/countdowns"));
 
         List<Countdown> list = new ArrayList<>();
@@ -74,14 +83,15 @@ public class CountdownWidget extends LnWidget {
         views.setViewVisibility(R.id.countdown_date, any && height >= DATE_FROM ? View.VISIBLE : View.GONE);
         views.setTextViewText(R.id.countdown_date, any ? TodayWidget.date(main.day, "EEEdMMMyyyy") : "");
 
-        boolean more = width >= LIST_FROM && list.size() > 1;
+        boolean more = (tall || width >= LIST_FROM) && list.size() > 1;
         views.setViewVisibility(R.id.countdown_rows, more ? View.VISIBLE : View.GONE);
         views.removeAllViews(R.id.countdown_rows);
-        int rows = Math.max(1, (height - 2 * PADDING) / ROW_HEIGHT);
+        int rows = Math.max(1, (height - (tall ? TALL_HEAD : 2 * PADDING)) / ROW_HEIGHT);
         for (int i = 1; more && i < list.size() && i <= rows; i++) {
             RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_countdown_row);
             row.setTextViewText(R.id.countdown_row_name, (list.get(i).icon + " " + list.get(i).name).trim());
-            row.setTextViewText(R.id.countdown_row_days, list.get(i).text(context));
+            String days = list.get(i).text(context);
+            row.setTextViewText(R.id.countdown_row_days, tall ? days + " · " + TodayWidget.date(list.get(i).day, "dMMM") : days);
             views.addView(R.id.countdown_rows, row);
         }
         return views;

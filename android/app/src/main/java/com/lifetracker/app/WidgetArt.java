@@ -102,8 +102,13 @@ final class WidgetArt {
         return bitmap;
     }
 
+    /** For bars: empty, full, today's, and the letters of today and the other days. */
+    static final int[] ON_LIGHT = { R.color.widget_week_track, R.color.widget_week_fill, R.color.widget_week_today, R.color.widget_ink, R.color.widget_ink_soft };
+    static final int[] ON_DARK = { R.color.widget_track, R.color.widget_green, R.color.widget_green, R.color.widget_orange, R.color.widget_text_soft };
+    static final int[] ON_WATER = { R.color.widget_water_track, R.color.widget_water_fill, R.color.widget_water_button, R.color.widget_text, R.color.widget_water_button };
+
     /** Seven bars, 0 to 1 each, over the days' first letters. */
-    static Bitmap bars(Context context, float[] shares, int today, int width, int height) {
+    static Bitmap bars(Context context, float[] shares, int today, int width, int height, int[] colors) {
         float dp = context.getResources().getDisplayMetrics().density;
         Bitmap bitmap = Bitmap.createBitmap(Math.round(width * dp), Math.round(height * dp), Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
@@ -117,15 +122,15 @@ final class WidgetArt {
         float round = Math.min(bar / 2, 9 * dp);
         for (int i = 0; i < 7; i++) {
             float x = slot * (i + 0.5f);
-            paint.setColor(context.getColor(R.color.widget_week_track));
+            paint.setColor(context.getColor(colors[0]));
             canvas.drawRoundRect(x - bar / 2, 0, x + bar / 2, bottom, round, round, paint);
             if (shares[i] > 0) {
-                paint.setColor(context.getColor(i == today ? R.color.widget_week_today : R.color.widget_week_fill));
+                paint.setColor(context.getColor(colors[i == today ? 2 : 1]));
                 canvas.drawRoundRect(x - bar / 2, bottom - Math.max(2 * round, bottom * shares[i]), x + bar / 2, bottom, round, round, paint);
             }
             String name = names[(i + 1) % 7 + 1];
             paint.setFakeBoldText(i == today);
-            paint.setColor(context.getColor(i == today ? R.color.widget_ink : R.color.widget_ink_soft));
+            paint.setColor(context.getColor(colors[i == today ? 3 : 4]));
             text(canvas, paint, name.isEmpty() ? "" : name.substring(0, name.offsetByCodePoints(0, 1)), x, (height - 8) * dp);
         }
         return bitmap;
@@ -139,6 +144,14 @@ final class WidgetArt {
     static boolean isGymDay(JSONObject gym, String day) {
         String status = gym == null ? "" : gym.optString(day);
         return status.equals("done") || status.equals("workout");
+    }
+
+    /** Gym days in the week of that day. */
+    static int gymDays(JSONObject gym, String today) {
+        int done = 0;
+        String day = mondayOf(today);
+        for (int i = 0; i < 7; i++, day = addDays(day, 1)) if (isGymDay(gym, day)) done++;
+        return done;
     }
 
     static String mondayOf(String day) {

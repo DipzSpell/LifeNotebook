@@ -12,6 +12,11 @@ import org.json.JSONObject;
 /** Only tasks: late ones, today's, and then what comes next. */
 public class TasksWidget extends LnWidget {
 
+    /** The same widget, placed smaller or larger; see LnWidget.ALL. */
+    public static class Small extends TasksWidget {}
+
+    public static class Large extends TasksWidget {}
+
     // Heights in dp, matching res/layout/widget_tasks.xml and widget_item.xml
     private static final int FRAME = 66;
     private static final int ROW_HEIGHT = 44;
@@ -24,6 +29,7 @@ public class TasksWidget extends LnWidget {
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_tasks);
         views.setOnClickPendingIntent(android.R.id.background, openApp(context));
+        views.setViewVisibility(R.id.tasks_date, width < SMALL ? View.INVISIBLE : View.VISIBLE); // it also pushes the count to the end
         views.setTextViewText(R.id.tasks_date, TodayWidget.date(today, "EEEdMMM"));
 
         List<TodayWidget.Item> items = TodayWidget.items(context, day, today);
@@ -43,7 +49,7 @@ public class TasksWidget extends LnWidget {
         }
 
         int rows = Math.max(1, Math.min(MAX_ROWS, (height - FRAME) / ROW_HEIGHT));
-        TodayWidget.drawItems(context, views, items, today, rows, width >= TodayWidget.TWO_COLUMNS_FROM, true);
+        TodayWidget.drawItems(context, views, items, today, rows, width, true);
         views.setViewVisibility(R.id.tasks_empty, items.isEmpty() ? View.VISIBLE : View.GONE);
         return views;
     }

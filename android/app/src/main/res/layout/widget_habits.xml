@@ -49,9 +49,34 @@
         <ImageView
             android:id="@+id/habits_month"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:contentDescription="@string/widget_habits_month"
             android:scaleType="fitStart" />
+
+        <LinearLayout
+            android:id="@+id/habits_week"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="12dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/habits_week_label"
+                android:layout_width="match_parent"
+                android:layout_height="22dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/widget_text_soft"
+                android:textSize="14sp" />
+
+            <ImageView
+                android:id="@+id/habits_week_bars"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/widget_week_bars"
+                android:scaleType="fitStart" />
+        </LinearLayout>
     </LinearLayout>
 
     <FrameLayout

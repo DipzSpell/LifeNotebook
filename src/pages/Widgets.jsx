@@ -1,38 +1,67 @@
 /** Widgets.jsx — add the Android home screen widgets, or say what is needed for them. */
+import { useState } from 'react'
 import { Download, Lock, Plus, Smartphone } from 'lucide-react'
-import { WIDGETS, addWidgetToHome, hasWidget } from '../hooks/useWidget'
+import { SIZES, WIDGETS, addWidgetToHome, hasWidget } from '../hooks/useWidget'
 import { FREE_WIDGETS } from '../lib/plans'
 import { useApp } from '../context/AppContext'
 import { Link } from 'react-router-dom'
 import { openInstall, useInstall } from '../lib/install'
 import Section from '../components/ui/Section'
 import Toast, { useToast } from '../components/ui/Toast'
-import today from '../assets/widgets/today.png'
-import habits from '../assets/widgets/habits.png'
-import gym from '../assets/widgets/gym.png'
-import water from '../assets/widgets/water.png'
-import tasks from '../assets/widgets/tasks.png'
-import streak from '../assets/widgets/streak.png'
-import countdown from '../assets/widgets/countdown.png'
-import week from '../assets/widgets/week.png'
+
+const PICTURES = import.meta.glob('../assets/widgets/*.{png,webp}', { eager: true, import: 'default' })
+const picture = (widget, size) => PICTURES[size === 'medium' ? `../assets/widgets/${widget}.png` : `../assets/widgets/${widget}-${size}.webp`]
 
 const ABOUT = {
-  today: { image: today, text: 'Today’s tasks, habits and water. Tap a habit once for done, again for missed, and a third time to clear it.' },
-  habits: { image: habits, text: 'Your habits for the month.' },
-  gym: { image: gym, text: 'Gym days, with a button for today.' },
-  water: { image: water, text: 'Fills up as you drink. One tap adds a glass.' },
-  tasks: { image: tasks, text: 'Late, today’s and coming tasks. Tap one to tick it off.' },
-  streak: { image: streak, text: 'Your longest running streaks.' },
-  countdown: { image: countdown, text: 'Days left until your exam, trip or a birthday. Add the dates in More → Countdowns.' },
-  week: { image: week, text: 'How full each day of this week was.' },
+  today: {
+    text: 'Tap a habit once for done, again for missed, and a third time to clear it.',
+    small: 'The next tasks and habits.', medium: 'Tasks, habits and water.', large: 'Your next task, how far you are, and a longer list with water.',
+  },
+  tasks: { text: 'Tap a task to tick it off.', small: 'The first few tasks.', medium: 'Late, today’s and coming tasks.', large: 'A longer list of late, today’s and coming tasks.' },
+  water: { text: 'One tap adds a glass.', small: 'A glass that fills up as you drink.', medium: 'The glass, and how much is left.', large: 'Also how much you drank each day this week.' },
+  streak: { small: 'Your longest running streak.', medium: 'The longest one, and the next few.', large: 'All your running streaks that fit.' },
+  week: { small: 'How full each day of this week was.', medium: 'How full each day was, with larger bars.', large: 'Also how often you did each habit this week.' },
+  habits: { small: 'Only the month, with how full each day was.', medium: 'The month and your average.', large: 'The month, your average, this week, and how often you did each habit.' },
+  gym: { small: 'Only the month, with your gym days in green.', medium: 'The month, with a button for today.', large: 'The month, this week, today’s plan and the button.' },
+  countdown: { text: 'Add the dates in More → Countdowns.', small: 'Days left until one date.', medium: 'One large, and the next ones beside it.', large: 'One large, and more dates below it.' },
+}
+
+function WidgetCard({ widget, name, locked, onAdd }) {
+  const [size, setSize] = useState('medium')
+  const { text } = ABOUT[widget]
+
+  return (
+    <Section title={name}>
+      <div className="segmented max-w-sm" role="group" aria-label={`Size of the ${name} widget`}>
+        {SIZES.map(([id, label]) => (
+          <button key={id} id={`size-${widget}-${id}`} type="button" aria-pressed={size === id} onClick={() => setSize(id)}>{label}</button>
+        ))}
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-4">
+        <div className="w-[220px] max-w-full h-[200px] flex items-center">
+          <img src={picture(widget, size)} alt="" className={size === 'small' ? 'w-[130px]' : 'max-w-full max-h-full'} />
+        </div>
+        <div className="flex-1 min-w-[180px] space-y-3">
+          <p className="text-[15px]" aria-live="polite" style={{ color: 'var(--text-primary)' }}>{ABOUT[widget][size]}{text && ` ${text}`}</p>
+          {locked ? (
+            <Link id={`pro-widget-${widget}`} to="/plans" className="glass-btn px-4 text-sm font-bold"><Lock size={16} aria-hidden="true" /> Part of Pro</Link>
+          ) : hasWidget && (
+            <button id={`add-widget-${widget}`} onClick={() => onAdd(widget, size)} className="glass-btn glass-btn-accent px-4 text-sm font-bold">
+              <Plus size={18} aria-hidden="true" /> Add to home screen
+            </button>
+          )}
+        </div>
+      </div>
+    </Section>
+  )
 }
 
 export default function Widgets() {
   const { toasts, addToast, removeToast } = useToast()
   const { way } = useInstall()
   const { pro } = useApp()
-  const add = async (widget) => {
-    const asked = await addWidgetToHome(widget).catch(() => false)
+  const add = async (widget, size) => {
+    const asked = await addWidgetToHome(widget, size).catch(() => false)
     if (!asked) addToast('Your home screen doesn’t allow this. Add it by hand, as explained below.', 'info')
   }
 
@@ -57,26 +86,13 @@ export default function Widgets() {
       )}
 
       {WIDGETS.map(([widget, name]) => (
-        <Section key={widget} title={name}>
-          <div className="flex flex-wrap items-center gap-4">
-            <img src={ABOUT[widget].image} alt="" className="w-[220px] max-w-full" />
-            <div className="flex-1 min-w-[180px] space-y-3">
-              <p className="text-[15px]" style={{ color: 'var(--text-primary)' }}>{ABOUT[widget].text}</p>
-              {pro.locked && !FREE_WIDGETS.includes(widget) ? (
-                <Link id={`pro-widget-${widget}`} to="/plans" className="glass-btn px-4 text-sm font-bold"><Lock size={16} aria-hidden="true" /> Part of Pro</Link>
-              ) : hasWidget && (
-                <button id={`add-widget-${widget}`} onClick={() => add(widget)} className="glass-btn glass-btn-accent px-4 text-sm font-bold">
-                  <Plus size={18} aria-hidden="true" /> Add to home screen
-                </button>
-              )}
-            </div>
-          </div>
-        </Section>
+        <WidgetCard key={widget} widget={widget} name={name} locked={pro.locked && !FREE_WIDGETS.includes(widget)} onAdd={add} />
       ))}
 
       {hasWidget && (
         <Section title="Add one by hand">
           <p className="text-[15px]" style={{ color: 'var(--text-primary)' }}>Hold an empty spot on your home screen, tap Widgets, and look for LNbook. If there is no room, use an empty home screen page.</p>
+          <p className="text-[15px] mt-2" style={{ color: 'var(--text-primary)' }}>To change the size later, hold the widget and drag its edges. A smaller one shows less, a larger one shows more.</p>
         </Section>
       )}
       <Toast toasts={toasts} removeToast={removeToast} />
