@@ -48,6 +48,10 @@
     <color name="widget_study_fill">#E0709B</color>
     <color name="widget_study_soft">#FFDCE8</color>
 
+    <!-- Days with one mistake, and with more -->
+    <color name="widget_mistake">#A63D45</color>
+    <color name="widget_mistake_two">#FF8A80</color>
+
     <string name="widget_name">Today</string>
     <string name="widget_description">Tick off tasks and habits, and count water.</string>
     <string name="widget_habits_name">Habits this month</string>
@@ -139,6 +143,66 @@
     <string name="widget_minutes">%1$dm</string>
     <string name="widget_hours">%1$dh</string>
     <string name="widget_hours_minutes">%1$dh %2$dm</string>
+
+    <!-- The black Study widgets, and the ring on the sky of the goal -->
+    <color name="widget_black">#141216</color>
+    <color name="widget_ring_on_black">#36323B</color>
+    <color name="widget_ring_on_sky">#40FFFFFF</color>
+
+    <string name="widget_focus_name">Focus timer</string>
+    <string name="widget_focus_description">Start studying, take a break or stop, right here.</string>
+    <string name="widget_focus_today">Time focused today</string>
+    <string name="widget_focus_over">Time is up. Take a break?</string>
+    <string name="widget_focus_break_over">The break is over</string>
+    <string name="widget_focus_paused">Left, paused</string>
+    <string name="widget_focus_break">Break</string>
+    <string name="widget_focus_break_for">Break, %1$s</string>
+    <string name="widget_focus_until">%1$s · until %2$s</string>
+    <string name="widget_focus_start">Start focus</string>
+    <string name="widget_focus_start_short">Start</string>
+    <string name="widget_focus_go_on">Go on</string>
+    <string name="widget_focus_stop">Stop</string>
+    <string name="widget_focus_week">Bars of how long you studied each day this week</string>
+    <string name="notice_channel">Reminders</string>
+    <string name="notice_channel_about">Tasks, daily log and streak reminders</string>
+    <string name="notice_study_over">Study time is up ✍️</string>
+    <string name="notice_break_over">Break is over ☕</string>
+    <string name="notice_study_done">%1$s of %2$s done. Take a break.</string>
+    <string name="notice_next">Ready for the next one?</string>
+
+    <string name="widget_goal_name">Study goal</string>
+    <string name="widget_goal_description">A ring that fills up to your daily study goal.</string>
+    <string name="widget_goal_of">of %1$s</string>
+    <string name="widget_goal_ready">Ready to start?</string>
+    <string name="widget_goal_left">%1$s to go</string>
+    <string name="widget_goal_studying">Keep going!</string>
+    <string name="widget_goal_resting">Enjoy your break</string>
+    <string name="widget_goal_sleeping">Rest well</string>
+    <string name="widget_goal_reached">Goal reached!</string>
+
+    <string name="widget_subjects_name">Study by subject</string>
+    <string name="widget_subjects_description">How your study time today is split over the subjects.</string>
+    <string name="widget_subjects_today">Studied today</string>
+    <string name="widget_subjects_none">Nothing yet</string>
+    <string name="widget_subjects_others">Others</string>
+
+    <string name="widget_studymonth_name">Study month</string>
+    <string name="widget_studymonth_description">The month, with a ring for each day that fills up to your study goal.</string>
+    <string name="widget_month_sum">%1$s, goal reached on %2$s</string>
+
+    <string name="widget_mistakes_name">Mistakes</string>
+    <string name="widget_mistakes_description">The days you made a mistake this month, with a button to add one.</string>
+    <string name="widget_mistakes_in">Mistakes in %1$s</string>
+    <string name="widget_mistakes_since">%1$s since the last</string>
+    <string name="widget_mistakes_last">Last one</string>
+    <string name="widget_mistakes_today">Today</string>
+    <string name="widget_mistakes_last_today">Last one today</string>
+    <string name="widget_mistakes_since_label">Since the last one</string>
+    <string name="widget_mistakes_add">+ Mistake today</string>
+    <string name="widget_mistakes_add_short">+ 1</string>
+    <string name="widget_mistakes_add_spoken">Add a mistake today</string>
+    <string name="widget_mistakes_undo_spoken">Take back today’s last mistake</string>
+    <string name="widget_mistakes_bars">Bars of how many mistakes you made in each of the last six months</string>
 
     <plurals name="widget_days">
         <item quantity="one">%1$d day</item>

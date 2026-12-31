@@ -1,7 +1,8 @@
 /** Widgets.jsx — add the Android home screen widgets, or say what is needed for them. */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Download, Lock, Plus, Smartphone } from 'lucide-react'
 import { SIZES, WIDGETS, addWidgetToHome, hasWidget } from '../hooks/useWidget'
+import { hasExactAlarms, openExactAlarmSettings } from '../lib/notifications'
 import { FREE_WIDGETS } from '../lib/plans'
 import { useApp } from '../context/AppContext'
 import { Link } from 'react-router-dom'
@@ -24,7 +25,29 @@ const ABOUT = {
   habits: { small: 'Only the month, with how full each day was.', medium: 'The month and your average.', large: 'The month, your average, this week, and how often you did each habit.' },
   gym: { small: 'Only the month, with your gym days in green.', medium: 'The month, with a button for today.', large: 'The month, this week, today’s plan and the button.' },
   study: { small: 'How long you studied today, and until when the timer runs.', medium: 'Also how long you studied each day this week.', large: 'Today, this week, and the time for each subject.' },
+  focus: { text: 'Start, take a break or stop without opening the app. The length and the break come from the Study settings.', small: 'The time, and the buttons.', medium: 'The running clock, the subject and larger buttons.', large: 'Also how long you studied each day this week.' },
+  goal: { small: 'A ring that fills up to your daily goal.', medium: 'The ring, and a little notebook that studies, rests and celebrates with you.', large: 'The same, larger.' },
+  subjects: { small: 'How today’s study time is split, as a ring.', medium: 'The ring, with the time for each subject.', large: 'A larger ring, and more subjects below it.' },
+  studymonth: { small: 'The month, with a ring for each day that fills up to your goal.', medium: 'The same with its name.', large: 'Also the hours this month, and on how many days you reached the goal.' },
+  mistakes: { small: 'Only the month, with your mistake days in red.', medium: 'The month and how many, with a button to add one or undo it.', large: 'The month, the last six months, the days since the last one, and the buttons.' },
   countdown: { text: 'Add the dates in More → Countdowns.', small: 'Days left until one date.', medium: 'One large, and the next ones beside it.', large: 'One large, and more dates below it.' },
+}
+
+/** The clock of the Focus timer needs an alarm at the exact end; without it the widget shows until when. */
+function ExactAlarmHint() {
+  const [allowed, setAllowed] = useState(true)
+  useEffect(() => {
+    const check = () => { hasExactAlarms().then(setAllowed).catch(() => {}) }
+    check()
+    document.addEventListener('visibilitychange', check)
+    return () => document.removeEventListener('visibilitychange', check)
+  }, [])
+  if (allowed) return null
+  return (
+    <p id="focus-exact" className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+      For a running clock on the widget, <button type="button" className="font-semibold underline" onClick={openExactAlarmSettings}>allow “Alarms &amp; reminders”</button>. Until then it shows when the time is up.
+    </p>
+  )
 }
 
 function WidgetCard({ widget, name, locked, onAdd }) {
@@ -51,6 +74,7 @@ function WidgetCard({ widget, name, locked, onAdd }) {
               <Plus size={18} aria-hidden="true" /> Add to home screen
             </button>
           )}
+          {widget === 'focus' && !locked && hasWidget && <ExactAlarmHint />}
         </div>
       </div>
     </Section>

@@ -17,16 +17,21 @@ import java.util.Set;
 public class TodayWidgetPlugin extends Plugin {
 
     /** Small, medium, large. The names used in src/hooks/useWidget.js. */
-    private static final Map<String, Class<?>[]> WIDGETS = Map.of(
-        "today", new Class<?>[] { TodayWidget.Small.class, TodayWidget.class, TodayWidget.Large.class },
-        "habits", new Class<?>[] { HabitsWidget.Small.class, HabitsWidget.class, HabitsWidget.Large.class },
-        "gym", new Class<?>[] { GymWidget.Small.class, GymWidget.class, GymWidget.Large.class },
-        "water", new Class<?>[] { WaterWidget.Small.class, WaterWidget.class, WaterWidget.Large.class },
-        "tasks", new Class<?>[] { TasksWidget.Small.class, TasksWidget.class, TasksWidget.Large.class },
-        "streak", new Class<?>[] { StreakWidget.Small.class, StreakWidget.class, StreakWidget.Large.class },
-        "week", new Class<?>[] { WeekWidget.Small.class, WeekWidget.class, WeekWidget.Large.class },
-        "countdown", new Class<?>[] { CountdownWidget.Small.class, CountdownWidget.class, CountdownWidget.Large.class },
-        "study", new Class<?>[] { StudyWidget.Small.class, StudyWidget.class, StudyWidget.Large.class }
+    private static final Map<String, Class<?>[]> WIDGETS = Map.ofEntries(
+        Map.entry("today", new Class<?>[] { TodayWidget.Small.class, TodayWidget.class, TodayWidget.Large.class }),
+        Map.entry("habits", new Class<?>[] { HabitsWidget.Small.class, HabitsWidget.class, HabitsWidget.Large.class }),
+        Map.entry("gym", new Class<?>[] { GymWidget.Small.class, GymWidget.class, GymWidget.Large.class }),
+        Map.entry("water", new Class<?>[] { WaterWidget.Small.class, WaterWidget.class, WaterWidget.Large.class }),
+        Map.entry("tasks", new Class<?>[] { TasksWidget.Small.class, TasksWidget.class, TasksWidget.Large.class }),
+        Map.entry("streak", new Class<?>[] { StreakWidget.Small.class, StreakWidget.class, StreakWidget.Large.class }),
+        Map.entry("week", new Class<?>[] { WeekWidget.Small.class, WeekWidget.class, WeekWidget.Large.class }),
+        Map.entry("countdown", new Class<?>[] { CountdownWidget.Small.class, CountdownWidget.class, CountdownWidget.Large.class }),
+        Map.entry("study", new Class<?>[] { StudyWidget.Small.class, StudyWidget.class, StudyWidget.Large.class }),
+        Map.entry("focus", new Class<?>[] { FocusWidget.Small.class, FocusWidget.class, FocusWidget.Large.class }),
+        Map.entry("goal", new Class<?>[] { StudyGoalWidget.Small.class, StudyGoalWidget.class, StudyGoalWidget.Large.class }),
+        Map.entry("subjects", new Class<?>[] { StudySubjectsWidget.Small.class, StudySubjectsWidget.class, StudySubjectsWidget.Large.class }),
+        Map.entry("studymonth", new Class<?>[] { StudyMonthWidget.Small.class, StudyMonthWidget.class, StudyMonthWidget.Large.class }),
+        Map.entry("mistakes", new Class<?>[] { MistakesWidget.Small.class, MistakesWidget.class, MistakesWidget.Large.class })
     );
 
     @PluginMethod

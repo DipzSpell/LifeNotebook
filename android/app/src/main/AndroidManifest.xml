@@ -362,6 +362,186 @@
                 android:resource="@xml/study_widget_large_info" />
         </receiver>
 
+        <receiver
+            android:name=".FocusWidget"
+            android:exported="false"
+            android:label="@string/widget_focus_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/focus_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".FocusWidget$Small"
+            android:exported="false"
+            android:label="@string/widget_focus_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/focus_widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name=".FocusWidget$Large"
+            android:exported="false"
+            android:label="@string/widget_focus_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/focus_widget_large_info" />
+        </receiver>
+
+        <receiver
+            android:name=".StudyGoalWidget"
+            android:exported="false"
+            android:label="@string/widget_goal_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/goal_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".StudyGoalWidget$Small"
+            android:exported="false"
+            android:label="@string/widget_goal_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/goal_widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name=".StudyGoalWidget$Large"
+            android:exported="false"
+            android:label="@string/widget_goal_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/goal_widget_large_info" />
+        </receiver>
+
+        <receiver
+            android:name=".StudySubjectsWidget"
+            android:exported="false"
+            android:label="@string/widget_subjects_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/subjects_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".StudySubjectsWidget$Small"
+            android:exported="false"
+            android:label="@string/widget_subjects_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/subjects_widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name=".StudySubjectsWidget$Large"
+            android:exported="false"
+            android:label="@string/widget_subjects_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/subjects_widget_large_info" />
+        </receiver>
+
+        <receiver
+            android:name=".StudyMonthWidget"
+            android:exported="false"
+            android:label="@string/widget_studymonth_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/studymonth_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".StudyMonthWidget$Small"
+            android:exported="false"
+            android:label="@string/widget_studymonth_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/studymonth_widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name=".StudyMonthWidget$Large"
+            android:exported="false"
+            android:label="@string/widget_studymonth_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/studymonth_widget_large_info" />
+        </receiver>
+
+        <receiver
+            android:name=".MistakesWidget"
+            android:exported="false"
+            android:label="@string/widget_mistakes_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/mistakes_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".MistakesWidget$Small"
+            android:exported="false"
+            android:label="@string/widget_mistakes_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/mistakes_widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name=".MistakesWidget$Large"
+            android:exported="false"
+            android:label="@string/widget_mistakes_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/mistakes_widget_large_info" />
+        </receiver>
+
         <!-- Keeps the widgets and the habit sheet the same while the app is closed -->
         <service
             android:name=".SheetSyncJob"

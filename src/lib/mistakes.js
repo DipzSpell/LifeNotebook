@@ -88,6 +88,40 @@ export function yearStats(mistakes, year, today = todayKey()) {
   }
 }
 
+/**
+ * For MistakesWidget.java: { [day]: count } of this month and of the last two days
+ * that have one (undoing today's brings the one before back), the last six months,
+ * and how many of today's can be undone there: those without a note.
+ */
+export function mistakeSnapshot(mistakes, today = todayKey()) {
+  const known = Object.keys(mistakes).filter(day => day <= today).sort()
+  const shown = new Set([...known.filter(day => monthOf(day) === monthOf(today)), ...known.slice(-2)])
+  return {
+    days: Object.fromEntries([...shown].map(day => [day, mistakes[day].length])),
+    months: Object.fromEntries([5, 4, 3, 2, 1, 0].map(n => addMonths(monthOf(today), -n)).map(month => [month, countIn(mistakes, month)])),
+    today,
+    undo: (mistakes[today] || []).filter(m => !m.note.trim()).length,
+  }
+}
+
+/** Taps on that widget, oldest first, as reducer actions. One added and undone there leaves nothing. */
+export function mistakeActions(mistakes, taps) {
+  const actions = []
+  for (const day of new Set(taps.map(t => t.date))) {
+    const plain = (mistakes[day] || []).filter(m => !m.note.trim()).map(m => m.id)
+    const added = []
+    for (const tap of taps.filter(t => t.date === day)) {
+      const id = `mistake_${tap.id}`
+      if (tap.done) {
+        if (!mistakes[day]?.some(m => m.id === id)) added.push(id)
+      } else if (added.length) added.pop()
+      else if (plain.length) actions.push({ type: 'DELETE_MISTAKE', payload: { day, id: plain.pop() } })
+    }
+    actions.push(...added.map(id => ({ type: 'ADD_MISTAKE', payload: { day, id } })))
+  }
+  return actions
+}
+
 export const percent = (share) => `${(share * 100).toFixed(1)}%`
 
 // ── Many dates at once ──

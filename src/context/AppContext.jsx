@@ -617,7 +617,7 @@ export function AppProvider({ children }) {
   const watch = useWatchSync({
     uid, locked: pro.locked, initialized: state.initialized, stateRef, dispatch, recalcPoints, whenFresh,
   })
-  useWidget({ state, study: studyTimer.study, timer, uid, locked: pro.locked, stateRef, dispatch, recalcPoints, whenFresh })
+  useWidget({ state, study: studyTimer.study, timer, pressed: studyTimer.pressed, uid, locked: pro.locked, stateRef, dispatch, recalcPoints, whenFresh })
   const sheetSync = useSheetSync({ state, uid, locked: pro.locked, stateRef, dispatch, recalcPoints, whenFresh })
 
   const markAllNotificationsRead = useCallback(() => {

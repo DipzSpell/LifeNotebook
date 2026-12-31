@@ -27,6 +27,10 @@ final class WidgetStore {
     /** The sheet's last answer to SheetSyncJob, if newer than the snapshot. */
     private static final String SHEET = "sheet";
 
+    /** End of the last study timer that was told with a notification. */
+    private static final String NOTICED = "noticed";
+    private static final long DOUBLE_TAP_MS = 700;
+
     private WidgetStore() {}
 
     static String today() {
@@ -85,7 +89,8 @@ final class WidgetStore {
 
     /** When the study timer runs out; 0 if none is running. */
     static long studyEnds(Context context) {
-        JSONObject study = snapshot(context).optJSONObject("study");
+        JSONObject data = load(context);
+        JSONObject study = data == null ? null : data.optJSONObject("study");
         JSONObject timer = study == null ? null : study.optJSONObject("timer");
         return timer == null ? 0 : timer.optLong("ends");
     }
@@ -118,7 +123,7 @@ final class WidgetStore {
         prefs(context).edit().putString(SHEET, answer.toString()).putString(TAPS, taps.toString()).commit();
     }
 
-    /** @param kind habit, task, gym or water; @param id of the habit or task, else null */
+    /** @param kind habit, task, gym, water or mistake; @param id of the habit or task, else null */
     static synchronized void addTap(Context context, String date, String kind, String id, boolean done, boolean missed) {
         String uid = snapshot(context).optString("uid");
         if (uid.isEmpty()) return;
@@ -139,6 +144,47 @@ final class WidgetStore {
         }
     }
 
+    /** @param what focus, break, resume or stop. False when nothing comes of it. */
+    static synchronized boolean addStudyTap(Context context, String what) {
+        JSONObject data = load(context);
+        JSONObject study = data == null ? null : data.optJSONObject("study");
+        if (study == null) return false;
+        long now = System.currentTimeMillis();
+        JSONArray taps = taps(context);
+        JSONObject last = taps.optJSONObject(taps.length() - 1);
+        // A double tap would press the button that takes its place
+        if (last != null && last.optString("kind").equals("study") && Math.abs(now - last.optLong("at")) < DOUBLE_TAP_MS) return false;
+        try {
+            JSONObject tap = new JSONObject()
+                .put("id", UUID.randomUUID().toString())
+                .put("uid", data.optString("uid"))
+                .put("date", today())
+                .put("at", now)
+                .put("kind", "study")
+                .put("do", what)
+                .put("minutes", Math.max(1, study.optInt(what.equals("break") ? "rest" : "focus", 25)));
+            JSONObject next = study.optJSONObject("next");
+            if (next != null && what.equals("focus")) tap.put("subject", next.opt("id")).put("name", next.optString("name"));
+            prefs(context).edit().putString(TAPS, taps.put(tap).toString()).commit();
+            return true;
+        } catch (JSONException e) {
+            throw new IllegalStateException(e); // only for non-finite numbers
+        }
+    }
+
+    /** The app's own notification for the end of its timer; 0 for none. */
+    static int studyNotice(Context context) {
+        JSONObject study = snapshot(context).optJSONObject("study");
+        JSONObject timer = study == null ? null : study.optJSONObject("timer");
+        return timer == null ? 0 : timer.optInt("notice");
+    }
+
+    /** True once for each end of a timer. */
+    static synchronized boolean firstNotice(Context context, long end) {
+        if (prefs(context).getLong(NOTICED, 0) == end) return false;
+        return prefs(context).edit().putLong(NOTICED, end).commit();
+    }
+
     /**
      * The snapshot with waiting taps worked in. Habits and tasks they changed
      * have the time of the last tap in "tapped", and in "wasMarked" whether the
@@ -156,6 +202,7 @@ final class WidgetStore {
                 if (fromSheet && tap.optBoolean("sent")) continue; // the sheet's answer has it already
                 apply(data, tap);
             }
+            StudyData.settle(data.optJSONObject("study"), System.currentTimeMillis());
         } catch (JSONException e) {
             throw new IllegalStateException(e); // only for null keys
         }
@@ -263,6 +310,12 @@ final class WidgetStore {
             case "water":
                 if (day != null) day.put("water", day.optInt("water") + 1);
                 break;
+            case "study":
+                StudyData.press(data.optJSONObject("study"), tap);
+                break;
+            case "mistake":
+                addMistake(data.optJSONObject("mistakes"), date, done ? 1 : -1);
+                break;
             case "task":
                 for (Iterator<String> dates = data.getJSONObject("days").keys(); dates.hasNext(); ) {
                     String other = dates.next();
@@ -288,6 +341,18 @@ final class WidgetStore {
                 setHabit(data, day, date, tap.optString("habitId"), done, missed, at);
                 break;
             default:
+        }
+    }
+
+    private static void addMistake(JSONObject mistakes, String date, int change) throws JSONException {
+        if (mistakes == null) return;
+        // Made after the app was last open on another day: none of that day's were known
+        int undo = mistakes.optString("today").equals(date) ? mistakes.optInt("undo") : 0;
+        if (undo + change < 0) return;
+        mistakes.put("today", date).put("undo", undo + change);
+        for (String[] place : new String[][] { { "days", date }, { "months", date.substring(0, 7) } }) {
+            JSONObject counts = mistakes.getJSONObject(place[0]);
+            counts.put(place[1], Math.max(0, counts.optInt(place[1]) + change));
         }
     }
 

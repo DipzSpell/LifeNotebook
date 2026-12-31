@@ -8,6 +8,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -36,6 +37,11 @@ abstract class LnWidget extends AppWidgetProvider {
         new WeekWidget(), new WeekWidget.Small(), new WeekWidget.Large(),
         new CountdownWidget(), new CountdownWidget.Small(), new CountdownWidget.Large(),
         new StudyWidget(), new StudyWidget.Small(), new StudyWidget.Large(),
+        new FocusWidget(), new FocusWidget.Small(), new FocusWidget.Large(),
+        new StudyGoalWidget(), new StudyGoalWidget.Small(), new StudyGoalWidget.Large(),
+        new StudySubjectsWidget(), new StudySubjectsWidget.Small(), new StudySubjectsWidget.Large(),
+        new StudyMonthWidget(), new StudyMonthWidget.Small(), new StudyMonthWidget.Large(),
+        new MistakesWidget(), new MistakesWidget.Small(), new MistakesWidget.Large(),
     };
 
     /** Below this in dp a widget shows only its main thing. */
@@ -74,6 +80,11 @@ abstract class LnWidget extends AppWidgetProvider {
         String action = intent.getAction();
         if (ACTION_TAP.equals(action)) {
             Uri tap = intent.getData();
+            if (tap != null && "study".equals(tap.getAuthority())) {
+                if (WidgetStore.addStudyTap(context, tap.getQueryParameter("do"))) StudyNotice.cancel(context);
+                refreshAll(context);
+                return;
+            }
             String date = tap == null ? null : tap.getQueryParameter("date");
             // Drawn before midnight and tapped after: show the new day, count nothing
             if (WidgetStore.today().equals(date)) {
@@ -83,6 +94,7 @@ abstract class LnWidget extends AppWidgetProvider {
             refreshAll(context);
             refreshLater(context.getApplicationContext());
         } else if (ACTION_REFRESH.equals(action)) {
+            StudyNotice.showIfOver(context);
             refreshAll(context);
         } else {
             super.onReceive(context, intent);
@@ -131,15 +143,30 @@ abstract class LnWidget extends AppWidgetProvider {
         midnight.set(Calendar.SECOND, 5);
         refreshAt(context, 0, midnight.getTimeInMillis());
         long studyEnds = WidgetStore.studyEnds(context);
-        if (studyEnds > System.currentTimeMillis()) refreshAt(context, 1, studyEnds + 500);
+        if (studyEnds > System.currentTimeMillis()) refreshAt(context, 1, studyEnds + 200);
     }
 
-    /** Some minutes late is fine, so this needs no exact-alarm permission. */
+    /** The end of the timer on time if the phone allows it; at midnight some minutes late is fine. */
     private static void refreshAt(Context context, int request, long time) {
         Intent intent = new Intent(context, TodayWidget.class).setAction(ACTION_REFRESH);
         PendingIntent refresh = PendingIntent.getBroadcast(context, request, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         AlarmManager alarms = context.getSystemService(AlarmManager.class);
-        if (alarms != null) alarms.set(AlarmManager.RTC, time, refresh);
+        if (alarms == null) return;
+        if (request == 1 && canBeExact(context)) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, refresh);
+        else if (request == 1) alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, refresh);
+        else alarms.set(AlarmManager.RTC, time, refresh);
+    }
+
+    /** Needs "Alarms & reminders" to be allowed on Android 12 and later. */
+    static boolean canBeExact(Context context) {
+        AlarmManager alarms = context.getSystemService(AlarmManager.class);
+        return alarms != null && (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms());
+    }
+
+    /** @param what focus, break, resume or stop */
+    static PendingIntent tapStudy(Context context, String what) {
+        Intent intent = new Intent(context, TodayWidget.class).setAction(ACTION_TAP).setData(Uri.parse("lnbook://study?do=" + what));
+        return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     static PendingIntent tap(Context context, String date, String kind, String id, boolean done) {

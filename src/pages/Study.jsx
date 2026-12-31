@@ -7,7 +7,7 @@ import { useNotificationSetup } from '../hooks/useNotificationSetup'
 import { isNative, openExactAlarmSettings } from '../lib/notifications'
 import { keyToDate, mondayOf, todayKey } from '../lib/storage'
 import { daysText, sortCountdowns } from '../lib/countdowns'
-import { LIMITS, bySubject, clockText, endsAt, minutesOn, minutesText, sessionOf, studyHabit, studyWeek, subjectName, timeLeft } from '../lib/study'
+import { LIMITS, bySubject, clockText, endsAt, lastSubject, minutesOn, minutesText, sessionOf, studyHabit, studyWeek, subjectName, timeLeft } from '../lib/study'
 import Modal from '../components/ui/Modal'
 import Section from '../components/ui/Section'
 import { Group, SwitchRow } from '../components/ui/SettingsList'
@@ -110,6 +110,13 @@ function TimerCard({ subject, setSubject, addToast }) {
     if (session) addToast(`${minutesText(session.minutes)} of ${subjectName(study, session.subject)} saved`, 'success')
   }
 
+  const rest = () => {
+    const session = sessionOf(timer)
+    setNow(Date.now())
+    start('break', null)
+    if (session) addToast(`${minutesText(session.minutes)} of ${subjectName(study, session.subject)} saved`, 'success')
+  }
+
   if (timer) {
     const left = timeLeft(timer, now)
     const isFocus = timer.kind === 'focus'
@@ -128,6 +135,9 @@ function TimerCard({ subject, setSubject, addToast }) {
           </button>
           <button id="study-stop" onClick={finish} className="glass-btn flex-1 min-h-[52px] font-bold"><Square size={16} aria-hidden="true" /> {isFocus ? 'Finish now' : 'End break'}</button>
         </div>
+        {isFocus && (
+          <button id="study-rest-now" onClick={rest} className="glass-btn w-full min-h-[48px] font-semibold"><Coffee size={18} aria-hidden="true" /> Take a break, {minutesText(study.rest)}</button>
+        )}
       </section>
     )
   }
@@ -392,10 +402,4 @@ export default function Study() {
       <Toast toasts={toasts} removeToast={removeToast} />
     </div>
   )
-}
-
-/** The one studied last, to go on with. */
-function lastSubject(study) {
-  const day = Object.keys(study.sessions).sort().at(-1)
-  return day ? study.sessions[day].at(-1).subject : study.subjects.find(s => !s.gone)?.id ?? null
 }

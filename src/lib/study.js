@@ -13,6 +13,7 @@
  */
 import { addDays, dateKey, mondayOf, todayKey } from './storage.js'
 import { isDone } from './habits.js'
+import { reminderId } from './reminders.js'
 
 const MINUTE = 60_000
 export const LIMITS = { focus: [1, 180], rest: [1, 60], goal: [10, 960] }
@@ -33,6 +34,30 @@ export const resumed = (timer, now = Date.now()) => ({ ...timer, from: now })
 export function sessionOf(timer, now = Date.now()) {
   const minutes = Math.floor((timer.minutes * MINUTE - timeLeft(timer, now)) / MINUTE)
   return timer.kind === 'focus' && minutes > 0 ? { id: timer.id, day: timer.day, subject: timer.subject, minutes } : null
+}
+
+/**
+ * Buttons of the home screen widgets, pressed while the app was closed: oldest first,
+ * each { id, at, do: 'focus' | 'break' | 'resume' | 'stop' }, the first two with minutes and subject.
+ * StudyData.java does the same, to show it at once.
+ */
+export function pressTimer(timer, taps) {
+  const sessions = []
+  const close = (at) => {
+    const session = timer && sessionOf(timer, at)
+    if (session) sessions.push(session)
+    timer = null
+  }
+  for (const { id, at, do: what, minutes, subject } of taps) {
+    if (timer && timer.from !== null && timeLeft(timer, at) <= 0) close(at)
+    if (what === 'resume') {
+      if (timer?.from === null) timer = resumed(timer, at)
+    } else {
+      close(at)
+      if (what !== 'stop') timer = { ...newTimer(what, what === 'focus' ? subject ?? null : null, minutes, at), id: `study_${id}` }
+    }
+  }
+  return { timer, sessions }
 }
 
 /** "24:59", or "1:29:59" */
@@ -90,6 +115,13 @@ export function bySubject(study, days) {
   return Object.entries(totals).map(([id, minutes]) => ({ id, name: subjectName(study, id), minutes })).sort((a, b) => b.minutes - a.minutes)
 }
 
+/** The one studied last, to go on with; null when it was removed since. */
+export function lastSubject(study) {
+  const day = Object.keys(study.sessions).sort().at(-1)
+  const id = day ? study.sessions[day].at(-1).subject : study.subjects.find(s => !s.gone)?.id
+  return study.subjects.some(s => s.id === id && !s.gone) ? id : null
+}
+
 export const isUsed = (study) => study.subjects.length > 0 || Object.keys(study.sessions).length > 0
 
 /** The habit that the daily goal ticks. */
@@ -110,17 +142,26 @@ export function sessionActions({ study, habits }, added) {
   ]
 }
 
-/** For StudyWidget.java, which adds a finished timer itself until the app has counted it. */
+/** For StudyData.java, which adds a finished timer itself until the app has counted it. */
 export function studySnapshot(study, timer, today) {
   const week = studyWeek(study, today)
+  const monthStart = `${today.slice(0, 7)}-01`
+  const from = week[0].day < monthStart ? week[0].day : monthStart
+  const next = timer?.kind === 'focus' ? timer.subject : lastSubject(study)
+  const notice = timer && studyReminder(timer, study)
   return {
-    goal: study.goal,
-    days: Object.fromEntries(week.filter(d => d.minutes).map(d => [d.day, d.minutes])),
+    goal: study.goal, focus: study.focus, rest: study.rest, alert: study.alert,
+    next: { id: next, name: subjectName(study, next) },
+    // This month and this week
+    days: Object.fromEntries(Object.keys(study.sessions).filter(day => day >= from).map(day => [day, minutesOn(study, day)])),
+    today,
+    todaySubjects: bySubject(study, [today]).map(({ name, minutes }) => ({ name, minutes })),
     monday: week[0].day,
     subjects: bySubject(study, week.map(d => d.day)).map(({ name, minutes }) => ({ name, minutes })),
     timer: timer && {
       focus: timer.kind === 'focus', name: subjectName(study, timer.subject), minutes: timer.minutes, day: timer.day,
-      ends: endsAt(timer) ?? 0, left: Math.ceil(timer.left / MINUTE),
+      ends: endsAt(timer) ?? 0, left: timer.left,
+      notice: notice ? reminderId(notice.key) : 0, // to take it back when stopped on the widget
     },
   }
 }

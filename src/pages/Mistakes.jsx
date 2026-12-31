@@ -1,6 +1,7 @@
 /** Mistakes.jsx — mark the days a mistake was made, and see each month and year. */
 import { useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, ListPlus, Plus, Trash2, Upload } from 'lucide-react'
+import { ChevronLeft, ChevronRight, LayoutGrid, ListPlus, Plus, Trash2, Upload } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { dayText, keyToDate, todayKey } from '../lib/storage'
 import {
@@ -296,6 +297,10 @@ export default function Mistakes() {
       <button id="mistakes-many" onClick={() => setOpen('many')} className="glass-btn w-full text-sm font-semibold">
         <ListPlus size={18} aria-hidden="true" /> Add many dates, or an Excel file
       </button>
+
+      <Link id="mistakes-widget" to="/widgets" className="glass-btn w-full text-sm font-semibold">
+        <LayoutGrid size={18} aria-hidden="true" /> Put it on your home screen
+      </Link>
 
       {open === 'many' && (
         <ManyModal

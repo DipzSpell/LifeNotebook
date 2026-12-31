@@ -10,6 +10,13 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
   {
+    version: '1.19',
+    items: ['Mistakes widget: this month at a glance, with buttons to add one or undo it from the home screen',
+      'Focus timer widget: start studying, take a break or stop right on the home screen',
+      'Three more Study widgets: daily goal, time by subject, and the whole month',
+      'Take a break in the middle of a study session; the time so far is saved'],
+  },
+  {
     version: '1.18',
     items: ['Mistakes: mark the days you made one, see each month and year with its percentage, and bring in the dates you already have in a sheet'],
   },

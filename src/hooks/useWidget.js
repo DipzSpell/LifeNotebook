@@ -10,7 +10,7 @@ export const hasWidget = Capacitor.getPlatform() === 'android'
 const TodayWidget = registerPlugin('TodayWidget')
 
 export const WIDGETS = [
-  ['today', 'Today'], ['tasks', 'Tasks'], ['water', 'Water'], ['streak', 'Streaks'], ['week', 'This week'], ['habits', 'Habits'], ['gym', 'Gym'], ['countdown', 'Countdown'], ['study', 'Study'],
+  ['today', 'Today'], ['tasks', 'Tasks'], ['water', 'Water'], ['streak', 'Streaks'], ['week', 'This week'], ['habits', 'Habits'], ['gym', 'Gym'], ['countdown', 'Countdown'], ['focus', 'Focus timer'], ['study', 'Study'], ['goal', 'Study goal'], ['subjects', 'Study by subject'], ['studymonth', 'Study month'], ['mistakes', 'Mistakes'],
 ]
 
 export const SIZES = [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']]
@@ -18,8 +18,12 @@ export const SIZES = [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large
 /** Ask Android to place a widget. Resolves to false if the launcher can't. */
 export const addWidgetToHome = async (widget, size = 'medium') => (await TodayWidget.pin({ widget, size })).supported
 
-export function useWidget({ state, study, timer: studyTimer, uid, locked, stateRef, dispatch, recalcPoints, whenFresh }) {
-  const { initialized, habits, dailyLogs, fitnessLogs, todos, countdowns, settings, sheet, plan } = state
+/** Taps made on the widgets of this account that the app hasn't confirmed yet, oldest first. */
+export const waitingTaps = async (uid) => (await TodayWidget.pending()).taps.filter(t => t.uid === uid)
+
+/** `pressed`: ids of the taps that hooks/useStudyTimer.js has worked into `timer` */
+export function useWidget({ state, study, timer: studyTimer, pressed, uid, locked, stateRef, dispatch, recalcPoints, whenFresh }) {
+  const { initialized, habits, dailyLogs, fitnessLogs, todos, countdowns, mistakes, settings, sheet, plan } = state
   const active = hasWidget && initialized && uid !== 'guest'
 
   // Taps already in the app state, to be dropped from the phone's queue
@@ -31,8 +35,7 @@ export function useWidget({ state, study, timer: studyTimer, uid, locked, stateR
     if (busyRef.current) return
     busyRef.current = true
     try {
-      const waiting = async () => (await TodayWidget.pending()).taps
-        .filter(t => t.uid === uid && !appliedRef.current.has(t.id))
+      const waiting = async () => (await waitingTaps(uid)).filter(t => t.kind !== 'study' && !appliedRef.current.has(t.id))
       if (!(await waiting()).length) return
       // Like watch data, taps must land on the latest copy. Offline they stay queued.
       if (!(await whenFresh())) return
@@ -68,14 +71,14 @@ export function useWidget({ state, study, timer: studyTimer, uid, locked, stateR
     if (!active) return
     const timer = setTimeout(() => {
       const applied = [...appliedRef.current]
-      const snapshot = widgetSnapshot({ habits, dailyLogs, fitnessLogs, todos, countdowns, settings, sheet, plan, study, timer: studyTimer }, uid)
+      const snapshot = widgetSnapshot({ habits, dailyLogs, fitnessLogs, todos, countdowns, mistakes, settings, sheet, plan, study, timer: studyTimer }, uid)
       // Without Pro: only the free widgets, and no sheet sync while the app is closed
-      TodayWidget.update({ snapshot: locked ? { ...snapshot, locked, sheet: null } : snapshot, applied })
+      TodayWidget.update({ snapshot: locked ? { ...snapshot, locked, sheet: null } : snapshot, applied: [...applied, ...pressed] })
         .then(() => applied.forEach(id => appliedRef.current.delete(id)))
         .catch(err => console.warn('[Widget] Not updated:', err))
     }, 150)
     return () => clearTimeout(timer)
-  }, [active, uid, locked, habits, dailyLogs, fitnessLogs, todos, countdowns, settings, sheet, plan, study, studyTimer, resumed])
+  }, [active, uid, locked, habits, dailyLogs, fitnessLogs, todos, countdowns, mistakes, settings, sheet, plan, study, studyTimer, pressed, resumed])
 
   // Signed out: nobody else should see these habits on the home screen
   useEffect(() => {

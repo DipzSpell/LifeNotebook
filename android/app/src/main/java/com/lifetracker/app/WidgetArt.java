@@ -5,6 +5,8 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import java.text.DateFormatSymbols;
 import java.util.Calendar;
 import java.util.Locale;
@@ -12,6 +14,11 @@ import org.json.JSONObject;
 
 /** The parts of the widgets that are drawn: month calendars and the week's gym dots. */
 final class WidgetArt {
+
+    /** Draws a whole widget, in dp. */
+    interface Painter {
+        void paint(Canvas canvas, Paint paint);
+    }
 
     /** Draws one day of a calendar inside a circle of radius r. */
     interface DayPainter {
@@ -23,8 +30,7 @@ final class WidgetArt {
     /** This month, Monday first, as large as fits in width × height dp. */
     static Bitmap month(Context context, String today, int width, int height, DayPainter painter) {
         float dp = context.getResources().getDisplayMetrics().density;
-        Calendar first = Calendar.getInstance();
-        first.set(Calendar.DAY_OF_MONTH, 1);
+        Calendar first = calendar(today.substring(0, 8) + "01");
         int offset = (first.get(Calendar.DAY_OF_WEEK) + 5) % 7;
         int days = first.getActualMaximum(Calendar.DAY_OF_MONTH);
         int weeks = (offset + days + 6) / 7;
@@ -107,6 +113,7 @@ final class WidgetArt {
     static final int[] ON_DARK = { R.color.widget_track, R.color.widget_green, R.color.widget_green, R.color.widget_orange, R.color.widget_text_soft };
     static final int[] ON_WATER = { R.color.widget_water_track, R.color.widget_water_fill, R.color.widget_water_button, R.color.widget_text, R.color.widget_water_button };
 
+    static final int[] ON_FOCUS = { R.color.widget_ring_on_black, R.color.widget_green, R.color.widget_green, R.color.widget_text, R.color.widget_text_soft };
     static final int[] ON_STUDY = { R.color.widget_study_track, R.color.widget_study_fill, R.color.widget_study_soft, R.color.widget_text, R.color.widget_study_soft };
 
     /** Seven bars, 0 to 1 each, over the days' first letters. */
@@ -136,6 +143,59 @@ final class WidgetArt {
             text(canvas, paint, name.isEmpty() ? "" : name.substring(0, name.offsetByCodePoints(0, 1)), x, (height - 8) * dp);
         }
         return bitmap;
+    }
+
+    /** Android limits the memory of a widget's pictures, so a very large one is drawn a little coarser. */
+    private static final float MOST_PIXELS = 900_000;
+    /** In dp, as in res/drawable/widget_background.xml */
+    private static final int CORNER = 28;
+
+    static Bitmap picture(Context context, int width, int height, Painter painter) {
+        float dp = context.getResources().getDisplayMetrics().density;
+        dp = Math.min(dp, (float) Math.sqrt(MOST_PIXELS / (width * height)));
+        Bitmap bitmap = Bitmap.createBitmap(Math.round(width * dp), Math.round(height * dp), Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        canvas.scale(dp, dp);
+        painter.paint(canvas, new Paint(Paint.ANTI_ALIAS_FLAG));
+        // Before Android 12 the home screen doesn't round the corners itself
+        Paint corners = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Path outside = new Path();
+        outside.addRect(-1, -1, width + 1, height + 1, Path.Direction.CW);
+        outside.addRoundRect(0, 0, width, height, CORNER, CORNER, Path.Direction.CCW);
+        corners.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
+        canvas.drawPath(outside, corners);
+        return bitmap;
+    }
+
+    static float ringWidth(float r) {
+        return r * 0.17f;
+    }
+
+    /** A ring filled up to `share`, with two lines of text in it. */
+    static void ring(Context context, Canvas canvas, Paint paint, float x, float y, float r, float share, int track, String large, String small) {
+        float middle = r - ringWidth(r) / 2;
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStrokeWidth(ringWidth(r));
+        paint.setColor(context.getColor(track));
+        canvas.drawCircle(x, y, middle, paint);
+        paint.setColor(context.getColor(R.color.widget_green));
+        if (share > 0) canvas.drawArc(x - middle, y - middle, x + middle, y + middle, -90, 360 * share, false, paint);
+        paint.setTextAlign(Paint.Align.CENTER);
+        float room = (r - ringWidth(r)) * 1.6f;
+        paint.setColor(context.getColor(R.color.widget_text));
+        paint.setFakeBoldText(true);
+        fit(paint, large, r * 0.46f, room);
+        text(canvas, paint, large, x, y - r * 0.12f);
+        paint.setFakeBoldText(false);
+        fit(paint, small, r * 0.25f, room * 0.92f);
+        text(canvas, paint, small, x, y + r * 0.26f);
+    }
+
+    private static void fit(Paint paint, String text, float size, float room) {
+        paint.setTextSize(size);
+        float wide = paint.measureText(text);
+        if (wide > room) paint.setTextSize(size * room / wide);
     }
 
     static void text(Canvas canvas, Paint paint, String text, float x, float y) {
