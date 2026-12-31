@@ -10,6 +10,10 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
   {
+    version: '1.20',
+    items: ['Google Tasks: see your Google Tasks under Tasks, on Today and in the widgets, and tick them off in either place'],
+  },
+  {
     version: '1.19',
     items: ['Mistakes widget: this month at a glance, with buttons to add one or undo it from the home screen',
       'Focus timer widget: start studying, take a break or stop right on the home screen',

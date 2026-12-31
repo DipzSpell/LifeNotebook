@@ -3,15 +3,14 @@
  * upload an Excel file.
  */
 import { useState } from 'react'
-import { formatDistanceToNow } from 'date-fns'
-import { AlertCircle, BookOpen, CheckCircle2, Copy, Download, FileSpreadsheet, ListChecks, Plus, RefreshCw } from 'lucide-react'
+import { BookOpen, CheckCircle2, Download, FileSpreadsheet, ListChecks, Plus, RefreshCw } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { scriptKey } from '../hooks/useSheetSync'
 import { sheetScript } from '../lib/sheetScript'
 import { downloadUrl, monthName, monthOf } from '../lib/sheetSync'
 import { todayKey } from '../lib/storage'
 import ExcelImport from '../components/ExcelImport'
 import ProNote from '../components/ProNote'
+import { Disconnect, Muted, ScriptConnect, SyncState } from '../components/ScriptConnect'
 import Section from '../components/ui/Section'
 import Toast, { useToast } from '../components/ui/Toast'
 
@@ -23,70 +22,12 @@ const STEPS = [
   <>Copy the <b>Web app URL</b> and paste it below.</>,
 ]
 
-const Muted = ({ children }) => <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{children}</p>
-
-function ErrorNote({ children }) {
-  return (
-    <p role="alert" className="flex items-start gap-2 text-sm" style={{ color: 'var(--danger)' }}>
-      <AlertCircle size={18} className="flex-shrink-0 mt-0.5" /> {children}
-    </p>
-  )
-}
-
-function Connect({ addToast }) {
-  const { uid, sheetSync } = useApp()
-  const [url, setUrl] = useState('')
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(sheetScript(scriptKey(uid)))
-      addToast('Script copied', 'success')
-    } catch {
-      addToast('Copying was blocked. Open this page in a browser on a computer.', 'error')
-    }
-  }
-  const submit = (e) => {
-    e.preventDefault()
-    sheetSync.connect(url.trim()).then(() => addToast('Sheet connected', 'success'), err => addToast(err.message, 'error'))
-  }
-
-  return (
-    <Section icon={FileSpreadsheet} title="Connect your sheet">
-      <Muted>You do this once. After that, a tick in the app, on a widget or in the sheet shows up in all three.</Muted>
-      <button id="sheet-copy" onClick={copy} className="glass-btn glass-btn-accent px-4 text-sm font-bold my-4">
-        <Copy size={18} /> Copy the script
-      </button>
-      <ol className="space-y-3 text-sm list-decimal pl-5" style={{ color: 'var(--text-primary)' }}>
-        {STEPS.map((step, i) => <li key={i} className="pl-1">{step}</li>)}
-      </ol>
-      <form onSubmit={submit} className="mt-4 space-y-3">
-        <label htmlFor="sheet-url" className="section-label block">Web app URL</label>
-        <input
-          id="sheet-url" type="url" className="glass-input" autoComplete="off" value={url} onChange={e => setUrl(e.target.value)}
-          placeholder="https://script.google.com/macros/s/…/exec"
-        />
-        <button id="sheet-connect" type="submit" disabled={!url.trim() || sheetSync.syncing} className="glass-btn glass-btn-accent w-full font-bold">
-          {sheetSync.syncing ? 'Connecting…' : 'Connect'}
-        </button>
-      </form>
-      <p className="text-xs mt-3" style={{ color: 'var(--text-secondary)' }}>
-        The script has a private key in it. Don’t share it or the link: together they open your sheet.
-      </p>
-    </Section>
-  )
-}
-
 function Status() {
   const { sheet, sheetSync } = useApp()
-  const { syncing, error, lastSynced } = sheetSync
+  const { syncing } = sheetSync
   return (
     <Section icon={FileSpreadsheet} title={sheet.name || 'Your sheet'}>
-      {error ? <ErrorNote>{error}</ErrorNote> : (
-        <p className="flex items-center gap-2 text-sm" style={{ color: 'var(--text-primary)' }}>
-          <CheckCircle2 size={18} style={{ color: 'var(--success)' }} />
-          {syncing ? 'Syncing…' : lastSynced ? `Synced ${formatDistanceToNow(lastSynced, { addSuffix: true })}` : 'Connected'}
-        </p>
-      )}
+      <SyncState {...sheetSync} />
       <div className="flex flex-wrap gap-2 mt-4">
         <button id="sheet-sync" disabled={syncing} onClick={() => sheetSync.sync().catch(() => {})} className="glass-btn glass-btn-accent px-4 text-sm font-bold">
           <RefreshCw size={18} className={syncing ? 'animate-spin' : ''} /> Sync now
@@ -184,7 +125,6 @@ function StudyPlan({ addToast }) {
 export default function SheetSync() {
   const { initialized, sheet, sheetSync } = useApp()
   const { toasts, addToast, removeToast } = useToast()
-  const [asking, setAsking] = useState(false)
   const { pro } = useApp()
   if (!initialized) return null
 
@@ -195,21 +135,22 @@ export default function SheetSync() {
         <ProNote id="sheet-locked" title="Part of Pro">
           {sheet?.id ? 'Your sheet stays connected, but it doesn’t update until you have Pro. Everything you saved is still in the app and in the sheet.' : 'Tick a habit in Google Sheets, in the app or on a widget, and all three show it. You can also upload your plan as an Excel file.'}
         </ProNote>
-      ) : !sheet?.id ? <Connect addToast={addToast} /> : (
+      ) : !sheet?.id ? (
+        <ScriptConnect
+          id="sheet" icon={FileSpreadsheet} title="Connect your sheet" steps={STEPS} keyName="sheetKey" script={sheetScript}
+          sync={sheetSync} done="Sheet connected" opens="your sheet" addToast={addToast}
+        >
+          You do this once. After that, a tick in the app, on a widget or in the sheet shows up in all three.
+        </ScriptConnect>
+      ) : (
         <>
           <Status />
           <Downloads />
           <HabitRows addToast={addToast} />
           <StudyPlan addToast={addToast} />
-          <div className="flex flex-wrap items-center gap-2">
-            {asking ? (
-              <>
-                <p className="text-sm w-full" style={{ color: 'var(--text-secondary)' }}>Nothing is deleted in the app or the sheet. They just stop updating each other.</p>
-                <button id="sheet-disconnect-yes" onClick={() => { setAsking(false); sheetSync.disconnect() }} className="glass-btn px-4 text-sm" style={{ color: 'var(--danger)' }}>Disconnect</button>
-                <button onClick={() => setAsking(false)} className="glass-btn px-4 text-sm">Cancel</button>
-              </>
-            ) : <button id="sheet-disconnect" onClick={() => setAsking(true)} className="glass-btn px-4 text-sm">Disconnect sheet</button>}
-          </div>
+          <Disconnect id="sheet" label="Disconnect sheet" onDisconnect={sheetSync.disconnect}>
+            Nothing is deleted in the app or the sheet. They just stop updating each other.
+          </Disconnect>
         </>
       )}
       {!pro.locked && <ExcelImport addToast={addToast} />}

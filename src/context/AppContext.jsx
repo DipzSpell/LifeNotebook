@@ -14,8 +14,10 @@ import { useBandSaving } from '../hooks/useBand'
 import { useWatchSync } from '../hooks/useWatchSync'
 import { useWidget } from '../hooks/useWidget'
 import { useSheetSync } from '../hooks/useSheetSync'
+import { useGoogleTasks } from '../hooks/useGoogleTasks'
 import { usePro } from '../hooks/usePro'
 import { applySheet, markSent } from '../lib/sheetSync'
+import { applyTasks, markDeleted, setList } from '../lib/googleTasks'
 import { applyImport, setWorkout } from '../lib/excelPlan'
 import { NEW_STUDY, withSessions, withoutSession } from '../lib/study'
 import { withCounts, withMistake, withNote, withoutMistake } from '../lib/mistakes'
@@ -39,6 +41,8 @@ const getDefaultState = () => ({
   weekGoals: {},
   // The connected habit sheet, or null — see lib/sheetSync.js
   sheet: null,
+  // The connected Google Tasks, or null — see lib/googleTasks.js
+  gtasks: null,
   // Gym plan from an uploaded Excel file: { gymWeek, gymDays } | null — see lib/excelPlan.js
   plan: null,
   // Earned badges: string[]
@@ -178,9 +182,9 @@ function reduce(state, action) {
     case 'ADD_TODO':
       return { ...state, todos: [action.payload, ...state.todos] }
     case 'UPDATE_TODO':
-      return { ...state, todos: updateTodos(state.todos, action.payload) }
+      return markDeleted(state, { ...state, todos: updateTodos(state.todos, action.payload) })
     case 'DELETE_TODO':
-      return { ...state, todos: state.todos.filter(t => t.id !== action.payload) }
+      return markDeleted(state, { ...state, todos: state.todos.filter(t => t.id !== action.payload) })
 
     // Fitness
     case 'SAVE_FITNESS_LOG': {
@@ -214,7 +218,7 @@ function reduce(state, action) {
     case 'CONNECT_SHEET':
       return { ...state, sheet: { links: {}, cells: {}, study: null, ...action.payload } }
     case 'APPLY_SHEET':
-      return applySheet(state, action.payload)
+      return markDeleted(state, applySheet(state, action.payload))
     case 'SHEET_SENT':
       return markSent(state, action.payload)
     case 'UNLINK_SHEET_HABIT': {
@@ -224,6 +228,18 @@ function reduce(state, action) {
     }
     case 'DISCONNECT_SHEET':
       return { ...state, sheet: null }
+
+    // Google Tasks
+    case 'CONNECT_GTASKS':
+      return { ...state, gtasks: action.payload }
+    case 'APPLY_GTASKS':
+      return applyTasks(state, action.payload)
+    case 'SET_GTASKS_LIST':
+      return state.gtasks ? setList(state, action.payload) : state
+    case 'SET_GTASKS_SEND':
+      return state.gtasks ? { ...state, gtasks: { ...state.gtasks, send: action.payload } } : state
+    case 'DISCONNECT_GTASKS':
+      return { ...state, gtasks: null }
 
     // Countdowns
     case 'SAVE_COUNTDOWN': {
@@ -342,11 +358,12 @@ function reduce(state, action) {
         notifications: state.notifications.map(n => ({ ...n, read: true })),
       }
 
-    // From a backup file. What belongs to this account only stays: the PIN and the sheet
+    // From a backup file. What belongs to this account only stays: the PIN,
+    // the sheet and Google Tasks. What was known of the old tasks says nothing about these
     case 'RESTORE':
       return reduce(state, {
         type: 'INIT',
-        payload: { ...action.payload, sheet: state.sheet, loveTracker: { ...action.payload.loveTracker, pin: state.loveTracker.pin } },
+        payload: { ...action.payload, sheet: state.sheet, gtasks: state.gtasks && { ...state.gtasks, day: null, known: {} }, loveTracker: { ...action.payload.loveTracker, pin: state.loveTracker.pin } },
       })
 
     case 'RESET_STATE': {
@@ -619,6 +636,7 @@ export function AppProvider({ children }) {
   })
   useWidget({ state, study: studyTimer.study, timer, pressed: studyTimer.pressed, uid, locked: pro.locked, stateRef, dispatch, recalcPoints, whenFresh })
   const sheetSync = useSheetSync({ state, uid, locked: pro.locked, stateRef, dispatch, recalcPoints, whenFresh })
+  const tasksSync = useGoogleTasks({ state, uid, locked: pro.locked, stateRef, dispatch, recalcPoints, whenFresh })
 
   const markAllNotificationsRead = useCallback(() => {
     dispatch({ type: 'MARK_ALL_NOTIFICATIONS_READ' })
@@ -662,6 +680,7 @@ export function AppProvider({ children }) {
     completeProfileOnboarding,
     watch,
     sheetSync,
+    tasksSync,
     pro,
     // Notification API
     notify,

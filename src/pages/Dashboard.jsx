@@ -204,7 +204,7 @@ const byUrgency = (a, b) =>
 
 function dueLabel(due) {
   if (due < new Date()) return `Overdue, ${format(due, 'd MMM')}`
-  return format(due, format(due, 'yyyy-MM-dd') === todayKey() ? "'Today,' h:mm a" : 'EEE d MMM')
+  return format(due, format(due, 'yyyy-MM-dd') === todayKey() ? (format(due, 'HH:mm') === '23:59' ? "'Today'" : "'Today,' h:mm a") : 'EEE d MMM')
 }
 
 function TasksCard({ todos, onToggle, onOpen }) {

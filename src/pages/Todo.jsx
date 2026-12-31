@@ -1,5 +1,6 @@
 /** Todo.jsx — tasks with due dates, priorities and repeats. */
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { format, isBefore, isToday } from 'date-fns'
 import { useApp } from '../context/AppContext'
 import { PRIORITY_POINTS, useQuickActions } from '../hooks/useQuickActions'
@@ -7,7 +8,7 @@ import CheckCircle from '../components/ui/CheckCircle'
 import Modal from '../components/ui/Modal'
 import Toast, { useToast } from '../components/ui/Toast'
 import { useNotificationSetup } from '../hooks/useNotificationSetup'
-import { Bell, BellRing, Plus, Trash2, Clock, RefreshCw } from 'lucide-react'
+import { Bell, BellRing, ChevronRight, ListTodo, Plus, Trash2, Clock, RefreshCw } from 'lucide-react'
 
 const PRIORITIES = [
   { val: 'high', label: 'High', tint: 'var(--tint-sleep)' },
@@ -120,7 +121,8 @@ function AddTaskModal({ isOpen, onClose }) {
 }
 
 function TaskRow({ task }) {
-  const { dispatch, recalcPoints } = useApp()
+  const { dispatch, recalcPoints, gtasks } = useApp()
+  const list = gtasks?.lists.find(l => l.id === gtasks.known[task.id]?.l)?.title
   const { toggleTask } = useQuickActions()
   const done = task.status === 'done'
   const due = task.dueDate ? new Date(task.dueDate) : null
@@ -147,15 +149,17 @@ function TaskRow({ task }) {
             <span className="min-w-0 break-words">{task.title}</span>
             {task.recurring && task.recurring !== 'none' && <RefreshCw size={14} className="flex-shrink-0" aria-label={`Repeats ${task.recurring}`} />}
           </span>
-          {task.desc && <span className="block text-sm break-words" style={{ color: 'var(--text-secondary)' }}>{task.desc}</span>}
+          {task.under && <span className="block text-sm break-words" style={{ color: 'var(--text-secondary)' }}>Part of {task.under}</span>}
+          {task.desc && <span className="block text-sm break-words whitespace-pre-line" style={{ color: 'var(--text-secondary)' }}>{task.desc}</span>}
           {due && (
             <span className="flex items-center gap-1.5 text-sm mt-0.5" style={{ color: isOverdue ? 'var(--danger)' : 'var(--text-secondary)' }}>
-              <Clock size={14} /> {isOverdue && 'Overdue, '}{format(due, 'd MMM, h:mm a')}
+              <Clock size={14} /> {isOverdue && 'Overdue, '}{format(due, task.dueDate.endsWith('T23:59') ? 'd MMM' : 'd MMM, h:mm a')}
             </span>
           )}
           <span className="flex flex-wrap items-center gap-1.5 mt-2">
             <Tag tint={priority.tint}>{priority.label}</Tag>
             {task.category && <Tag>{task.category}</Tag>}
+            {list && <Tag>Google: {list}</Tag>}
             <Tag>+{PRIORITY_POINTS[task.priority] || 5} pts</Tag>
           </span>
         </span>
@@ -171,7 +175,8 @@ function TaskRow({ task }) {
 }
 
 export default function Todo() {
-  const { todos, settings } = useApp()
+  const { todos, settings, gtasks, tasksSync } = useApp()
+  const navigate = useNavigate()
   const { toasts, addToast, removeToast } = useToast()
   const { permission, enable } = useNotificationSetup(addToast)
   const remindersOn = settings?.notificationsEnabled && permission === 'granted'
@@ -219,6 +224,14 @@ export default function Todo() {
           <button key={f.val} id={`todo-filter-${f.val}`} aria-pressed={filter === f.val} onClick={() => setFilter(f.val)}>{f.label}</button>
         ))}
       </div>
+
+      <button id="todo-google" onClick={() => navigate('/google-tasks')} className="glass-btn w-full px-4 text-sm font-semibold !justify-start">
+        <ListTodo size={18} className="flex-shrink-0" aria-hidden="true" />
+        <span className="flex-1 text-left">
+          {!gtasks ? 'Show your Google Tasks here' : tasksSync.error ? 'Google Tasks didn’t sync' : tasksSync.syncing ? 'Google Tasks, syncing…' : 'Google Tasks connected'}
+        </span>
+        <ChevronRight size={18} className="flex-shrink-0" aria-hidden="true" />
+      </button>
 
       {filtered.length === 0 ? (
         <p className="glass-card p-8 text-center text-base" style={{ color: 'var(--text-secondary)' }}>
