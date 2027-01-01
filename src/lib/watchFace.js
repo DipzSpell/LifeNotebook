@@ -25,7 +25,7 @@ export const smallFor = (width) => AM_PM_LETTERS[width] && { box: AM_PM_LETTERS[
 export const even = (n) => Math.round(n / 2) * 2
 
 /** Hands: how wide, how far up from the middle, and how far down past it, as shares of the screen. */
-const HANDS = [[0.07, 0.235, 0.05], [0.06, 0.345, 0.06], [0.034, 0.385, 0.1]]
+const HANDS = [[0.07, 0.235, 0.05], [0.06, 0.345, 0.06], [0.034, 0.385, 0.02]] // the second hand ends at the middle
 
 /** The glow behind the second hand: how far back it reaches. */
 export const TRAIL = 24 * Math.PI / 180

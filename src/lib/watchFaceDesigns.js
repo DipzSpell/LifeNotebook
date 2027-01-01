@@ -502,7 +502,7 @@ const panels = {
     if (which === 2) {
       if (trail) trail(c, one, colour)
       c.fillStyle = '#101113'
-      c.fillRect(x - size * 0.004, 1, size * 0.008, height - 2)
+      c.fillRect(x - size * 0.004, 1, size * 0.008, middle)
       circle(c, x, middle, hub * 0.48, '#b9bcc2')
       circle(c, x, middle, hub * 0.4, '#f6f7f8')
       return canvas
@@ -645,8 +645,8 @@ const circuit = {
       if (trail) trail(c, one, colour)
       c.beginPath()
       c.moveTo(x, 1)
-      c.lineTo(x + size * 0.005, height - 1)
-      c.lineTo(x - size * 0.005, height - 1)
+      c.lineTo(x + size * 0.005, middle)
+      c.lineTo(x - size * 0.005, middle)
       c.fillStyle = mix(colour, 0.9, 255)
       c.fill()
       circle(c, x, middle, hub * 0.46, mix(colour, 0.85))

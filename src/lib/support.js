@@ -10,6 +10,10 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
   {
+    version: '1.31',
+    items: ['The second hand on watch faces is a plain, thin hand: nothing behind it. The glow is off unless you turn it on'],
+  },
+  {
     version: '1.30',
     items: ['Six new watch faces: Circuit, Panels, Retro, Terminal, Camp and Notebook', 'Choose a watch face by its picture'],
   },

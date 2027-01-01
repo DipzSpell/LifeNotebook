@@ -50,7 +50,7 @@ export default function FaceSheet({ onClose, done }) {
   const [colour, setColour] = useState(FACE_COLOURS[0][1])
   const [picked, setPicked] = useState(false) // a colour; until then each design shows its own
   const [turn, setTurn] = useState(true)
-  const [trail, setTrail] = useState(true)
+  const [trail, setTrail] = useState(false)
   const [picture, setPicture] = useState(null)
   const [progress, setProgress] = useState(null) // null while nothing is sent
   const [error, setError] = useState('')

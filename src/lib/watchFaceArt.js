@@ -252,9 +252,6 @@ function drawHands({ hands, size }, colour, trail) {
       c.lineTo(x + size * 0.0045, middle)
       c.lineTo(x - size * 0.0045, middle)
       c.fill()
-      c.beginPath()
-      c.roundRect(x - size * 0.008, middle, size * 0.016, height - middle - 1, size * 0.006)
-      c.fill()
       circle(c, x, middle, hub * 0.46, colour)
       circle(c, x, middle, hub * 0.2, '#15171b')
       return canvas
