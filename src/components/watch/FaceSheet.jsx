@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ImagePlus } from 'lucide-react'
 import { askWatch, putFace } from '../../lib/watchLink'
 import { facePlaces } from '../../lib/watchFace'
-import { drawFace, FACE_COLOURS, FACE_STYLES, makeFace } from '../../lib/watchFaceArt'
+import { drawFace, FACE_COLOURS, FACE_STYLES, hasHands, makeFace } from '../../lib/watchFaceArt'
 import Modal from '../ui/Modal'
 import { Group, SwitchRow } from '../ui/SettingsList'
 
@@ -19,12 +19,36 @@ function screenOf(info) {
   return { width, height, round, newer: info.pixels === 1, previewWidth, previewHeight, previewCorner: info.previewCorner || (round ? previewWidth / 2 : 0) }
 }
 
+/** A small picture of a design, to choose it by. */
+function Design({ id, label, colour, screen, chosen, disabled, onClick }) {
+  const canvas = useRef(null)
+  useEffect(() => {
+    if (id === 'photo') return
+    // One after the other, so that the sheet opens at once
+    const soon = setTimeout(() => {
+      if (canvas.current) drawFace(screen, { style: id, colour, turn: true }).paint(canvas.current.getContext('2d'), new Date(2027, 0, 20, 10, 8, 36))
+    }, 30)
+    return () => clearTimeout(soon)
+  }, [id, colour, screen])
+  const shape = { borderRadius: screen.round ? '50%' : 14, aspectRatio: `${screen.width} / ${screen.height}`, background: '#000' }
+  return (
+    <button type="button" id={`face-${id}`} aria-pressed={chosen} disabled={disabled} onClick={onClick} className="flex flex-col items-center gap-1 p-1.5 rounded-2xl text-xs font-semibold"
+      style={{ border: `2px solid ${chosen ? 'var(--accent)' : 'transparent'}`, color: chosen ? 'var(--accent)' : 'var(--text-secondary)' }}>
+      {id === 'photo'
+        ? <span className="w-full flex items-center justify-center" style={{ ...shape, background: 'var(--bg-glass)', color: 'var(--text-primary)' }}><ImagePlus size={22} aria-hidden="true" /></span>
+        : <canvas ref={canvas} width={screen.width} height={screen.height} aria-hidden="true" className="w-full" style={shape} />}
+      {label}
+    </button>
+  )
+}
+
 export default function FaceSheet({ onClose, done }) {
   const [screen, setScreen] = useState(null)
   const [places, setPlaces] = useState([])
   const [place, setPlace] = useState('')
   const [style, setStyle] = useState('mechanic')
   const [colour, setColour] = useState(FACE_COLOURS[0][1])
+  const [picked, setPicked] = useState(false) // a colour; until then each design shows its own
   const [turn, setTurn] = useState(true)
   const [trail, setTrail] = useState(true)
   const [picture, setPicture] = useState(null)
@@ -33,7 +57,6 @@ export default function FaceSheet({ onClose, done }) {
   const canvas = useRef(null)
   const sending = progress !== null
   const choice = { style, colour, picture, turn, trail }
-  const hasHands = style === 'mechanic' || style === 'analog'
 
   useEffect(() => {
     let closed = false
@@ -87,10 +110,15 @@ export default function FaceSheet({ onClose, done }) {
         <div className="space-y-4">
           <canvas ref={canvas} id="face-shown" width={screen.width} height={screen.height} role="img" aria-label="How the face looks" className="block mx-auto"
             style={{ width: 208, border: '6px solid #17191d', background: '#000', borderRadius: screen.round ? '50%' : 36 }} />
-          <div role="group" aria-label="Design" className="flex flex-wrap gap-2">
-            {FACE_STYLES.map(([id, label]) => <button key={id} type="button" id={`face-${id}`} aria-pressed={style === id} disabled={sending} onClick={() => setStyle(id)} className={`glass-btn flex-1 px-3 text-sm font-bold ${style === id ? 'glass-btn-accent' : ''}`}>{label}</button>)}
+          <div role="group" aria-label="Design" className="grid grid-cols-4 gap-1">
+            {FACE_STYLES.map(([id, label, own]) => (
+              <Design
+                key={id} id={id} label={label} colour={own} screen={screen} chosen={style === id} disabled={sending}
+                onClick={() => { setStyle(id); if (!picked) setColour(own) }}
+              />
+            ))}
           </div>
-          {hasHands && (
+          {hasHands(style) && (
             <Group>
               <SwitchRow id="face-trail" label="Glow behind the second hand" sub="Makes its steps look softer" value={trail} onChange={sending ? () => {} : setTrail} />
               {style === 'mechanic' && <SwitchRow id="face-turn" label="Gears turn" sub="With every second" value={turn} onChange={sending ? () => {} : setTurn} />}
@@ -103,7 +131,7 @@ export default function FaceSheet({ onClose, done }) {
           )}
           <div role="group" aria-label="Colour" className="flex justify-between">
             {FACE_COLOURS.map(([name, hex]) => (
-              <button key={hex} type="button" aria-label={name} aria-pressed={colour === hex} disabled={sending} onClick={() => setColour(hex)} className="w-11 h-11 rounded-full flex items-center justify-center"
+              <button key={hex} type="button" aria-label={name} aria-pressed={colour === hex} disabled={sending} onClick={() => { setColour(hex); setPicked(true) }} className="w-10 h-11 rounded-full flex items-center justify-center"
                 style={{ border: `2px solid ${colour === hex ? 'var(--text-primary)' : 'transparent'}` }}>
                 <span className="w-8 h-8 rounded-full" style={{ background: hex, border: '1px solid var(--text-muted)' }} />
               </button>
@@ -124,7 +152,7 @@ export default function FaceSheet({ onClose, done }) {
             </div>
           ) : (
             <>
-              <p className="text-sm" style={TEXT}>The time, hands, weekday and date are live. The face it replaces can be added again in the Fastrack app.</p>
+              <p className="text-sm" style={TEXT}>The time, hands, weekday and date are live. Steps, battery and weather can’t be shown on a face. The face it replaces can be added again in the Fastrack app.</p>
               <button id="face-send" disabled={style === 'photo' && !picture} onClick={send} className="glass-btn glass-btn-accent w-full text-[15px] font-bold">Put it on my watch</button>
             </>
           )}

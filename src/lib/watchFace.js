@@ -16,13 +16,13 @@ const LETTERS = { 240: [50, 2, 18], 320: [90, 4, 29], 356: [100, 4, 40], 368: [1
 const AM_PM_LETTERS = { 240: [30, 1, 15], 320: [40, 2, 21], 368: [40, 2, 21], 412: [60, 4, 30], 466: [60, 4, 30] } // the others have none
 export const CAPITAL = 0.73 // how tall a capital is, of the height of the lettering
 
-const lettersFor = (width) => {
+export const lettersFor = (width) => {
   const [box, letters, tall] = LETTERS[width] || [Math.round(width * 0.28), 4, Math.round(width * 0.09)]
   return { box, letters, tall }
 }
-const smallFor = (width) => AM_PM_LETTERS[width] && { box: AM_PM_LETTERS[width][0], letters: AM_PM_LETTERS[width][1], tall: AM_PM_LETTERS[width][2] }
+export const smallFor = (width) => AM_PM_LETTERS[width] && { box: AM_PM_LETTERS[width][0], letters: AM_PM_LETTERS[width][1], tall: AM_PM_LETTERS[width][2] }
 
-const even = (n) => Math.round(n / 2) * 2
+export const even = (n) => Math.round(n / 2) * 2
 
 /** Hands: how wide, how far up from the middle, and how far down past it, as shares of the screen. */
 const HANDS = [[0.07, 0.235, 0.05], [0.06, 0.345, 0.06], [0.034, 0.385, 0.1]]
@@ -30,15 +30,18 @@ const HANDS = [[0.07, 0.235, 0.05], [0.06, 0.345, 0.06], [0.034, 0.385, 0.1]]
 /** The glow behind the second hand: how far back it reaches. */
 export const TRAIL = 24 * Math.PI / 180
 
+export const handsFor = ({ width, height }, trail) => HANDS.map(([wide, up, down], i) => {
+  const size = Math.min(width, height)
+  // As wide on the empty side, since the watch turns a hand around the middle of its picture
+  const w = even(size * (trail && i === 2 ? up * Math.sin(TRAIL) * 2 + 0.01 : wide))
+  const top = Math.round(size * up)
+  return { width: w, height: even(top + size * down), x: Math.round((width - w) / 2), y: Math.round(height / 2) - top, middle: top, hub: size * wide }
+})
+
 /** Where everything goes on this watch's screen. `style` is one of FACE_STYLES; with `trail` the second hand leaves a glow. */
 export function faceLayout({ width, height, round }, style, trail) {
   const size = Math.min(width, height)
-  const hands = style === 'mechanic' || style === 'analog' ? HANDS.map(([wide, up, down], i) => {
-    // As wide on the empty side, since the watch turns a hand around the middle of its picture
-    const w = even(size * (trail && i === 2 ? up * Math.sin(TRAIL) * 2 + 0.01 : wide))
-    const top = Math.round(size * up)
-    return { width: w, height: even(top + size * down), x: Math.round((width - w) / 2), y: Math.round(height / 2) - top, middle: top, hub: size * wide }
-  }) : []
+  const hands = style === 'mechanic' || style === 'analog' ? handsFor({ width, height }, trail) : []
   if (style === 'mechanic') return mechanicLayout({ width, height, round, size, hands })
   const digit = { width: even(size * 0.112), height: even(size * 0.19) }
   const colon = { width: even(size * 0.05), height: digit.height }
@@ -106,10 +109,11 @@ export function pictureBytes({ width, height, data: pixels }, at, { clear, newer
 }
 
 /**
- * `gears` are two pictures for layout.gears, and `over` is what covers them; without them they belong to the background.
+ * `gears` are the pictures for layout.gears, and `over` is what covers them; without them they belong to the background.
+ * `minutes` are digits of their own for the minutes, if they look different from `digits`.
  * `colour` is [red, green, blue] for the date; the digits are pictures and have their own.
  */
-export function faceFile({ layout, background, preview, digits, colon, hands = [], gears, over, colour, newer, now = Date.now() }) {
+export function faceFile({ layout, background, preview, digits, minutes, colon, hands = [], gears, over, colour, newer, now = Date.now() }) {
   const pictures = []
   let length = 0
   const add = (picture, clear = true) => {
@@ -122,10 +126,11 @@ export function faceFile({ layout, background, preview, digits, colon, hands = [
   add(preview, false) // has to be the first
   const backgroundAt = add(background)
   const digitsFrom = layout.digital ? digits.map(one => add(one)) : []
+  const minutesFrom = minutes?.map(one => add(one))
   const colonFrom = layout.digital && add(colon)
   const handsFrom = hands.map(one => add(one))
   const gearsFrom = gears?.map(one => add(one))
-  const overFrom = gears && add(over)
+  const overFrom = over && add(over)
 
   const head = new Uint8Array(HEAD)
   if (newer) head.set(new TextEncoder().encode('5526'), 18)
@@ -146,8 +151,8 @@ export function faceFile({ layout, background, preview, digits, colon, hands = [
   }
   const picture = (x, y, from) => table.setUint32(part(PICTURE, 0, x, y, 12) + 8, from, true)
   const digit = (which) => {
-    const at = part(DIGIT, which, layout.digitsAt[which - 1], layout.top, 132)
-    digitsFrom.forEach((from, i) => table.setUint32(at + 8 + i * 4, from, true))
+    const at = part(DIGIT, which, layout.digitsAt[which - 1], layout.tops?.[which - 1] ?? layout.top, 132)
+    ;(which > 2 && minutesFrom || digitsFrom).forEach((from, i) => table.setUint32(at + 8 + i * 4, from, true))
   }
   const text = (what, [middle, y], { box, letters }) => {
     const at = part(TEXT, what, middle - (box >> 1), y, 32)
@@ -161,12 +166,12 @@ export function faceFile({ layout, background, preview, digits, colon, hands = [
   }
   if (gears) { // a gear is a hand for the seconds, in another place
     layout.gears.forEach(one => turning(SECONDS, one, gearsFrom[one.which]))
-    picture(layout.over.x, layout.over.y, overFrom)
+    if (over) picture(layout.over.x, layout.over.y, overFrom)
   }
   if (layout.digital) {
     digit(1)
     digit(2)
-    picture(layout.colonAt, layout.top, colonFrom)
+    picture(layout.colonAt, layout.colonTop ?? layout.top, colonFrom)
     digit(3)
     digit(4)
   }

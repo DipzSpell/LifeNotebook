@@ -1,34 +1,16 @@
 /** watchFaceArt.js — draws the watch faces. Everything is a share of the screen, so that it fits every watch. */
 import { CAPITAL, faceFile, faceLayout, TRAIL } from './watchFace'
+import { DESIGNS } from './watchFaceDesigns'
+import { at, circle, edge, FONT, marks, metal, mix, outline, plate, rgb, screw, sheet } from './watchFaceDraw'
 
-export const FACE_STYLES = [['mechanic', 'Mechanic'], ['analog', 'Analog'], ['gears', 'Gears'], ['ring', 'Ring'], ['photo', 'My photo']]
-export const FACE_COLOURS = [['Blue', '#4da3ff'], ['Orange', '#ff9838'], ['Green', '#3ddc84'], ['Purple', '#b58cff'], ['Red', '#ff5a5f'], ['White', '#f2f4f8']]
-
-const FONT = 'bold {} "sans-serif-condensed", "Arial Narrow", "Roboto Condensed", sans-serif'
-const rgb = (hex) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
-const mix = (hex, part, to = 0) => `rgb(${rgb(hex).map(v => Math.round(v * part + to * (1 - part))).join(',')})`
-
-function sheet(width, height) {
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  return [canvas, canvas.getContext('2d', { willReadFrequently: true })]
-}
-
-function circle(c, x, y, r, fill) {
-  c.beginPath()
-  c.arc(x, y, r, 0, Math.PI * 2)
-  c.fillStyle = fill
-  c.fill()
-}
-
-function metal(c, x, y, r, light, dark) {
-  const shade = c.createLinearGradient(x - r, y - r, x + r, y + r)
-  shade.addColorStop(0, light)
-  shade.addColorStop(0.5, dark)
-  shade.addColorStop(1, light)
-  return shade
-}
+/** [id, name, the colour it was made for] */
+export const FACE_STYLES = [
+  ['mechanic', 'Mechanic', '#4da3ff'], ['circuit', 'Circuit', '#ff9838'], ['panels', 'Panels', '#4da3ff'], ['retro', 'Retro', '#ff9838'],
+  ['terminal', 'Terminal', '#3ddc84'], ['camp', 'Camp', '#3ddc84'], ['notebook', 'Notebook', '#ffd93b'], ['analog', 'Analog', '#4da3ff'],
+  ['gears', 'Gears', '#4da3ff'], ['ring', 'Ring', '#b58cff'], ['photo', 'My photo', '#4da3ff'],
+]
+export const hasHands = (style) => style === 'mechanic' || style === 'analog' || Boolean(DESIGNS[style]?.hands)
+export const FACE_COLOURS = [['Blue', '#4da3ff'], ['Orange', '#ff9838'], ['Green', '#3ddc84'], ['Yellow', '#ffd93b'], ['Purple', '#b58cff'], ['Red', '#ff5a5f'], ['White', '#f2f4f8']]
 
 function gear(c, x, y, r, teeth, turn, light, dark, rim) {
   c.save()
@@ -65,48 +47,6 @@ function gear(c, x, y, r, teeth, turn, light, dark, rim) {
   circle(c, 0, 0, r * 0.15, '#15171b')
   circle(c, 0, 0, r * 0.1, rim)
   c.restore()
-}
-
-function screw(c, x, y, r, turn) {
-  circle(c, x, y, r, metal(c, x, y, r, '#a4a9b3', '#4d525b'))
-  c.save()
-  c.translate(x, y)
-  c.rotate(turn)
-  c.fillStyle = '#1d2025'
-  c.fillRect(-r * 0.75, -r * 0.14, r * 1.5, r * 0.28)
-  c.restore()
-}
-
-function plate(c, x, y, width, height, radius, fill, edge, line) {
-  c.save()
-  c.shadowColor = 'rgba(0,0,0,.75)'
-  c.shadowBlur = height * 0.14
-  c.shadowOffsetY = height * 0.05
-  c.beginPath()
-  c.roundRect(x, y, width, height, radius)
-  c.fillStyle = fill
-  c.fill()
-  c.restore()
-  c.lineWidth = line
-  c.strokeStyle = edge
-  c.stroke()
-}
-
-const at = (l, dx, dy) => [l.width / 2 + dx * l.size, l.height / 2 + dy * l.size * (l.stretch || 1)]
-
-/** The point this far inside the edge of the screen, in this direction (0 is up). Rectangles have round corners. */
-function edge({ width, height, size, round }, angle, inset) {
-  const [dx, dy] = [Math.sin(angle), -Math.cos(angle)]
-  const power = round ? 2 : 5
-  const far = (Math.abs(dx) / (width / 2 - inset * size)) ** power + (Math.abs(dy) / (height / 2 - inset * size)) ** power
-  const r = far ** (-1 / power)
-  return [width / 2 + dx * r, height / 2 + dy * r]
-}
-
-function outline(c, l, inset) {
-  c.beginPath()
-  for (let i = 0; i < 360; i++) c.lineTo(...edge(l, i * Math.PI / 180, inset))
-  c.closePath()
 }
 
 /** A dark frame with the minutes, as on a diver's watch. */
@@ -304,7 +244,7 @@ function drawHands({ hands, size }, colour, trail) {
     const [canvas, c] = sheet(width, height)
     const x = width / 2
     if (which === 2) {
-      if (trail) glow(c, { width, height, middle }, size, colour)
+      if (trail) trail(c, { width, height, middle }, colour)
       c.fillStyle = colour
       c.beginPath()
       c.moveTo(x - size * 0.0015, 1)
@@ -351,19 +291,6 @@ function drawHands({ hands, size }, colour, trail) {
     circle(c, x, middle, width * 0.42, metal(c, x, middle, width * 0.42, '#d9dbe0', '#7d828c'))
     return canvas
   })
-}
-
-/** Minute marks along the edge, whatever its shape. */
-function marks(c, l, colour) {
-  for (let i = 0; i < 60; i++) {
-    const big = i % 5 === 0
-    c.beginPath()
-    c.moveTo(...edge(l, i * Math.PI / 30, big ? 0.072 : 0.046))
-    c.lineTo(...edge(l, i * Math.PI / 30, 0.022))
-    c.lineWidth = l.size * (big ? 0.012 : 0.005)
-    c.strokeStyle = i % 15 === 0 ? colour : big ? '#e6e8ec' : '#7c828d'
-    c.stroke()
-  }
 }
 
 /** Plates behind the time and the date. */
@@ -470,10 +397,11 @@ function shaped(from, width, height, corner) {
  * With `trail` the second hand leaves a glow.
  */
 export function drawFace(screen, { style, colour, picture, turn, trail }) {
-  const layout = faceLayout(screen, style, trail)
+  const design = DESIGNS[style]
+  const layout = design ? design.layout(screen, trail) : faceLayout(screen, style, trail)
   const { width, height, round, size, digit, colon, date, half } = layout
   const [whole, c] = sheet(width, height)
-  DRAW[style](c, layout, colour, picture)
+  ;(design?.draw || DRAW[style])(c, layout, colour, picture)
   const turning = (to, one, drawn, angle) => {
     to.save()
     to.translate(one.x + one.width / 2, one.y + one.middle)
@@ -482,7 +410,15 @@ export function drawFace(screen, { style, colour, picture, turn, trail }) {
     to.restore()
   }
   let gears = null, over = null
-  if (layout.gears) {
+  if (design?.spin) {
+    gears = design.spin(layout, colour)
+    if (design.over) {
+      const [part, p] = sheet(layout.over.width, layout.over.height)
+      p.translate(-layout.over.x, -layout.over.y)
+      design.over(p, layout, colour)
+      over = part
+    }
+  } else if (layout.gears) {
     const [all, a] = sheet(width, height)
     mechanicOver(a, layout)
     const wheels = gearPictures(layout, colour)
@@ -504,9 +440,12 @@ export function drawFace(screen, { style, colour, picture, turn, trail }) {
   })() : shaped(whole, screen.newer ? width - width % 2 : width, screen.newer ? height - height % 2 : height, 0)
 
   const ink = style === 'mechanic' ? '#0b0c0e' : colour
-  const digits = layout.digital ? Array.from({ length: 10 }, (_, i) => letter(String(i), digit, ink)) : []
-  const dots = layout.digital && letter(':', colon, style === 'mechanic' ? ink : '#f2f4f8')
-  const hands = drawHands(layout, colour, trail)
+  const ten = (draw) => Array.from({ length: 10 }, (_, i) => draw(String(i)))
+  const digits = design ? ten(n => design.digit(n, digit, colour)) : layout.digital ? ten(n => letter(n, digit, ink)) : []
+  const minutes = design?.minute && ten(n => design.minute(n, digit, colour)) // when they look different from the hours
+  const dots = design ? design.digit(':', colon, colour) : layout.digital && letter(':', colon, style === 'mechanic' ? ink : '#f2f4f8')
+  const hands = (design?.hands || drawHands)(layout, colour, trail && ((to, one, ink) => glow(to, one, size, ink)))
+  const text = design?.text || '#f2f4f8'
 
   const paint = (to, now) => {
     const [h, m, s] = [now.getHours(), now.getMinutes(), now.getSeconds()]
@@ -515,14 +454,14 @@ export function drawFace(screen, { style, colour, picture, turn, trail }) {
     to.drawImage(background, (width - background.width) >> 1, (height - background.height) >> 1)
     if (gears) {
       layout.gears.forEach(one => turning(to, one, gears[one.which], angle(s / 60)))
-      to.drawImage(over, layout.over.x, layout.over.y)
+      if (over) to.drawImage(over, layout.over.x, layout.over.y)
     }
     if (layout.digital) {
       const hour = half ? h % 12 || 12 : h
-      ;[hour / 10 | 0, hour % 10, m / 10 | 0, m % 10].forEach((n, i) => to.drawImage(digits[n], layout.digitsAt[i], layout.top))
-      to.drawImage(dots, layout.colonAt, layout.top)
+      ;[hour / 10 | 0, hour % 10, m / 10 | 0, m % 10].forEach((n, i) => to.drawImage((i > 1 && minutes || digits)[n], layout.digitsAt[i], layout.tops?.[i] ?? layout.top))
+      to.drawImage(dots, layout.colonAt, layout.colonTop ?? layout.top)
     }
-    to.fillStyle = '#f2f4f8'
+    to.fillStyle = text
     to.textAlign = 'center'
     const write = (text, [x, y], tall) => {
       to.font = FONT.replace('{}', `${tall}px`)
@@ -534,19 +473,19 @@ export function drawFace(screen, { style, colour, picture, turn, trail }) {
     const parts = [(h % 12 + m / 60) / 12, (m + s / 60) / 60, s / 60]
     layout.hands.forEach((one, i) => turning(to, one, hands[i], angle(parts[i])))
   }
-  return { layout, background, digits, colon: dots, hands, gears, over, paint }
+  return { layout, background, digits, minutes, colon: dots, hands, gears, over, text, paint }
 }
 
 const pixels = (canvas) => canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
 
 /** The file for this watch. */
 export function makeFace(screen, choice) {
-  const { layout, background, digits, colon, hands, gears, over, paint } = drawFace(screen, choice)
+  const { layout, background, digits, minutes, colon, hands, gears, over, text, paint } = drawFace(screen, choice)
   const [shown, c] = sheet(screen.width, screen.height)
   paint(c, new Date(2027, 0, 20, 10, 8, 36))
   const preview = shaped(shown, screen.previewWidth, screen.previewHeight, screen.previewCorner)
   return faceFile({
-    layout, background: pixels(background), preview: pixels(preview), digits: digits.map(pixels), colon: colon && pixels(colon), hands: hands.map(pixels),
-    gears: gears?.map(pixels), over: over && pixels(over), colour: [242, 244, 248], newer: screen.newer,
+    layout, background: pixels(background), preview: pixels(preview), digits: digits.map(pixels), minutes: minutes?.map(pixels), colon: colon && pixels(colon), hands: hands.map(pixels),
+    gears: gears?.map(pixels), over: over && pixels(over), colour: rgb(text), newer: screen.newer,
   })
 }
