@@ -1,5 +1,5 @@
 /** Todo.jsx — tasks in lists, laid out like Google Tasks. */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { differenceInCalendarDays, format, formatDistanceToNow, isBefore } from 'date-fns'
@@ -131,6 +131,10 @@ export default function Todo() {
   const [open, setOpen] = useState(null) // 'new' | 'list' | 'sort' | 'menu' | a task's id
   const [showDone, setShowDone] = useState(false)
 
+  // The list from last time may be further along than the screen is wide
+  const tabBar = useRef(null)
+  useEffect(() => { tabBar.current.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' }) }, [])
+
   const placeOf = (t) => (gtasks ? listOf(t, app) || APP_ONLY : ALL)
   const lists = gtasks?.lists.filter(l => !gtasks.off.includes(l.id)) || []
   const tabs = gtasks
@@ -158,7 +162,7 @@ export default function Todo() {
   const tabButton = (id, children, extra) => (
     <button
       key={id} id={`todo-tab-${id}`} role="tab" aria-selected={tab === id} onClick={e => { choose(id); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }) }} {...extra}
-      className="relative flex items-center gap-2 h-12 px-4 flex-shrink-0 text-[15px] font-semibold whitespace-nowrap" style={{ color: tab === id ? 'var(--accent)' : 'var(--text-secondary)' }}
+      className="relative flex items-center justify-center gap-2 h-12 px-4 sm:px-3 flex-shrink-0 sm:flex-grow text-[15px] font-semibold whitespace-nowrap" style={{ color: tab === id ? 'var(--accent)' : 'var(--text-secondary)' }}
     >
       {children}
       {tab === id && <span aria-hidden="true" className="absolute bottom-0 left-3 right-3 h-[3px] rounded-t-full" style={{ background: 'var(--accent)' }} />}
@@ -169,14 +173,14 @@ export default function Todo() {
     <div className="pb-20">
       <h1 className="page-title text-center">Tasks</h1>
 
-      <div role="tablist" aria-label="Lists" className="flex overflow-x-auto no-scrollbar mt-2 mb-3" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+      <div ref={tabBar} role="tablist" aria-label="Lists" className="flex overflow-x-auto no-scrollbar mt-2 mb-3" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
         {tabButton(STARRED, <Star size={20} fill={tab === STARRED ? 'currentColor' : 'none'} aria-hidden="true" />, { 'aria-label': 'Starred' })}
         {tabs.map(({ id, title }) => {
           const count = todos.filter(t => !isDone(t) && isIn(t, id)).length
           return tabButton(id, <>{title}{count > 0 && <span className="min-w-[24px] px-1.5 h-6 rounded-full text-xs font-bold flex items-center justify-center" style={{ background: 'var(--bg-glass)', color: 'var(--text-primary)' }}>{count}</span>}</>)
         })}
         {gtasks && !pro.locked && (
-          <button id="todo-new-list" onClick={() => setOpen('list')} className="flex items-center gap-1.5 h-12 px-4 flex-shrink-0 text-[15px] font-semibold whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
+          <button id="todo-new-list" onClick={() => setOpen('list')} className="flex items-center justify-center gap-1.5 h-12 px-4 sm:px-3 flex-shrink-0 sm:flex-grow text-[15px] font-semibold whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
             <Plus size={18} aria-hidden="true" /> New list
           </button>
         )}

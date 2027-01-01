@@ -10,6 +10,10 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
   {
+    version: '1.27',
+    items: ['Tasks use the whole width of a tablet, so the names of your lists fit'],
+  },
+  {
     version: '1.26',
     items: ['Tasks look like Google Tasks: a tab for every list, stars, sorting and a folded list of completed tasks', 'A change in Google Tasks shows up within a minute while LNbook is open', 'Change a Google task’s name, details and date in LNbook, and make lists, after updating your Google script once', 'Everything you can connect is in Settings, under Connections'],
   },

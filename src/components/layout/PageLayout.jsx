@@ -15,9 +15,13 @@ import InstallPrompt from '../InstallPrompt'
 import ErrorBoundary from '../ErrorBoundary'
 import OfflineBar from './OfflineBar'
 
+const WIDE = ['/todo'] // use all of a tablet's width, as their lists' names need it
+
 export default function PageLayout({ children }) {
   const { pathname } = useLocation()
   const [quickLogOpen, setQuickLogOpen] = useState(false)
+
+  const wide = WIDE.includes(pathname)
 
   const openQuickLog = () => {
     // The Daily Log page is the same form in full. Opening both would let the
@@ -32,13 +36,13 @@ export default function PageLayout({ children }) {
 
       {pathname !== '/dashboard' && (
         <div className="lg:hidden sticky top-0 z-30">
-          <TopBar />
+          <TopBar wide={wide} />
         </div>
       )}
 
       <main className="flex-1 relative z-10 pb-28 lg:pb-10 lg:ml-[240px]">
         <OfflineBar />
-        <div className="max-w-3xl mx-auto px-4 py-4 lg:px-8 lg:py-8">
+        <div className={`${wide ? 'max-w-[1600px] lg:px-6' : 'max-w-3xl lg:px-8'} mx-auto px-4 py-4 lg:py-8`}>
           {/* No fading out first: that opened every page twice. The parts rise in styles/motion.css */}
           <div key={pathname} className="page">
             <ErrorBoundary>{children}</ErrorBoundary>
