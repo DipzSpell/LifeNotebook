@@ -92,10 +92,10 @@ export function buildDays({ steps = [], calories = [], heartRate = [], latestHea
 }
 
 /** Rows for the health_readings table. */
-export function toReadings(days) {
+export function toReadings(days, source) {
   return Object.entries(days).flatMap(([reading_date, d]) => {
     const row = (reading_type, value, unit, time) => ({
-      reading_type, value, unit, reading_date, source: 'health_connect',
+      reading_type, value, unit, reading_date, source,
       reading_time: new Date(time ?? `${reading_date}T12:00`).toISOString(),
     })
     return [

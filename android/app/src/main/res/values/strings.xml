@@ -8,4 +8,13 @@
     <string name="shortcut_habits">Habits</string>
     <string name="shortcut_tasks">Tasks</string>
     <string name="shortcut_fitness">Fitness</string>
+    <string name="watch_channel">Watch connection</string>
+    <string name="watch_near">Connected</string>
+    <string name="watch_near_battery">Connected, battery %1$d%%</string>
+    <string name="watch_away">Out of reach. Connects by itself when it is near.</string>
+    <string name="watch_notices">LNbook: notifications on your watch</string>
+    <string name="watch_find_channel">Find my phone</string>
+    <string name="watch_find_title">Here is your phone</string>
+    <string name="watch_find_text">Your watch is looking for it.</string>
+    <string name="watch_find_stop">Stop ringing</string>
 </resources>

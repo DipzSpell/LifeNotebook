@@ -4,26 +4,11 @@
  * front or stays open, and on demand from the Health Sync page.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { applyWatchDays } from '../lib/applyWatchDays'
 import { dateKey, storage } from '../lib/storage'
-import { deriveSleepFlags } from '../lib/dayRules'
-import { logUpdate, toReadings } from '../lib/watchData'
 import { connectHealthConnect, isWatchSyncSupported, readWatchData } from '../lib/healthConnectService'
 
 const AUTO_SYNC_GAP = 15 * 60_000
-
-/** Replace the watch rows of these days in the synced-readings table. */
-async function saveReadings(uid, days) {
-  const rows = toReadings(days)
-  if (!rows.length) return
-  const since = rows.map(r => r.reading_date).sort()[0]
-  const { error: deleteError } = await supabase.from('health_readings').delete()
-    .eq('user_id', uid).eq('source', 'health_connect').gte('reading_date', since)
-  if (deleteError) throw deleteError
-  const { error } = await supabase.from('health_readings').insert(rows.map(r => ({ ...r, user_id: uid })))
-  if (error?.code === '23514') throw new Error('Run health_connect_migration.sql in Supabase to save watch history.')
-  if (error) throw error
-}
 
 export function useWatchSync({ uid, locked, initialized, stateRef, dispatch, recalcPoints, whenFresh }) {
   const [saved, setSaved] = useState(() => storage.get('watchSync', uid) || {})
@@ -47,29 +32,7 @@ export function useWatchSync({ uid, locked, initialized, stateRef, dispatch, rec
     try {
       const { days, sources } = await readWatchData(lastSyncedRef.current)
 
-      // This edits the saved state without the user touching anything, so it
-      // must start from the latest copy or it could undo another device's work
-      const fresh = await whenFresh()
-
-      if (fresh) {
-        const { dailyLogs, fitnessLogs, settings } = stateRef.current
-        for (const [date, day] of Object.entries(days)) {
-          const usable = settings?.sleepTrackerEnabled === false ? { ...day, sleep: undefined } : day
-          const update = logUpdate(usable, dailyLogs[date], fitnessLogs[date])
-          if (!update) continue
-          const flags = update.sleepTime ? deriveSleepFlags(update, settings?.sleepGoal) : {}
-          dispatch({ type: 'SAVE_DAILY_LOG', payload: { date, log: { ...update, ...flags } } })
-        }
-        setTimeout(recalcPoints, 100)
-      }
-
-      let warning = fresh ? null : 'Watch data was read, but your account could not be reached. It will be added next time.'
-      try {
-        await saveReadings(uid, days)
-      } catch (err) {
-        console.error('[WatchSync] Saving readings failed:', err)
-        warning ??= err.message
-      }
+      const { fresh, warning } = await applyWatchDays({ days, source: 'health_connect', uid, stateRef, dispatch, recalcPoints, whenFresh })
       // What didn't reach the account is read again next time
       remember({ connected: true, lastSynced: !fresh ? lastSyncedRef.current ?? null : Date.now(), sources, today: days[dateKey(new Date())] || null })
       return { days, sources, applied: fresh, warning }

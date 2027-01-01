@@ -68,6 +68,7 @@ public class BandPlugin extends Plugin {
     private static final UUID INFO_SERVICE = standard("180a");
     // Not the serial number: nobody needs it, and it points to one person's watch
     private static final String[][] INFO = { { "maker", "2a29" }, { "model", "2a24" }, { "firmware", "2a26" }, { "software", "2a28" } };
+    private static final UUID FASTRACK_SERVICE = standard("8800");
     private static final UUID NOTIFY_SWITCH = standard("2902");
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -192,7 +193,8 @@ public class BandPlugin extends Plugin {
 
     /**
      * "quietly" waits until the watch is near, for as long as it takes, and never
-     * asks anything. Answers come as "state" events: waiting, connected, noHeart, failed.
+     * asks anything. Answers come as "state" events: waiting, connected, noHeart, failed,
+     * and "direct" for a watch that WatchLink can give everything of.
      */
     @PluginMethod
     public void connect(PluginCall call) {
@@ -288,6 +290,12 @@ public class BandPlugin extends Plugin {
         public void onServicesDiscovered(BluetoothGatt from, int status) {
             if (from != gatt) return;
             main.removeCallbacks(tooSlow);
+            if (from.getService(FASTRACK_SERVICE) != null) {
+                wanted = null;
+                close();
+                state("direct");
+                return;
+            }
             BluetoothGattCharacteristic heart = find(from, HEART_SERVICE, HEART_RATE);
             BluetoothGattDescriptor notify = heart == null ? null : heart.getDescriptor(NOTIFY_SWITCH);
             startAbout(from);

@@ -1,58 +1,16 @@
 /** Live heart rate straight from a watch over Bluetooth. */
-import { useEffect, useRef, useState } from 'react'
-import { Battery, Bluetooth, BluetoothConnected, Check, Copy, HeartPulse, Link2Off, RefreshCw, Watch } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Battery, Bluetooth, BluetoothConnected, Check, Copy, HeartPulse, Link2Off } from 'lucide-react'
 import { useBand } from '../../hooks/useBand'
-import { chooseBand, connectBand, disconnectBand, isApp, isBandSupported, searchBands } from '../../lib/band'
+import { chooseBand, connectBand, disconnectBand, isApp, isBandSupported } from '../../lib/band'
 import { watchKind, watchReport } from '../../lib/bandData'
-import Modal from '../ui/Modal'
+import { useWatch } from '../../hooks/useWatch'
+import { stateText } from '../../lib/watchSettings'
+import WatchSearch from '../watch/WatchSearch'
 
 const BUTTON = { padding: '0.65rem', fontSize: 13, fontWeight: 700 }
 const TEXT = { fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }
-
-/** The watches nearby. The website doesn't need it: the browser has its own list. */
-function Search({ onClose, onChoose }) {
-  const [found, setFound] = useState([])
-  const [searching, setSearching] = useState(true)
-  const [error, setError] = useState('')
-  const [round, setRound] = useState(0)
-
-  useEffect(() => {
-    let stop, closed = false
-    const add = (one) => setFound(list => (list.some(d => d.id === one.id) ? list : [...list, one]))
-    searchBands(add, () => setSearching(false))
-      .then(end => { if (closed) end(); else stop = end })
-      .catch(err => { if (!closed) { setError(err.message); setSearching(false) } })
-    return () => { closed = true; stop?.() }
-  }, [round])
-
-  const again = () => { setFound([]); setError(''); setSearching(true); setRound(n => n + 1) }
-
-  return (
-    <Modal isOpen onClose={onClose} title="Choose your watch" size="sm">
-      <div className="space-y-3">
-        {error ? <p role="alert" style={{ ...TEXT, color: 'var(--danger)' }}>{error}</p>
-          : <p role="status" style={TEXT}>
-              {searching ? 'Looking for watches. Keep yours close and its screen on.'
-                : found.length ? 'Not in the list? Close the watch’s own app and search again.'
-                  : 'Nothing found. Close the watch’s own app, wake the watch, and search again.'}
-            </p>}
-        <ul className="space-y-2">
-          {found.map(d => (
-            <li key={d.id}>
-              <button onClick={() => onChoose(d)} className="glass-btn w-full justify-start" style={{ padding: '0.8rem', fontSize: 15, fontWeight: 600 }}>
-                <Watch size={18} className="flex-shrink-0" />
-                <span className="truncate">{d.name}</span>
-                {d.known && <span className="ml-auto text-[13px] font-normal flex-shrink-0" style={{ color: 'var(--text-secondary)' }}>Paired</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-        {searching ? <RefreshCw size={20} className="animate-spin mx-auto" style={{ color: 'var(--accent)' }} />
-          : <button onClick={again} className="glass-btn glass-btn-accent w-full" style={BUTTON}>Search again</button>}
-      </div>
-    </Modal>
-  )
-}
 
 /** What the watch said about itself, to copy and send to us. */
 function WatchDetails({ band }) {
@@ -90,6 +48,7 @@ export default function BandCard({ onError }) {
   const [open, setOpen] = useState(false)
   const button = useRef(null)
   const on = band.state in HEADINGS
+  const direct = useWatch() // a Fastrack watch, which has its own page
 
   const start = () => (isApp ? setOpen(true) : chooseBand().catch(err => onError(err.message)))
   const choose = (one) => {
@@ -106,7 +65,15 @@ export default function BandCard({ onError }) {
         <h2 className="section-label">Watch over Bluetooth</h2>
       </div>
 
-      {!isBandSupported ? <p style={TEXT}>This browser can’t use Bluetooth. Use the LNbook Android app, or Chrome or Edge on a computer.</p> : on ? (
+      {!isBandSupported ? <p style={TEXT}>This browser can’t use Bluetooth. Use the LNbook Android app, or Chrome or Edge on a computer.</p> : direct.state !== 'off' ? (
+        <div className="space-y-3">
+          <div role="status">
+            <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', margin: 0, overflowWrap: 'anywhere' }}>{direct.name || 'Your watch'}</p>
+            <p style={TEXT}>{stateText(direct)}</p>
+          </div>
+          <Link id="open-watch" to="/watch" className="glass-btn glass-btn-accent w-full" style={BUTTON}>Open my watch</Link>
+        </div>
+      ) : on ? (
         <div className="space-y-3">
           <div role="status">
             <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', margin: 0, overflowWrap: 'anywhere' }}>{band.name}</p>
@@ -149,7 +116,7 @@ export default function BandCard({ onError }) {
           </button>
         </div>
       )}
-      {open && <Search onClose={() => { setOpen(false); button.current?.focus() }} onChoose={choose} />}
+      {open && <WatchSearch onClose={() => { setOpen(false); button.current?.focus() }} onChoose={choose} />}
     </div>
   )
 }

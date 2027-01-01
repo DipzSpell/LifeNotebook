@@ -6,6 +6,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { heartRate, KINDS, longId } from './bandData'
 import { storage } from './storage'
+import { connectWatch } from './watchLink'
 
 export const isApp = Capacitor.getPlatform() === 'android'
 export const isBandSupported = isApp || (typeof navigator !== 'undefined' && !!navigator.bluetooth)
@@ -33,6 +34,12 @@ export const getBand = () => band
 const onState = (state) => {
   if (band.state === 'off') return // came in just after disconnecting
   if (state === 'connected') storage.set('band', { id: band.id, name: band.name }, owner)
+  if (state === 'direct') { // a Fastrack watch: watchLink.js gets everything from it
+    const { id, name } = band
+    disconnectBand()
+    connectWatch({ id, name }).catch(err => console.warn('[Band] Handing over failed:', err))
+    return
+  }
   if (state === 'noHeart' || state === 'failed') storage.remove('band', owner)
   set(state === 'connected' ? { state } : { state, bpm: null })
 }

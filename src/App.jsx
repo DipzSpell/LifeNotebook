@@ -65,6 +65,7 @@ const HealthSync = lazy(() => import('./pages/HealthSync'))
 const Insights = lazy(() => import('./pages/Insights'))
 const WeeklyReview = lazy(() => import('./pages/WeeklyReview'))
 const SheetSync = lazy(() => import('./pages/SheetSync'))
+const WatchPage = lazy(() => import('./pages/WatchPage'))
 const GoogleTasks = lazy(() => import('./pages/GoogleTasks'))
 const Study = lazy(() => import('./pages/Study'))
 const Mistakes = lazy(() => import('./pages/Mistakes'))
@@ -181,6 +182,7 @@ function AppRoutes() {
                   <Route path="/love"    element={<LoveTracker />} />
                   <Route path="/journal"          element={<Journal />} />
                   <Route path="/trading-journal" element={<TradingJournal />} />
+                  <Route path="/watch"           element={<WatchPage />} />
                   <Route path="/health-sync"     element={<HealthSync />} />
                   <Route path="*" element={<Navigate to="/dashboard" replace />} />
                 </Routes>

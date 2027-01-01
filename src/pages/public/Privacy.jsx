@@ -8,7 +8,7 @@ import PublicPageCard, { TextSection as Section } from "../../components/PublicP
 
 export default function Privacy() {
   return (
-    <PublicPageCard title="Privacy Policy" subtitle="Last updated: December 2026">
+    <PublicPageCard title="Privacy Policy" subtitle="Last updated: January 2027">
       <Section title="What we collect">
         Account info you provide at signup (name, userid, email, and optionally a mobile number — email is always
         required), or whatever your OAuth provider (Google/GitHub) shares when you sign in that way — typically
@@ -16,6 +16,9 @@ export default function Privacy() {
         habits, journal entries, fitness data, trades, and tasks. If you add a profile photo, date of birth, height or
         weight, those are stored too. The Android app also reads steps, heart rate, sleep and calories burned from
         Health Connect, only after you allow it. If you connect a watch over Bluetooth, we store its heart rate every few minutes.
+        From a watch that is connected directly we also store steps, sleep and calories. Its blood oxygen, stress and workouts stay on your phone.
+        If you turn on notifications for your watch, the app passes your phone’s notifications and the names of callers to the watch. It doesn’t store them or send them to us.
+        If you turn on weather for your watch, the name of your town goes to Open-Meteo, a weather service.
       </Section>
       <Section title="When something goes wrong">
         If LNbook breaks, it sends us a short report: the error, the page, the app version, and the type of phone or

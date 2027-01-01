@@ -11,6 +11,7 @@ import { chooseState } from '../lib/syncPolicy'
 import { useTheme } from './ThemeContext'
 import { useReminders } from '../hooks/useReminders'
 import { useBandSaving } from '../hooks/useBand'
+import { useWatchDays } from '../hooks/useWatch'
 import { useWatchSync } from '../hooks/useWatchSync'
 import { useWidget } from '../hooks/useWidget'
 import { useSheetSync } from '../hooks/useSheetSync'
@@ -631,6 +632,7 @@ export function AppProvider({ children }) {
   useReminders(state, uid, addNotification, timer)
   const pro = usePro(uid)
   useBandSaving({ uid, initialized: state.initialized })
+  useWatchDays({ uid, locked: pro.locked, initialized: state.initialized, stateRef, dispatch, recalcPoints, whenFresh })
   const watch = useWatchSync({
     uid, locked: pro.locked, initialized: state.initialized, stateRef, dispatch, recalcPoints, whenFresh,
   })

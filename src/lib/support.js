@@ -10,6 +10,13 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
   {
+    version: '1.21',
+    items: ['Fastrack watch: connects straight to LNbook and by itself after the first time, with steps, sleep, heart rate, blood oxygen, stress and workouts',
+      'On your watch: notifications, who is calling, answering calls, quick replies, music, weather and contacts',
+      'From LNbook: alarms, event reminders, water and move reminders, do not disturb and more settings of the watch',
+      'Find your watch from the phone, and your phone from the watch'],
+  },
+  {
     version: '1.20',
     items: ['Google Tasks: see your Google Tasks under Tasks, on Today and in the widgets, and tick them off in either place',
       'Smoother all over: pages open at once, ticks and lists move, and popups close with a pull down',

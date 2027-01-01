@@ -17,6 +17,7 @@ import ProNote from '../components/ProNote'
 import BandCard from '../components/health/BandCard'
 import WatchCard from '../components/health/WatchCard'
 import { useBand } from '../hooks/useBand'
+import { useWatch } from '../hooks/useWatch'
 import { useApp } from '../context/AppContext'
 import { supabase } from '../lib/supabase'
 import { dateKey, todayKey } from '../lib/storage'
@@ -257,6 +258,7 @@ export default function HealthSync() {
 
   const gfConfigured = isGoogleFitConfigured()
   const [gfConnecting, setGfConnecting] = useState(false)
+  const direct = useWatch()
   const [gfConnected, setGfConnected] = useState(false)
   const [gfSyncing, setGfSyncing] = useState(false)
   const [gfLastSynced, setGfLastSynced] = useState(() => {
@@ -416,7 +418,7 @@ export default function HealthSync() {
       <div className="relative space-y-4" style={{ zIndex: 1 }}>
         <h1 className="page-title">Health Sync</h1>
 
-        <HeroCard watchConnected={!!watch.connected} bleConnected={band.state === 'connected'} gfConnected={gfConnected} gfConfigured={gfConfigured} />
+        <HeroCard watchConnected={!!watch.connected} bleConnected={band.state === 'connected' || direct.state === 'connected'} gfConnected={gfConnected} gfConfigured={gfConfigured} />
 
         {pro.locked ? (
           <ProNote id="watch-locked" title="Watch sync is part of Pro">Your steps, sleep and heart rate come in from your watch by themselves. You can still enter them by hand for free.</ProNote>
