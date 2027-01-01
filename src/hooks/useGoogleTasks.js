@@ -8,6 +8,9 @@ import { BAD_LINK, callScript, isScriptUrl, scriptKey } from '../lib/appsScript'
 import { changesTasks, doneSince, hasTaskChanges, hasTaskPush, newConnection, planTasks, withAnswer } from '../lib/googleTasks'
 import { useAutoSync } from './useAutoSync'
 
+// Google can't tell the app about a change, so the app asks often
+const PACE = { every: 30_000, openGap: 5_000, afterEdit: 2_000 }
+
 const call = (connection, ask) => callScript(connection, ask, 'Google Tasks')
 
 export function useGoogleTasks({ state, uid, locked, stateRef, dispatch, recalcPoints, whenFresh }) {
@@ -28,6 +31,17 @@ export function useGoogleTasks({ state, uid, locked, stateRef, dispatch, recalcP
       if (!start) return false
       const today = todayKey()
       const remote = await call(start, { since: doneSince(start, today), off: start.off })
+      const synced = () => {
+        const lastSynced = Date.now()
+        storage.set('gtasksSynced', lastSynced, uid)
+        setStatus(s => ({ ...s, lastSynced }))
+        return true
+      }
+      const now = stateRef.current
+      if (!connection && now.gtasks?.off.join() === start.off.join()) {
+        const { push, patch } = planTasks(now, remote, today)
+        if (!hasTaskPush(push) && !changesTasks(now, patch)) return synced() // the usual answer: nothing new
+      }
       // Like watch data, this must start from the latest copy of the account
       if (!(await whenFresh())) throw new Error('Your account could not be reached. Google Tasks will sync when it can.')
 
@@ -45,10 +59,7 @@ export function useGoogleTasks({ state, uid, locked, stateRef, dispatch, recalcP
         ...(connection ? [] : patch.add.map(t => t.doneOn)),
       ].filter(Boolean))
       setTimeout(() => dates.forEach(date => recalcPoints(date)), 100)
-      const lastSynced = Date.now()
-      storage.set('gtasksSynced', lastSynced, uid)
-      setStatus(s => ({ ...s, lastSynced }))
-      return true
+      return synced()
     } catch (err) {
       setStatus(s => ({ ...s, error: err.message }))
       throw err
@@ -64,9 +75,16 @@ export function useGoogleTasks({ state, uid, locked, stateRef, dispatch, recalcP
 
   const disconnect = useCallback(() => dispatch({ type: 'DISCONNECT_GTASKS' }), [dispatch])
 
+  /** Makes a list in Google and answers with its id. */
+  const addList = useCallback(async (title) => {
+    const { id } = await call(stateRef.current.gtasks, { newList: title })
+    await sync()
+    return id
+  }, [stateRef, sync])
+
   const sheet = state.sheet
   const hasChanges = useCallback(() => hasTaskChanges({ todos, gtasks, sheet }), [todos, gtasks, sheet])
-  useAutoSync({ connected, sync, busyRef, lastTryRef, hasChanges, name: 'Google Tasks' })
+  useAutoSync({ connected, sync, busyRef, lastTryRef, hasChanges, name: 'Google Tasks', ...PACE })
 
-  return { ...status, connected, sync, connect, disconnect }
+  return { ...status, connected, sync, connect, disconnect, addList }
 }

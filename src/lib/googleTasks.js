@@ -2,15 +2,15 @@
  * googleTasks.js — keeps Google Tasks and the app's tasks the same. Talking to
  * Google is in hooks/useGoogleTasks.js; its side is tasksScript.js.
  *
- * Google decides a linked task's text and date, which can't be edited here. A
- * tick counts from whichever side changed it since the last sync; if both did,
- * they agree. A task is deleted in Google only when the user deleted it here.
+ * A linked task's text and date come from Google, unless they were edited here since
+ * the last sync (needs version 2 of the script). A tick counts from whichever side
+ * changed it since then; if both did, they agree. A task is deleted in Google only when the user deleted it here.
  *
  * state.gtasks = {
- *   url, key, day: last sync, lists: [{ id, title }],
+ *   url, key, version: of the script, day: last sync, lists: [{ id, title }],
  *   off: [ids of lists to leave out],
- *   send: list id new app tasks go to, or null to keep them in the app,
- *   known: { [task id]: { g: id in Google, l: its list, done, del?: deleted here } },
+ *   send: list id new app tasks go to, or null to keep them in the app (a task's own `to` goes first),
+ *   known: { [task id]: { g: id in Google, l: its list, done, del?: deleted here, e?: edits Google hasn't got } },
  * }
  */
 import { addDays, dateKey } from './storage.js'
@@ -25,7 +25,7 @@ const isGoogles = (id) => id.startsWith(FROM_GOOGLE)
 const isDone = (task) => task.status === 'done'
 const dayOf = (task) => task.dueDate?.split('T')[0] || ''
 // The order of keys says nothing: the database changes it
-const flat = (known) => Object.entries(known).map(([id, k]) => [id, k.g, k.l, k.done, k.del].join()).sort().join('\n')
+const flat = (known) => Object.entries(known).map(([id, k]) => [id, k.g, k.l, k.done, k.del, k.e].join()).sort().join('\n')
 const sameLists = (a, b) => a.map(l => l.id + l.title).join('\n') === b.map(l => l.id + l.title).join('\n')
 
 export const newConnection = ({ url, key }) => ({ url, key, day: null, lists: [], off: [], send: null, known: {} })
@@ -37,11 +37,21 @@ export function doneSince({ day }, today) {
   return missed < usual ? missed : usual
 }
 
-/** App tasks waiting to be added to Google. The habit sheet's own lines stay there. */
-function unsent({ todos, gtasks, sheet }) {
-  if (!gtasks.send) return []
-  return todos.filter(t => !isDone(t) && !isGoogles(t.id) && !gtasks.known[t.id]
-    && !(sheet?.study && (sheet.study[t.id] || t.category === STUDY_CATEGORY)))
+/** Names, details and dates can be changed here, and lists made. */
+export const canEdit = (gtasks) => gtasks.version >= 2
+
+/** The list an app task waits to be added to, or null. The habit sheet's own lines stay there. */
+function target(task, { gtasks, sheet }) {
+  if (isDone(task) || isGoogles(task.id) || gtasks.known[task.id]) return null
+  if (sheet?.study && (sheet.study[task.id] || (task.category === STUDY_CATEGORY && !task.to))) return null
+  const shown = gtasks.lists.filter(l => !gtasks.off.includes(l.id)).map(l => l.id)
+  return [task.to, gtasks.send].find(id => id && shown.includes(id)) || (gtasks.send && shown[0]) || null
+}
+
+/** The Google list a task is in, or soon will be; null for one that is only in the app. */
+export function listOf(task, state) {
+  const list = state.gtasks.known[task.id]?.l || target(task, state)
+  return list && !state.gtasks.off.includes(list) ? list : null
 }
 
 /** Is there anything Google hasn't been told? */
@@ -49,8 +59,8 @@ export function hasTaskChanges(state) {
   const { gtasks, todos } = state
   if (!gtasks) return false
   const mine = Object.fromEntries(todos.map(t => [t.id, t]))
-  return unsent(state).length > 0 || Object.entries(gtasks.known).some(([id, k]) => !gtasks.off.includes(k.l)
-    && (k.del ? !k.done : mine[id] && isDone(mine[id]) !== k.done))
+  return todos.some(t => target(t, state)) || Object.entries(gtasks.known).some(([id, k]) => !gtasks.off.includes(k.l)
+    && (k.del ? !k.done : mine[id] && (isDone(mine[id]) !== k.done || (k.e && canEdit(gtasks)))))
 }
 
 /**
@@ -62,9 +72,14 @@ export function planTasks(state, remote, today) {
   const mine = Object.fromEntries(todos.map(t => [t.id, t]))
   const idOf = Object.fromEntries(Object.entries(before.known).map(([id, k]) => [k.g, id]))
   const titleOf = Object.fromEntries(remote.tasks.map(t => [t.g, t.title.trim()]))
-  const push = { done: [], remove: [], add: [], to: null }
-  const patch = { add: [], update: [], remove: [], known: {}, lists: remote.lists, day: today }
+  const push = { done: [], remove: [], edit: [], add: [], to: null }
+  const patch = { add: [], update: [], remove: [], known: {}, edited: {}, lists: remote.lists, version: remote.version, day: today }
   const { known } = patch
+  const sendEdit = (id, { g, l, e }) => {
+    const { title, desc, dueDate } = mine[id]
+    push.edit.push({ g, l, title: title.slice(0, 1000), notes: (desc || '').slice(0, 8000), date: dueDate ? dayOf(mine[id]) : '' })
+    patch.edited[id] = e
+  }
 
   for (const r of remote.tasks) {
     const title = r.title.trim()
@@ -86,7 +101,7 @@ export function planTasks(state, remote, today) {
       known[id] = { ...now, del: true }
       continue
     }
-    const fields = { title, desc: r.notes, under: titleOf[r.parent] || '' }
+    const fields = { title, desc: r.notes, under: titleOf[r.parent] || '', ...(r.pos && { pos: r.pos }) }
     if (!task) {
       // Finished before the last sync, so it was here already and left again
       if (doneOn && before.day && !was && doneOn < addDays(before.day, -1)) continue
@@ -96,9 +111,16 @@ export function planTasks(state, remote, today) {
     }
     known[id] = now
     const changes = {}
+    const mineWins = was?.e && canEdit(remote)
+    if (was?.e) patch.edited[id] = was.e
+    if (mineWins) {
+      delete fields.title
+      delete fields.desc
+      sendEdit(id, { ...now, e: was.e })
+    }
     for (const [key, value] of Object.entries(fields)) if ((task[key] || '') !== value) changes[key] = value
     // Google keeps no time, so a time set here stays while the date does
-    if (dayOf(task) !== r.date) changes.dueDate = r.date ? `${r.date}T23:59` : null
+    if (!mineWins && dayOf(task) !== r.date) changes.dueDate = r.date ? `${r.date}T23:59` : null
     if (isDone(task) !== now.done) {
       if (was && isDone(task) !== was.done) {
         now.done = isDone(task)
@@ -121,20 +143,22 @@ export function planTasks(state, remote, today) {
       if (!isDone(task)) patch.remove.push(id) // deleted in Google
       continue
     }
-    known[id] = { ...was, done: isDone(task) } // finished a while ago
+    known[id] = { g: was.g, l: was.l, done: isDone(task) } // finished a while ago
+    if (was.e && canEdit(remote)) sendEdit(id, was)
     if (!isDone(task)) push.done.push({ g: was.g, l: was.l, done: false })
   }
 
-  const lists = remote.lists.filter(l => !before.off.includes(l.id))
-  push.to = (lists.find(l => l.id === before.send) || lists[0])?.id
+  // One list at a time; the next sync takes the next
+  const then = { ...state, gtasks: { ...before, lists: remote.lists, known: { ...before.known, ...known } } }
+  push.to = todos.map(t => target(t, then)).find(Boolean) || null
   if (push.to) {
-    push.add = unsent({ ...state, gtasks: { ...before, known: { ...before.known, ...known } } }).slice(0, MAX_ADD)
+    push.add = todos.filter(t => target(t, then) === push.to).slice(0, MAX_ADD)
       .map(t => ({ id: t.id, title: t.title.slice(0, 1000), notes: (t.desc || '').slice(0, 8000), date: dayOf(t) }))
   }
   return { push, patch }
 }
 
-export const hasTaskPush = ({ done, remove, add }) => done.length + remove.length + add.length > 0
+export const hasTaskPush = ({ done, remove, edit, add }) => done.length + remove.length + edit.length + add.length > 0
 
 /** Adds to the patch what the script answered to a push. */
 export function withAnswer(patch, push, { added, missing }) {
@@ -145,21 +169,24 @@ export function withAnswer(patch, push, { added, missing }) {
   return { ...patch, known }
 }
 
-export const changesTasks = ({ gtasks }, { add, update, remove, known, lists, day }) =>
-  add.length + update.length + remove.length > 0 || gtasks.day !== day
+export const changesTasks = ({ gtasks }, { add, update, remove, known, lists, version, day }) =>
+  add.length + update.length + remove.length > 0 || gtasks.day !== day || gtasks.version !== version
   || !sameLists(gtasks.lists, lists) || flat(gtasks.known) !== flat(known)
 
 /** Reducer for APPLY_GTASKS. Skips anything the user touched since planTasks. */
-export function applyTasks(state, { add, update, remove, known, lists, day }) {
+export function applyTasks(state, { add, update, remove, known, edited, lists, version, day }) {
   const { gtasks } = state
   if (!gtasks) return state // disconnected meanwhile
   const leftOut = (k) => gtasks.off.includes(k?.l)
+  // Edited again since planTasks: the next sync sends it
+  const newEdit = (id) => gtasks.known[id]?.e !== edited[id] && gtasks.known[id]?.e
 
   let todos = state.todos.filter(t => !(remove.includes(t.id) && !isDone(t)))
   for (const { id, changes, done } of update) {
     const task = todos.find(t => t.id === id)
     if (!task) continue
-    const { status, completedDate, ...text } = changes
+    const { status, completedDate, ...rest } = changes
+    const text = newEdit(id) ? {} : rest
     todos = updateTodos(todos, { id, ...text, ...(status && isDone(task) === done ? { status, completedDate } : {}) })
   }
   const have = new Set(todos.map(t => t.id))
@@ -172,20 +199,23 @@ export function applyTasks(state, { add, update, remove, known, lists, day }) {
   const here = new Set(todos.map(t => t.id))
   const next = {}
   for (const [id, k] of Object.entries(known)) {
-    if (here.has(id) || k.del) next[id] = k
+    if (here.has(id) || k.del) next[id] = newEdit(id) ? { ...k, e: newEdit(id) } : k
     else if (!leftOut(k)) next[id] = { ...k, del: true } // deleted during the sync
   }
-  return { ...state, todos, gtasks: { ...gtasks, lists, day, known: next } }
+  return { ...state, todos, gtasks: { ...gtasks, lists, version, day, known: next } }
 }
 
-/** After an edit: tasks the user deleted are to be deleted in Google too. */
-export function markDeleted(before, after) {
+/** After the user deleted or edited tasks: Google is to do the same. */
+export function markChanged(before, after) {
   if (!after.gtasks || before.todos === after.todos) return after
-  const here = new Set(after.todos.map(t => t.id))
-  const gone = before.todos.filter(t => !here.has(t.id) && after.gtasks.known[t.id])
-  if (!gone.length) return after
+  const now = Object.fromEntries(after.todos.map(t => [t.id, t]))
+  const linked = before.todos.filter(t => after.gtasks.known[t.id])
+  const gone = linked.filter(t => !now[t.id])
+  const edited = linked.filter(t => now[t.id] && (now[t.id].title !== t.title || (now[t.id].desc || '') !== (t.desc || '') || dayOf(now[t.id]) !== dayOf(t)))
+  if (!gone.length && !edited.length) return after
   const known = { ...after.gtasks.known }
   for (const { id } of gone) known[id] = { ...known[id], del: true }
+  for (const { id } of edited) known[id] = { ...known[id], e: (known[id].e || 0) + 1 }
   return { ...after, gtasks: { ...after.gtasks, known } }
 }
 

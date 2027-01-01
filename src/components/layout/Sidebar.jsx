@@ -2,7 +2,7 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Sun, ListChecks, CheckSquare, BookOpen, BookMarked, Dumbbell,
-  CalendarCheck, CircleAlert, FileSpreadsheet, Hourglass, LayoutGrid, LineChart, Sparkles, Timer, Watch, BarChart2, User, Flame, Plus,
+  CalendarCheck, CircleAlert, Hourglass, LayoutGrid, LineChart, Settings, Sparkles, Timer, BarChart2, Flame, Plus,
 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { useAuth } from '../../context/AuthContext'
@@ -18,16 +18,14 @@ const ITEMS = [
   { path: '/journal',         Icon: BookMarked,  label: 'Journal' },
   { path: '/fitness',         Icon: Dumbbell,    label: 'Fitness' },
   { path: '/trading-journal', Icon: LineChart,   label: 'Trades' },
-  { path: '/health-sync',     Icon: Watch,       label: 'Health Sync' },
   { path: '/stats',           Icon: BarChart2,   label: 'Stats' },
   { path: '/insights',        Icon: Sparkles,    label: 'Insights' },
   { path: '/review',          Icon: CalendarCheck, label: 'Weekly review' },
   { path: '/study',           Icon: Timer,       label: 'Study' },
   { path: '/mistakes',        Icon: CircleAlert, label: 'Mistakes' },
   { path: '/countdowns',      Icon: Hourglass,   label: 'Countdowns' },
-  { path: '/sheet',           Icon: FileSpreadsheet, label: 'Sheet and Excel' },
   { path: '/widgets',         Icon: LayoutGrid,  label: 'Widgets' },
-  { path: '/profile',         Icon: User,        label: 'Profile' },
+  { path: '/profile',         Icon: Settings,    label: 'Settings' },
 ]
 
 export default function Sidebar({ onQuickLog }) {
@@ -36,6 +34,7 @@ export default function Sidebar({ onQuickLog }) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
 
+  const settingsOpen = ['/google-tasks', '/sheet', '/health-sync', '/watch', '/account', '/plans', '/help'].includes(pathname)
   const items = ITEMS.filter(i => i.path !== '/fitness' || settings?.fitnessTrackerEnabled !== false)
   const displayName = profile?.displayName || user?.displayName || user?.email?.split('@')[0] || 'You'
 
@@ -58,7 +57,7 @@ export default function Sidebar({ onQuickLog }) {
 
       <nav aria-label="Main" className="flex-1 -mx-1 px-1 space-y-0.5 overflow-y-auto no-scrollbar">
         {items.map(({ path, Icon, label }) => {
-          const active = pathname === path
+          const active = pathname === path || (path === '/profile' && settingsOpen)
           return (
             <button
               key={path}

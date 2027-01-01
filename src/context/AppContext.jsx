@@ -18,7 +18,7 @@ import { useSheetSync } from '../hooks/useSheetSync'
 import { useGoogleTasks } from '../hooks/useGoogleTasks'
 import { usePro } from '../hooks/usePro'
 import { applySheet, markSent } from '../lib/sheetSync'
-import { applyTasks, markDeleted, setList } from '../lib/googleTasks'
+import { applyTasks, markChanged, setList } from '../lib/googleTasks'
 import { applyImport, setWorkout } from '../lib/excelPlan'
 import { NEW_STUDY, withSessions, withoutSession } from '../lib/study'
 import { withCounts, withMistake, withNote, withoutMistake } from '../lib/mistakes'
@@ -183,9 +183,9 @@ function reduce(state, action) {
     case 'ADD_TODO':
       return { ...state, todos: [action.payload, ...state.todos] }
     case 'UPDATE_TODO':
-      return markDeleted(state, { ...state, todos: updateTodos(state.todos, action.payload) })
+      return markChanged(state, { ...state, todos: updateTodos(state.todos, action.payload) })
     case 'DELETE_TODO':
-      return markDeleted(state, { ...state, todos: state.todos.filter(t => t.id !== action.payload) })
+      return markChanged(state, { ...state, todos: state.todos.filter(t => t.id !== action.payload) })
 
     // Fitness
     case 'SAVE_FITNESS_LOG': {
@@ -219,7 +219,7 @@ function reduce(state, action) {
     case 'CONNECT_SHEET':
       return { ...state, sheet: { links: {}, cells: {}, study: null, ...action.payload } }
     case 'APPLY_SHEET':
-      return markDeleted(state, applySheet(state, action.payload))
+      return markChanged(state, applySheet(state, action.payload))
     case 'SHEET_SENT':
       return markSent(state, action.payload)
     case 'UNLINK_SHEET_HABIT': {

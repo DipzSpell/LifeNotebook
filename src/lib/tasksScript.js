@@ -1,11 +1,13 @@
 /**
  * tasksScript.js — the Apps Script the user runs in their own Google account so
  * that this app, and nothing else that lacks the key, can use their Google Tasks.
- * It never changes a task's text or date: it only ticks, adds and deletes tasks.
+ * Version 1 could not change a task's text or date, or make a list.
  */
+export const SCRIPT_VERSION = 2
+
 export const tasksScript = (key) => `// LNbook sync. Keep this key private: it opens your Google Tasks to the app.
 var KEY = '${key}';
-var VERSION = 1;
+var VERSION = ${SCRIPT_VERSION};
 
 function doGet() {
   return reply({ ok: true, app: 'LNbook' });
@@ -18,6 +20,7 @@ function doPost(e) {
     if (ask.key !== KEY) return reply({ ok: false, error: 'key' });
     if (typeof Tasks === 'undefined') return reply({ ok: false, error: 'service' });
     lock.waitLock(20000);
+    if (ask.newList) return reply({ ok: true, id: Tasks.Tasklists.insert({ title: ask.newList }).id });
     return reply(ask.push ? change(ask.push) : read(ask));
   } catch (err) {
     return reply({ ok: false, error: String(err && err.message || err) });
@@ -49,7 +52,7 @@ function read(ask) {
         if (seen[t.id] || t.deleted) return;
         seen[t.id] = true;
         tasks.push({
-          g: t.id, l: list.id, title: t.title || '', notes: t.notes || '', parent: t.parent || '',
+          g: t.id, l: list.id, title: t.title || '', notes: t.notes || '', parent: t.parent || '', pos: t.position || '',
           date: t.due ? t.due.slice(0, 10) : '', done: t.status === 'completed' ? t.completed || new Date().toISOString() : ''
         });
       });
@@ -83,6 +86,11 @@ function change(push) {
   (push.done || []).forEach(function (t) {
     attempt(t, function () {
       Tasks.Tasks.patch(t.done ? { status: 'completed' } : { status: 'needsAction', completed: null }, t.l, t.g);
+    });
+  });
+  (push.edit || []).forEach(function (t) {
+    attempt(t, function () {
+      Tasks.Tasks.patch({ title: t.title, notes: t.notes, due: t.date ? t.date + 'T00:00:00.000Z' : null }, t.l, t.g);
     });
   });
   (push.remove || []).forEach(function (t) {

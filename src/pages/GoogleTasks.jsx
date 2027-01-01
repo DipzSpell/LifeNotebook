@@ -1,6 +1,7 @@
 /** GoogleTasks.jsx — connect Google Tasks, and choose which lists to show. */
-import { ListTodo, RefreshCw } from 'lucide-react'
+import { Copy, ListTodo, RefreshCw, Sparkles } from 'lucide-react'
 import { useApp } from '../context/AppContext'
+import { canEdit } from '../lib/googleTasks'
 import { tasksScript } from '../lib/tasksScript'
 import ProNote from '../components/ProNote'
 import { Disconnect, Muted, ScriptConnect, SyncState } from '../components/ScriptConnect'
@@ -18,7 +19,34 @@ const STEPS = [
   <>Copy the <b>Web app URL</b> and paste it below. Your phone and tablet are then connected too.</>,
 ]
 
-function Connected() {
+const UPDATE_STEPS = [
+  <>On a computer, open this page and press <b>Copy the new script</b>.</>,
+  <>Open <a href="https://script.google.com/home" target="_blank" rel="noreferrer" className="font-semibold underline">your Google scripts</a> with the same Google account, and the script you made for LNbook.</>,
+  <>Delete what is there, paste the new script, and press <b>Save</b>.</>,
+  <>Press <b>Deploy → Manage deployments</b>, then the <b>pencil</b>. Under “Version” choose <b>New version</b>, and press <b>Deploy</b>. The link stays the same.</>,
+  <>Press <b>Sync now</b> above. When this box is gone, it worked.</>,
+]
+
+/** For scripts from before names and dates could be changed here. */
+function UpdateScript({ addToast }) {
+  const { gtasks } = useApp()
+  const copy = () => navigator.clipboard.writeText(tasksScript(gtasks.key)).then(
+    () => addToast('Script copied', 'success'),
+    () => addToast('Copying was blocked. Open this page in a browser on a computer.', 'error'),
+  )
+  return (
+    <Section icon={Sparkles} title="Update your script, once">
+      <Muted>Then you can also change names, details and dates here, and make lists. Everything else works without it.</Muted>
+      <button id="gtasks-copy-new" onClick={copy} className="glass-btn glass-btn-accent px-4 text-sm font-bold my-4"><Copy size={18} /> Copy the new script</button>
+      <ol className="space-y-3 text-sm list-decimal pl-5" style={{ color: 'var(--text-primary)' }}>
+        {UPDATE_STEPS.map((step, i) => <li key={i} className="pl-1">{step}</li>)}
+      </ol>
+      <p className="text-xs mt-3" style={{ color: 'var(--text-secondary)' }}>The script has your private key in it. Don’t share it.</p>
+    </Section>
+  )
+}
+
+function Connected({ addToast }) {
   const { gtasks, tasksSync, dispatch } = useApp()
   const { lists, off, send } = gtasks
   const shown = lists.filter(l => !off.includes(l.id))
@@ -40,10 +68,12 @@ function Connected() {
           <a href="https://tasks.google.com" target="_blank" rel="noreferrer" className="glass-btn px-4 text-sm">Open Google Tasks</a>
         </div>
         <div className="mt-4 space-y-2">
-          <Muted>Tick a task in either place and it is ticked in both. Deleting a Google task here deletes it in Google too. Change its text or date in Google Tasks.</Muted>
-          <Muted>It syncs while LNbook is open. Google shares only the date of a task, not its time.</Muted>
+          <Muted>Tick a task in either place and it is ticked in both. Deleting a Google task here deletes it in Google too.{canEdit(gtasks) ? ' You can change its name, details and date in both places.' : ' Change its name or date in Google Tasks.'}</Muted>
+          <Muted>While LNbook is open, a change in Google shows up here within a minute. After it was closed, it syncs when you open it. Google shares only the date of a task, not its time or star.</Muted>
         </div>
       </Section>
+
+      {!canEdit(gtasks) && lists.length > 0 && <UpdateScript addToast={addToast} />}
 
       {lists.length > 0 && (
         <Group title="Lists to show">
@@ -92,7 +122,7 @@ export default function GoogleTasks() {
         <ProNote id="gtasks-locked" title="Part of Pro">
           {gtasks ? 'Your Google Tasks stay connected, but they don’t update until you have Pro. The tasks you have are still here.' : 'See your Google Tasks next to your own, and tick them off in either place.'}
         </ProNote>
-      ) : gtasks ? <Connected /> : (
+      ) : gtasks ? <Connected addToast={addToast} /> : (
         <ScriptConnect
           id="gtasks" icon={ListTodo} title="Connect Google Tasks" steps={STEPS} keyName="gtasksKey" script={tasksScript}
           sync={tasksSync} done="Google Tasks connected" opens="your Google Tasks" addToast={addToast}

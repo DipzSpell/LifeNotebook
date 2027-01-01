@@ -37,12 +37,12 @@ export default function Privacy() {
       <Section title="Third parties">
         If you choose "Continue with Google" or "Continue with GitHub," those providers process your
         authentication per their own privacy policies. Supabase is the backend infrastructure provider. If you connect a Google Sheet, your data is
-        sent to that sheet. If you connect Google Tasks, your tasks are copied from Google into your account here, and ticks, deletions and the tasks
-        you choose to add are sent back. If you buy Pro, Razorpay handles the payment and gets your name and email; we keep the plan,
+        sent to that sheet. If you connect Google Tasks, your tasks are copied from Google into your account here, and ticks, edits, deletions, new lists
+        and the tasks you choose to add are sent back. If you buy Pro, Razorpay handles the payment and gets your name and email; we keep the plan,
         amount, date and payment ID, and never see your card or bank details. Nobody is paid to share your data onward, and nothing in this app sells or rents your data to anyone.
       </Section>
       <Section title="Your control over your data">
-        In Profile, under Account, you can download everything as a file, put that file back, delete all your data, or delete your whole account.
+        In Settings, under Account, you can download everything as a file, put that file back, delete all your data, or delete your whole account.
         You can also ask us to delete your account at the email below.
       </Section>
       <Section title="Changes">

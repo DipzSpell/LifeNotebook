@@ -1,13 +1,14 @@
-/** Profile.jsx — you, your settings, and help. Account.jsx has the rest of the account. */
+/** Profile.jsx — the Settings page: you, what is connected, your settings, and help. Account.jsx has the rest of the account. */
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Award, Bell, Camera, CircleHelp, Crown, Download, Dumbbell, FileText, LogOut, MessageSquare, Moon, RefreshCw, Share2, Shield, Sliders, Sparkles, Target, UserCog,
+  Award, Bell, Camera, CircleHelp, Crown, Download, Dumbbell, FileSpreadsheet, FileText, HeartPulse, ListTodo, LogOut, MessageSquare, Moon, RefreshCw, Share2, Shield, Sliders, Sparkles, Target, UserCog, Watch,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { hasWidget as isAndroidApp } from '../hooks/useWidget'
 import { useRowAction } from '../hooks/useRowAction'
+import { useWatch } from '../hooks/useWatch'
 import appVersion from '../lib/appVersion.json'
 import { checkForUpdate, openInstall, useInstall } from '../lib/install'
 import { shareApp } from '../lib/phone'
@@ -51,7 +52,8 @@ function WhatsNew({ onClose }) {
 export default function Profile() {
   const navigate = useNavigate()
   const { user, profile: account, logout } = useAuth()
-  const { settings, dailyLogs, habits, todos, totalPoints, pointsHistory, profile, pro, saved } = useApp()
+  const { settings, dailyLogs, habits, todos, totalPoints, pointsHistory, profile, pro, saved, gtasks, tasksSync, sheet, sheetSync, watch } = useApp()
+  const fastrack = useWatch()
   const { way: installWay, newVersion } = useInstall()
   const { toasts, addToast, removeToast } = useToast()
   const [open, setOpen] = useState(null)
@@ -62,6 +64,8 @@ export default function Profile() {
   const Dialog = DIALOGS[open]
   const row = (name) => ({ id: `profile-${name}`, onClick: () => setOpen(name) })
 
+  const synced = (connected, sync) => (!connected ? 'Not connected' : pro.locked ? 'Needs Pro' : sync.error ? 'Didn’t sync' : 'Connected')
+
   const update = async () => {
     if (await checkForUpdate()) openInstall()
     else addToast('You have the newest version', 'success')
@@ -70,7 +74,7 @@ export default function Profile() {
   return (
     <div className="space-y-6">
       <section className="glass-card p-5">
-        <h1 className="sr-only">Profile</h1>
+        <h1 className="sr-only">Settings</h1>
         <div className="flex items-center gap-4">
           <button id="profile-photo" onClick={() => setOpen('edit')} aria-label="Change your photo" className="relative flex-shrink-0 rounded-full">
             <Avatar size={84} />
@@ -96,6 +100,13 @@ export default function Profile() {
         <Row id="profile-account" onClick={() => navigate('/account')} icon={UserCog} tint="var(--tint-water)" label="Account" sub={saved ? 'Email, password, devices and backup' : 'Saving your latest changes…'} />
         <Row id="profile-plans" onClick={() => navigate('/plans')} icon={Crown} tint="var(--tint-steps)" label="Plans" value={pro.active ? 'Pro' : 'Free'} />
         <Row {...row('badges')} icon={Award} tint="var(--tint-mood)" label="Achievements" value={`${earned.length} of ${Object.keys(BADGES).length}`} />
+      </Group>
+
+      <Group title="Connections">
+        <Row id="connect-google-tasks" onClick={() => navigate('/google-tasks')} icon={ListTodo} tint="var(--tint-tasks)" label="Google Tasks" value={synced(gtasks, tasksSync)} />
+        <Row id="connect-sheet" onClick={() => navigate('/sheet')} icon={FileSpreadsheet} tint="var(--tint-steps)" label="Google Sheet" sub="Also upload and download Excel" value={synced(sheet, sheetSync)} />
+        <Row id="connect-watch" onClick={() => navigate('/watch')} icon={Watch} tint="var(--tint-sleep)" label="Fastrack watch" value={!isAndroidApp ? 'In the Android app' : fastrack.state === 'connected' ? 'Connected' : 'Not connected'} />
+        <Row id="connect-health" onClick={() => navigate('/health-sync')} icon={HeartPulse} tint="var(--tint-mood)" label="Health data" sub="Health Connect and Bluetooth" value={watch.connected ? 'Connected' : 'Not connected'} />
       </Group>
 
       <Group title="App">
