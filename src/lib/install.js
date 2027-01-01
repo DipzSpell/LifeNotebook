@@ -1,8 +1,8 @@
 /**
  * install.js — how this device can install LNbook.
  * Android gets the real app, because an installed website can't have widgets:
- * LNbook-lite.apk, or LNbook.apk to also see notifications and calls on a watch.
- * Play Protect blocks that one on many devices. Everything else gets the website as an app.
+ * LNbook-lite.apk, or LNbook-watch.apk to also see notifications and calls on a watch.
+ * Play Protect blocks that one on many devices, so an update never leads to it by itself. Everything else gets the website as an app.
  * Inside the Android app it looks for a newer APK on the website instead.
  */
 import { useSyncExternalStore } from 'react'
@@ -12,7 +12,8 @@ import { Watch } from './watchPlugin'
 
 export const SITE = 'https://lnbook.vercel.app'
 export const APK = 'LNbook-lite.apk'
-export const WATCH_APK = 'LNbook.apk' // apps before 1.25 update from this address
+export const WATCH_APK = 'LNbook-watch.apk'
+// Older apps update from LNbook.apk, so that is the same file as LNbook-lite.apk
 const DAY = 86400000
 const HOUR = 3600000
 const SNOOZE_KEY = 'install-snoozed-until'
@@ -33,7 +34,7 @@ const installed = window.matchMedia('(display-mode: standalone)').matches || nav
 export const isInstalled = !kind || installed
 
 let browserPrompt = null // Chrome and Edge hand this over once the site can be installed
-let state = { way: null, open: false, newVersion: null, newFile: null }
+let state = { way: null, open: false, newVersion: null, hasWatchEdition: false }
 const listeners = new Set()
 const update = (change) => {
   state = { ...state, ...change }
@@ -65,8 +66,8 @@ export async function checkForUpdate() {
   if (!answer.ok) throw new Error(`Version check: ${answer.status}`)
   const latest = await answer.json()
   const found = latest.code > appVersion.code
-  const newFile = found && (await Watch.status().catch(() => ({}))).canRead === false ? APK : WATCH_APK // the same edition again
-  update(found ? { way: 'update', newVersion: latest.name, newFile } : { way: null, newVersion: null })
+  const hasWatchEdition = found && (await Watch.status().catch(() => ({}))).canRead === true
+  update(found ? { way: 'update', newVersion: latest.name, hasWatchEdition } : { way: null, newVersion: null })
   return found
 }
 

@@ -10,6 +10,10 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
   {
+    version: '1.36',
+    items: ['Updates now come without the part that Play Protect blocks', 'Notifications and calls on a Fastrack watch are only in the watch version. Get it under More → Settings → Fastrack watch'],
+  },
+  {
     version: '1.35',
     items: ['Put your life, year or goal calendar on the lock screen of your phone. It gets its new dot every night. Turn it on in More → Life calendar'],
   },

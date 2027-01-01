@@ -26,7 +26,7 @@ function Steps({ children }) {
 }
 
 export default function InstallPrompt() {
-  const { way, open, newVersion, newFile } = useInstall()
+  const { way, open, newVersion, hasWatchEdition } = useInstall()
   const [downloading, setDownloading] = useState(null) // the name of the file
 
   useEffect(() => {
@@ -57,7 +57,7 @@ export default function InstallPrompt() {
           )}
           {/* No download attribute: the app hands this address to the browser */}
           {way === 'update' && !downloading && (
-            <a id="install-update" href={`${SITE}/${newFile}`} onClick={download(newFile)} className="glass-btn glass-btn-accent flex-1 text-sm font-bold">
+            <a id="install-update" href={`${SITE}/${APK}`} onClick={download(APK)} className="glass-btn glass-btn-accent flex-1 text-sm font-bold">
               <Download size={18} aria-hidden="true" /> Update
             </a>
           )}
@@ -86,6 +86,11 @@ export default function InstallPrompt() {
           {way === 'android' && (
             <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
               Want calls and messages on a Fastrack watch? <a id="install-watch" href={`/${WATCH_APK}`} download={WATCH_APK} onClick={download(WATCH_APK)} className="font-semibold underline" style={{ color: 'var(--text-primary)' }}>Get the watch version</a>. Play Protect may block it, because it can read notifications.
+            </p>
+          )}
+          {way === 'update' && hasWatchEdition && (
+            <p id="install-editions" className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+              This update leaves out notifications and calls on your watch, because Play Protect blocks apps that can read notifications. All else stays. You can also try <a id="update-watch" href={`${SITE}/${WATCH_APK}`} onClick={download(WATCH_APK)} className="font-semibold underline" style={{ color: 'var(--text-primary)' }}>the watch version</a>, which has them.
             </p>
           )}
           {way === 'ios' && (
