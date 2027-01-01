@@ -18,6 +18,9 @@ const TOPICS = [
     ['How do I add a widget to my home screen?', isAndroidApp
       ? <>Open <Link className={LINK} to="/widgets">Widgets</Link>, choose one and tap “Add to home screen”.</>
       : 'Widgets are part of the Android app. The website can’t add them. You can get the app from Settings on an Android phone.'],
+    ['Can my calendar be on the lock screen?', isAndroidApp
+      ? <>Yes. Open <Link className={LINK} to="/life">Life calendar</Link>, choose Life, Year or Goal and turn on “Lock screen wallpaper”. To take it off, turn it off there or choose another wallpaper in the phone’s settings. If the dot doesn’t move on at night, allow LNbook “No restrictions” under Battery.</>
+      : 'Yes, with the Android app. The website can’t change your wallpaper.'],
     ['Why don’t I get reminders?', isAndroidApp
       ? 'Check that Notifications are on in Settings and tap “Send test”. If nothing arrives, allow notifications in the phone’s own settings → Apps → LNbook. Some phones also need “No restrictions” under Battery.'
       : 'Check that Notifications are on in Settings. In a browser they arrive only while LNbook is open. The Android app sends them even when it is closed.'],

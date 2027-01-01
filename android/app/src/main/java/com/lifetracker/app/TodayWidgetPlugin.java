@@ -50,6 +50,7 @@ public class TodayWidgetPlugin extends Plugin {
         WidgetStore.update(getContext(), snapshot, applied);
         SheetSyncJob.keepScheduled(getContext(), snapshot.optJSONObject("sheet") != null);
         LnWidget.refreshAll(getContext());
+        LockWallpaper.refreshSoon(getContext());
         call.resolve();
     }
 
@@ -63,7 +64,15 @@ public class TodayWidgetPlugin extends Plugin {
         WidgetStore.clear(getContext());
         SheetSyncJob.keepScheduled(getContext(), false);
         LnWidget.refreshAll(getContext());
+        LockWallpaper.refreshSoon(getContext());
         call.resolve();
+    }
+
+    /** Puts life, year or goal on the lock screen, or takes it off with ""; without `kind` it only tells which one is there. */
+    @PluginMethod
+    public void wallpaper(PluginCall call) {
+        boolean supported = LockWallpaper.isSupported(getContext());
+        LockWallpaper.choose(getContext(), supported ? call.getString("kind") : null, kind -> call.resolve(new JSObject().put("kind", kind).put("supported", supported)));
     }
 
     /** Opens Android's own "add to home screen" dialog. */

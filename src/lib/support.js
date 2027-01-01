@@ -10,6 +10,10 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
   {
+    version: '1.35',
+    items: ['Put your life, year or goal calendar on the lock screen of your phone. It gets its new dot every night. Turn it on in More → Life calendar'],
+  },
+  {
     version: '1.34',
     items: ['Life calendar: your life in weeks, the year in days, and the days until your goal, as dots. In More, and as three new home screen widgets'],
   },

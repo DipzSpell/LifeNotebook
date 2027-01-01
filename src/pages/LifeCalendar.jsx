@@ -1,12 +1,14 @@
 /** LifeCalendar.jsx — life in weeks, the year in days, and the days until a goal; also shown by three widgets. */
 import { useEffect, useRef, useState } from 'react'
-import { LayoutGrid } from 'lucide-react'
+import { LayoutGrid, Lock, Smartphone } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
+import { hasWidget, lockWallpaper } from '../hooks/useWidget'
 import { columnsFor, DOT_COLOURS, goalDays, LIFE_YEARS, lifeWeeks, MOST_YEARS, yearDays } from '../lib/lifeCalendar'
 import { daysText } from '../lib/countdowns'
 import { dayText, keyToDate, todayKey } from '../lib/storage'
+import { Group, InfoRow, SwitchRow } from '../components/ui/SettingsList'
 import Toast, { useToast } from '../components/ui/Toast'
 
 const KINDS = [['life', 'Life'], ['year', 'Year'], ['goal', 'Goal']]
@@ -93,6 +95,47 @@ function Birthday({ years, addToast }) {
   )
 }
 
+/** Puts the calendar on show on the phone's lock screen; LockWallpaper.java draws it. */
+function LockScreen({ kind, name, addToast }) {
+  const { pro } = useApp()
+  const [wallpaper, setWallpaper] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  // Another wallpaper may have been chosen in the phone's settings meanwhile
+  useEffect(() => {
+    if (!hasWidget) return
+    const check = () => { if (document.visibilityState === 'visible') lockWallpaper().then(setWallpaper).catch(() => {}) }
+    check()
+    document.addEventListener('visibilitychange', check)
+    return () => document.removeEventListener('visibilitychange', check)
+  }, [])
+
+  const change = async (on) => {
+    if (busy) return
+    setBusy(true)
+    try {
+      const now = await lockWallpaper(on ? kind : '')
+      setWallpaper(now)
+      if (on && now.kind !== kind) addToast('Your phone did not let LNbook change the lock screen.', 'error')
+      else addToast(on ? `${name} is on your lock screen` : 'Removed from your lock screen', 'success')
+    } catch {
+      addToast('Could not change the lock screen. Try again.', 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!hasWidget) return <Group><InfoRow id="life-lock-app" icon={Smartphone} label="On your lock screen" sub="The Android app can show this calendar as your lock screen wallpaper." /></Group>
+  if (pro.locked) return <Link id="life-lock-pro" to="/plans" className="glass-btn w-full text-sm font-semibold"><Lock size={18} aria-hidden="true" /> Lock screen wallpaper is part of Pro</Link>
+  if (!wallpaper?.supported) return null
+  return (
+    <Group>
+      <SwitchRow id="life-lock" icon={Smartphone} label="Lock screen wallpaper" value={wallpaper.kind === kind} onChange={change}
+        sub={wallpaper.kind === kind ? 'Gets its new dot every night. Your home screen stays as it is.' : 'Shows this calendar on your lock screen, in place of the wallpaper you have there now.'} />
+    </Group>
+  )
+}
+
 export default function LifeCalendar() {
   const { profile, settings, countdowns, dispatch } = useApp()
   const { toasts, addToast, removeToast } = useToast()
@@ -148,6 +191,8 @@ export default function LifeCalendar() {
           ))}
         </div>
       </div>
+
+      {shown && <LockScreen kind={kind} name={{ life: 'Life calendar', year: 'Year calendar', goal: 'Goal calendar' }[kind]} addToast={addToast} />}
 
       <Link id="life-widget" to="/widgets" className="glass-btn w-full text-sm font-semibold">
         <LayoutGrid size={18} aria-hidden="true" /> Put it on your home screen

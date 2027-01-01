@@ -142,36 +142,38 @@ public abstract class DotsWidget extends LnWidget {
         Dots dots = dots(context, data, today);
         if (dots == null) return message(context, empty(), openPage(context, page()));
 
-        JSONObject life = data.optJSONObject("life");
-        int colour = colour(life == null ? "" : life.optString("colour"));
+        int colour = colour(data);
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_picture);
         views.setOnClickPendingIntent(android.R.id.background, openPage(context, page()));
         views.setContentDescription(R.id.picture, dots.title + ". " + dots.left + ", " + context.getString(R.string.widget_percent, dots.percent()));
-        views.setImageViewBitmap(R.id.picture, WidgetArt.picture(context, width, height, (canvas, paint) -> paint(context, canvas, paint, dots, colour, width, height)));
+        views.setImageViewBitmap(R.id.picture, WidgetArt.picture(context, width, height, (canvas, paint) -> {
+            int ground = context.getColor(R.color.widget_black);
+            canvas.drawColor(ground);
+            paint(context, canvas, paint, dots, colour, ground, PADDING, PADDING, width - PADDING, height - PADDING, dots.named || height >= TITLE_FROM);
+        }));
         return views;
     }
 
-    private static void paint(Context context, Canvas canvas, Paint paint, Dots dots, int colour, int width, int height) {
-        canvas.drawColor(context.getColor(R.color.widget_black));
-        float top = PADDING;
-        float room = width - 2 * PADDING;
-        if (dots.named || height >= TITLE_FROM) {
+    /** In dp. `ground` is the colour behind it. Also draws LockWallpaper.java. */
+    static void paint(Context context, Canvas canvas, Paint paint, Dots dots, int colour, int ground, float left, float top, float right, float bottom, boolean titled) {
+        float room = right - left;
+        float middle = (left + right) / 2;
+        if (titled) {
             TextPaint title = new TextPaint(Paint.ANTI_ALIAS_FLAG);
             title.setTextAlign(Paint.Align.CENTER);
             title.setTextSize(16);
             title.setFakeBoldText(true);
             title.setColor(context.getColor(R.color.widget_text));
-            WidgetArt.text(canvas, title, TextUtils.ellipsize(dots.title, title, room, TextUtils.TruncateAt.END).toString(), width / 2f, top + 8);
+            WidgetArt.text(canvas, title, TextUtils.ellipsize(dots.title, title, room, TextUtils.TruncateAt.END).toString(), middle, top + 8);
             top += TITLE;
         }
-        float bottom = height - PADDING - LINE;
-        line(context, canvas, paint, dots, colour, width, height - PADDING - 7, room);
+        line(context, canvas, paint, dots, colour, middle, bottom - 7, room);
 
-        float tall = bottom - top;
+        float tall = bottom - LINE - top;
         int columns = columns(dots.total, room, tall);
         int rows = (dots.total + columns - 1) / columns;
         float cell = Math.min(Math.min(room / columns, tall / rows), LARGEST);
-        float left = (width - cell * columns) / 2;
+        left = middle - cell * columns / 2;
         top += (tall - cell * rows) / 2;
         int over = context.getColor(R.color.widget_text);
         int coming = context.getColor(R.color.widget_dot);
@@ -185,21 +187,21 @@ public abstract class DotsWidget extends LnWidget {
         float x = left + (dots.now % columns + 0.5f) * cell;
         float y = top + (dots.now / columns + 0.5f) * cell;
         float r = Math.max(cell * 0.42f, 2.2f);
-        paint.setColor(context.getColor(R.color.widget_black));
+        paint.setColor(ground);
         if (r > cell / 2) canvas.drawCircle(x, y, r + 1, paint);
         paint.setColor(colour);
         canvas.drawCircle(x, y, r, paint);
     }
 
     /** "132 days left · 63%", with both in their own colour. */
-    private static void line(Context context, Canvas canvas, Paint paint, Dots dots, int colour, int width, float y, float room) {
+    private static void line(Context context, Canvas canvas, Paint paint, Dots dots, int colour, float middle, float y, float room) {
         String part = " · " + context.getString(R.string.widget_percent, dots.percent());
         paint.setTextAlign(Paint.Align.LEFT);
         paint.setFakeBoldText(true);
         paint.setTextSize(14);
         float wide = paint.measureText(dots.left + part);
         if (wide > room) paint.setTextSize(14 * room / wide);
-        float x = (width - paint.measureText(dots.left + part)) / 2;
+        float x = middle - paint.measureText(dots.left + part) / 2;
         paint.setColor(colour);
         WidgetArt.text(canvas, paint, dots.left, x, y);
         x += paint.measureText(dots.left);
@@ -223,9 +225,11 @@ public abstract class DotsWidget extends LnWidget {
         return best;
     }
 
-    private static int colour(String hex) {
+    /** Of now, as chosen in the app. */
+    static int colour(JSONObject data) {
+        JSONObject life = data.optJSONObject("life");
         try {
-            return Color.parseColor(hex);
+            return Color.parseColor(life == null ? "" : life.optString("colour"));
         } catch (IllegalArgumentException | StringIndexOutOfBoundsException e) {
             return Color.parseColor("#FF8A4C");
         }

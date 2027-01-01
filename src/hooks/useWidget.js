@@ -19,6 +19,12 @@ export const SIZES = [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large
 /** Ask Android to place a widget. Resolves to false if the launcher can't. */
 export const addWidgetToHome = async (widget, size = 'medium') => (await TodayWidget.pin({ widget, size })).supported
 
+/**
+ * The calendar on the lock screen, as { kind, supported }: 'life', 'year', 'goal' or '' for none.
+ * With `kind` it is changed first; `kind` stays '' if the phone refuses.
+ */
+export const lockWallpaper = (kind) => TodayWidget.wallpaper(kind === undefined ? {} : { kind })
+
 /** Taps made on the widgets of this account that the app hasn't confirmed yet, oldest first. */
 export const waitingTaps = async (uid) => (await TodayWidget.pending()).taps.filter(t => t.uid === uid)
 
