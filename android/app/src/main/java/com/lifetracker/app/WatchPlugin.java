@@ -58,6 +58,7 @@ public class WatchPlugin extends Plugin {
             .put("mayRead", WatchNotices.allowed(getContext()))
             .put("mayAnswer", getPermissionState("calls") == PermissionState.GRANTED)
             .put("calls", link.pairedForCalls())
+            .put("callNotes", WatchNotices.callNotes())
             .put("apps", apps);
     }
 

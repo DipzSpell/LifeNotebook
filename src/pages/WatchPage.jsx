@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Activity, AlarmClock, Battery, BatteryCharging, Bell, BellOff, Bluetooth, BluetoothConnected, CalendarClock, CloudSun, Contact, Droplets, Flame, Footprints, GlassWater,
+  Activity, AlarmClock, Battery, BatteryCharging, Bell, BellOff, Bluetooth, BluetoothConnected, CalendarClock, CloudSun, Contact, Copy, Droplets, Flame, Footprints, GlassWater,
   Hand, HeartPulse, Link2Off, MessageSquareReply, Moon, Phone, PhoneCall, RefreshCw, Ruler, Siren, Sun, Timer, TriangleAlert, Vibrate, Watch, Wind, Armchair, LayoutGrid,
 } from 'lucide-react'
 import { useBand } from '../hooks/useBand'
@@ -156,7 +156,7 @@ function AppsSheet({ apps, onClose, attempt }) {
 
 export default function WatchPage() {
   const watch = useWatch()
-  const { state, notices, callerNames, mayRead, mayAnswer, calls, stay, town, apps } = watch
+  const { state, notices, callerNames, mayRead, mayAnswer, calls, callNotes, stay, town, apps } = watch
   const { toasts, addToast, removeToast } = useToast()
   const [sheet, setSheet] = useState(null)
   const on = state === 'connected'
@@ -196,6 +196,10 @@ export default function WatchPage() {
     await pairForCalls()
     addToast('Agree to pairing on your phone and watch', 'info', 6000)
   })
+  const copyCalls = () => attempt(async () => {
+    await navigator.clipboard.writeText(callNotes)
+    addToast('Copied. Paste it in a message to us.', 'success')
+  })
   const setting = (id) => <Row key={id} id={`watch-set-${id}`} icon={ICONS[id]} label={SETTINGS[id].label} sub={SETTINGS[id].sub} onClick={() => setSheet(id)} />
 
   return (
@@ -212,6 +216,7 @@ export default function WatchPage() {
             {(notices || callerNames) && !mayRead && <Row id="watch-allow" icon={TriangleAlert} tint="var(--tint-mood)" label="Allow notifications" sub="Android needs your OK once" onClick={() => setSheet('access')} />}
             {callerNames && (mayAnswer ? null : <Row id="watch-answer" icon={PhoneCall} label="Answer and end calls from the watch" sub="Allow phone calls" onClick={() => attempt(allowAnswer)} />)}
             <Row id="watch-pair" icon={BluetoothConnected} label="Talk on the watch" sub={calls ? 'Paired. Turn calls on or off in Bluetooth settings.' : 'Pair its speaker and microphone'} value={calls ? 'On' : undefined} onClick={calls ? () => attempt(openBluetoothSettings) : pair} />
+            {callerNames && callNotes && <Row id="watch-call-notes" icon={Copy} label="A call went wrong?" sub="Copy what happened, without names or numbers" onClick={copyCalls} />}
             {notices && <Row icon={LayoutGrid} label="Apps" value={`${apps.filter(a => a.on).length} on`} onClick={() => setSheet('apps')} />}
             <Row id="watch-replies" icon={MessageSquareReply} label="Quick replies" onClick={() => setSheet('replies')} />
             <Row id="watch-contacts" icon={Contact} label="Contacts" onClick={() => setSheet('contacts')} />

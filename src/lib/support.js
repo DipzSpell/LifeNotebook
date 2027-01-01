@@ -10,6 +10,11 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
   {
+    version: '1.22',
+    items: ['Fastrack watch: a call stays on the watch for as long as it rings',
+      'Other notifications wait until the call is over, so that they don’t cover it'],
+  },
+  {
     version: '1.21',
     items: ['Fastrack watch: connects straight to LNbook and by itself after the first time, with steps, sleep, heart rate, blood oxygen, stress and workouts',
       'On your watch: notifications, who is calling, answering calls, quick replies, music, weather and contacts',

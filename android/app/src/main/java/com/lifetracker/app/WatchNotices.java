@@ -10,17 +10,22 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.media.AudioManager;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import android.telecom.TelecomManager;
 import java.text.SimpleDateFormat;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -38,6 +43,9 @@ public class WatchNotices extends NotificationListenerService {
     private static final int CALL = 1;
     private static final int OTHER = 100;
     private static final int MOST_KEPT = 40;
+    private static final long CALL_LOOK = 500;
+    private static final long CALL_GONE = 1500;
+    private static final long CALL_MOST = 120_000;
     private static final Map<String, Integer> KINDS = new HashMap<>();
 
     static {
@@ -62,7 +70,28 @@ public class WatchNotices extends NotificationListenerService {
     /** What is on the watch now, by Android's name for it. */
     private final Map<String, Integer> shown = new LinkedHashMap<>();
     private final Map<String, String> texts = new HashMap<>();
-    private StatusBarNotification ringing;
+
+    /** The notifications of the call that rings now. The phone and Truecaller can each have one. */
+    private final Map<String, StatusBarNotification> calls = new LinkedHashMap<>();
+    /** What came in meanwhile: on the watch it would cover the call. */
+    private final List<Runnable> held = new ArrayList<>();
+    private final Runnable look = this::lookAtCall;
+    private int callId; // 0 while nothing rings
+    private long callSince;
+    private long goneSince;
+    private boolean talkedBefore; // a second call, during another one
+
+    /** The last calls without names or numbers, for the user to send us when one goes wrong. */
+    private static final ArrayDeque<String> callNotes = new ArrayDeque<>();
+
+    static String callNotes() {
+        return String.join("\n", callNotes);
+    }
+
+    private void note(String what) {
+        callNotes.add(new SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(new Date()) + " " + what + ", sound " + sound());
+        if (callNotes.size() > 40) callNotes.poll();
+    }
 
     static boolean allowed(Context context) {
         String all = Settings.Secure.getString(context.getContentResolver(), "enabled_notification_listeners");
@@ -77,6 +106,7 @@ public class WatchNotices extends NotificationListenerService {
 
     @Override
     public void onListenerDisconnected() {
+        if (callId != 0) callOver("no access");
         running = null;
     }
 
@@ -90,13 +120,17 @@ public class WatchNotices extends NotificationListenerService {
 
         if (Notification.CATEGORY_CALL.equals(notice.category)) {
             if (!saved.getBoolean("callerNames", false)) return;
-            if (!incoming(notice)) { // answered
-                if (ringing != null && ringing.getKey().equals(one.getKey())) callOver();
+            int type = extras.getInt("android.callType", 0); // 1 rings, 2 is being talked on
+            note(one.getPackageName() + " type " + type + (notice.fullScreenIntent != null ? " full" : "") + (one.isOngoing() ? " ongoing" : ""));
+            if (type == 2) {
+                if (calls.containsKey(one.getKey())) callOver("answered");
                 return;
             }
-            boolean same = ringing != null && ringing.getKey().equals(one.getKey());
-            ringing = one; // its buttons can change
-            if (!same) show(link, one.getKey(), CALL, title, text(extras, Notification.EXTRA_TEXT), one.getPostTime());
+            // While it rings, phones change its notification to one that no longer looks like a new call
+            if (!calls.containsKey(one.getKey()) && type != 1 && notice.fullScreenIntent == null) return;
+            calls.put(one.getKey(), one); // its buttons can change
+            goneSince = 0;
+            if (callId == 0) callStarts(link, title, text(extras, Notification.EXTRA_TEXT), one.getPostTime());
             return;
         }
 
@@ -110,19 +144,60 @@ public class WatchNotices extends NotificationListenerService {
         if (saved.getStringSet("muted", Collections.emptySet()).contains(one.getPackageName())) return;
         // Apps often post the same thing again, such as with a new time
         if ((title + "\n" + body).equals(texts.put(one.getKey(), title + "\n" + body))) return;
-        show(link, one.getKey(), kind(one), title.isEmpty() ? appName(one.getPackageName()) : title, body, one.getPostTime());
+        Runnable show = () -> show(link, one.getKey(), kind(one), title.isEmpty() ? appName(one.getPackageName()) : title, body, one.getPostTime());
+        if (callId == 0) show.run();
+        else if (held.size() < MOST_KEPT) held.add(show);
     }
 
     @Override
     public void onNotificationRemoved(StatusBarNotification one) {
         texts.remove(one.getKey());
-        if (ringing != null && ringing.getKey().equals(one.getKey())) callOver();
+        if (calls.remove(one.getKey()) != null) note(one.getPackageName() + " removed"); // lookAtCall() decides what that means
     }
 
-    private void callOver() {
-        Integer id = shown.remove(ringing.getKey());
-        ringing = null;
-        if (id != null) send(WatchLink.get(this), id, REMOVE, CALL, "", "", System.currentTimeMillis());
+    // ── A call ──────────────────────────────────────────────────────────
+
+    private int sound() {
+        return getSystemService(AudioManager.class).getMode();
+    }
+
+    private boolean talking() {
+        int now = sound();
+        return now == AudioManager.MODE_IN_CALL || now == AudioManager.MODE_IN_COMMUNICATION;
+    }
+
+    private void callStarts(WatchLink link, String name, String text, long time) {
+        callId = ++lastId;
+        callSince = SystemClock.elapsedRealtime();
+        talkedBefore = talking();
+        note("starts, watch " + (link.ready() ? "connected" : "away"));
+        send(link, callId, ADD, CALL, name, text, time);
+        link.main.postDelayed(look, CALL_LOOK);
+    }
+
+    /** Over when someone talks, or when its notification stays away and the phone no longer rings. */
+    private void lookAtCall() {
+        if (callId == 0) return;
+        long now = SystemClock.elapsedRealtime();
+        if (!calls.isEmpty() || sound() == AudioManager.MODE_RINGTONE) goneSince = 0;
+        else if (goneSince == 0) goneSince = now;
+        if (!talkedBefore && talking()) callOver("talking");
+        else if (goneSince != 0 && now - goneSince >= CALL_GONE) callOver("gone");
+        else if (now - callSince > CALL_MOST) callOver("too long");
+        else WatchLink.get(this).main.postDelayed(look, CALL_LOOK);
+    }
+
+    private void callOver(String why) {
+        WatchLink link = WatchLink.get(this);
+        link.main.removeCallbacks(look);
+        note("over: " + why);
+        int id = callId;
+        callId = 0;
+        goneSince = 0;
+        calls.clear();
+        send(link, id, REMOVE, CALL, "", "", System.currentTimeMillis());
+        for (Runnable one : held) one.run();
+        held.clear();
     }
 
     private void show(WatchLink link, String key, int kind, String title, String body, long time) {
@@ -156,11 +231,6 @@ public class WatchNotices extends NotificationListenerService {
         return OTHER;
     }
 
-    private static boolean incoming(Notification notice) {
-        int type = notice.extras.getInt("android.callType", 0); // 1 rings, 2 is being talked on
-        return type == 1 || type == 0 && notice.fullScreenIntent != null;
-    }
-
     private String appName(String id) {
         try {
             PackageManager apps = getPackageManager();
@@ -183,8 +253,9 @@ public class WatchNotices extends NotificationListenerService {
     /** Takes or ends the call: with the buttons of its notification, otherwise through Android itself. */
     @SuppressLint("MissingPermission") // checked below
     static void call(Context context, boolean take) {
-        StatusBarNotification call = running == null ? null : running.ringing;
-        if (call != null) {
+        if (running != null) running.note(take ? "watch takes it" : "watch ends it");
+        List<StatusBarNotification> all = running == null ? Collections.emptyList() : new ArrayList<>(running.calls.values());
+        for (StatusBarNotification call : all) {
             Bundle extras = call.getNotification().extras;
             PendingIntent button = take ? extras.getParcelable("android.answerIntent") : extras.getParcelable("android.declineIntent");
             if (press(button)) return;
@@ -208,13 +279,13 @@ public class WatchNotices extends NotificationListenerService {
     /** A quick reply, sent the way a reply in the notification itself is. Calls are turned down instead. */
     static void reply(int id, String text) {
         if (running == null) return;
-        String key = null;
-        for (Map.Entry<String, Integer> one : running.shown.entrySet()) if (one.getValue() == id) key = one.getKey();
-        if (key == null) return;
-        if (running.ringing != null && running.ringing.getKey().equals(key)) {
+        if (running.callId != 0 && running.callId == id) {
             call(running, false);
             return;
         }
+        String key = null;
+        for (Map.Entry<String, Integer> one : running.shown.entrySet()) if (one.getValue() == id) key = one.getKey();
+        if (key == null) return;
         StatusBarNotification[] found = running.getActiveNotifications(new String[] { key });
         if (text.isEmpty() || found == null || found.length == 0 || found[0].getNotification().actions == null) return;
         for (Notification.Action action : found[0].getNotification().actions) {
