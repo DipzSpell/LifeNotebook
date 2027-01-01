@@ -26,12 +26,14 @@ export default function FaceSheet({ onClose, done }) {
   const [style, setStyle] = useState('mechanic')
   const [colour, setColour] = useState(FACE_COLOURS[0][1])
   const [turn, setTurn] = useState(true)
+  const [trail, setTrail] = useState(true)
   const [picture, setPicture] = useState(null)
   const [progress, setProgress] = useState(null) // null while nothing is sent
   const [error, setError] = useState('')
   const canvas = useRef(null)
   const sending = progress !== null
-  const choice = { style, colour, picture, turn }
+  const choice = { style, colour, picture, turn, trail }
+  const hasHands = style === 'mechanic' || style === 'analog'
 
   useEffect(() => {
     let closed = false
@@ -49,12 +51,12 @@ export default function FaceSheet({ onClose, done }) {
 
   useEffect(() => {
     if (!screen || !canvas.current) return
-    const { paint } = drawFace(screen, { style, colour, picture, turn })
+    const { paint } = drawFace(screen, { style, colour, picture, turn, trail })
     const show = () => canvas.current && paint(canvas.current.getContext('2d'), new Date())
     show()
     const clock = setInterval(show, 1000) // as often as the watch moves its hands
     return () => clearInterval(clock)
-  }, [screen, style, colour, picture, turn])
+  }, [screen, style, colour, picture, turn, trail])
 
   const choose = async (e) => {
     const file = e.target.files[0]
@@ -88,7 +90,12 @@ export default function FaceSheet({ onClose, done }) {
           <div role="group" aria-label="Design" className="flex flex-wrap gap-2">
             {FACE_STYLES.map(([id, label]) => <button key={id} type="button" id={`face-${id}`} aria-pressed={style === id} disabled={sending} onClick={() => setStyle(id)} className={`glass-btn flex-1 px-3 text-sm font-bold ${style === id ? 'glass-btn-accent' : ''}`}>{label}</button>)}
           </div>
-          {style === 'mechanic' && <Group><SwitchRow id="face-turn" label="Gears turn" sub="With every second" value={turn} onChange={sending ? () => {} : setTurn} /></Group>}
+          {hasHands && (
+            <Group>
+              <SwitchRow id="face-trail" label="Glow behind the second hand" sub="Makes its steps look softer" value={trail} onChange={sending ? () => {} : setTrail} />
+              {style === 'mechanic' && <SwitchRow id="face-turn" label="Gears turn" sub="With every second" value={turn} onChange={sending ? () => {} : setTurn} />}
+            </Group>
+          )}
           {style === 'photo' && (
             <label className="glass-btn w-full text-sm font-bold cursor-pointer"><ImagePlus size={18} aria-hidden="true" /> {picture ? 'Choose another photo' : 'Choose a photo'}
               <input id="face-file" type="file" accept="image/*" className="sr-only" disabled={sending} onChange={choose} />

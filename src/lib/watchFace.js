@@ -27,13 +27,17 @@ const even = (n) => Math.round(n / 2) * 2
 /** Hands: how wide, how far up from the middle, and how far down past it, as shares of the screen. */
 const HANDS = [[0.07, 0.235, 0.05], [0.06, 0.345, 0.06], [0.034, 0.385, 0.1]]
 
-/** Where everything goes on this watch's screen. `style` is one of FACE_STYLES. */
-export function faceLayout({ width, height, round }, style) {
+/** The glow behind the second hand: how far back it reaches. */
+export const TRAIL = 24 * Math.PI / 180
+
+/** Where everything goes on this watch's screen. `style` is one of FACE_STYLES; with `trail` the second hand leaves a glow. */
+export function faceLayout({ width, height, round }, style, trail) {
   const size = Math.min(width, height)
-  const hands = style === 'mechanic' || style === 'analog' ? HANDS.map(([wide, up, down]) => {
-    const w = even(size * wide)
+  const hands = style === 'mechanic' || style === 'analog' ? HANDS.map(([wide, up, down], i) => {
+    // As wide on the empty side, since the watch turns a hand around the middle of its picture
+    const w = even(size * (trail && i === 2 ? up * Math.sin(TRAIL) * 2 + 0.01 : wide))
     const top = Math.round(size * up)
-    return { width: w, height: even(top + size * down), x: Math.round((width - w) / 2), y: Math.round(height / 2) - top, middle: top }
+    return { width: w, height: even(top + size * down), x: Math.round((width - w) / 2), y: Math.round(height / 2) - top, middle: top, hub: size * wide }
   }) : []
   if (style === 'mechanic') return mechanicLayout({ width, height, round, size, hands })
   const digit = { width: even(size * 0.112), height: even(size * 0.19) }

@@ -1,5 +1,5 @@
 /** watchFaceArt.js — draws the watch faces. Everything is a share of the screen, so that it fits every watch. */
-import { CAPITAL, faceFile, faceLayout } from './watchFace'
+import { CAPITAL, faceFile, faceLayout, TRAIL } from './watchFace'
 
 export const FACE_STYLES = [['mechanic', 'Mechanic'], ['analog', 'Analog'], ['gears', 'Gears'], ['ring', 'Ring'], ['photo', 'My photo']]
 export const FACE_COLOURS = [['Blue', '#4da3ff'], ['Orange', '#ff9838'], ['Green', '#3ddc84'], ['Purple', '#b58cff'], ['Red', '#ff5a5f'], ['White', '#f2f4f8']]
@@ -280,12 +280,31 @@ function analog(c, l, colour) {
   datePlate(c, l, '#0b0d11', mix(colour, 0.8))
 }
 
+/** A glow that fades away behind the hand, so that its steps look softer. */
+function glow(c, { width, height, middle }, size, colour) {
+  const image = c.createImageData(width, height)
+  const ink = rgb(colour)
+  const [inner, outer] = [size * 0.05, middle - 2]
+  for (let y = 0; y < middle; y++) {
+    for (let x = 0; x < width / 2; x++) {
+      const [dx, dy] = [width / 2 - x - 0.5, middle - y - 0.5]
+      const r = Math.hypot(dx, dy)
+      const left = 1 - Math.atan2(dx, dy) / TRAIL
+      if (left <= 0 || r <= inner || r >= outer) continue
+      const rim = Math.min(1, outer - r) * Math.min(1, (r - inner) / (size * 0.12))
+      image.data.set([...ink, Math.round(165 * left ** 1.6 * rim)], (y * width + x) * 4)
+    }
+  }
+  c.putImageData(image, 0, 0)
+}
+
 /** The three hands, each pointing up in its own picture. */
-function drawHands({ hands, size }, colour) {
-  return hands.map(({ width, height, middle }, which) => {
+function drawHands({ hands, size }, colour, trail) {
+  return hands.map(({ width, height, middle, hub }, which) => {
     const [canvas, c] = sheet(width, height)
     const x = width / 2
     if (which === 2) {
+      if (trail) glow(c, { width, height, middle }, size, colour)
       c.fillStyle = colour
       c.beginPath()
       c.moveTo(x - size * 0.0015, 1)
@@ -296,8 +315,8 @@ function drawHands({ hands, size }, colour) {
       c.beginPath()
       c.roundRect(x - size * 0.008, middle, size * 0.016, height - middle - 1, size * 0.006)
       c.fill()
-      circle(c, x, middle, width * 0.46, colour)
-      circle(c, x, middle, width * 0.2, '#15171b')
+      circle(c, x, middle, hub * 0.46, colour)
+      circle(c, x, middle, hub * 0.2, '#15171b')
       return canvas
     }
     // Steel with a slot, and a bright tip that is easy to read
@@ -448,9 +467,10 @@ function shaped(from, width, height, corner) {
 /**
  * The canvases of a face, and `paint(c, now)`, which shows it as the watch will at that time.
  * With `turn` the gears turn with the seconds; otherwise they are part of the background.
+ * With `trail` the second hand leaves a glow.
  */
-export function drawFace(screen, { style, colour, picture, turn }) {
-  const layout = faceLayout(screen, style)
+export function drawFace(screen, { style, colour, picture, turn, trail }) {
+  const layout = faceLayout(screen, style, trail)
   const { width, height, round, size, digit, colon, date, half } = layout
   const [whole, c] = sheet(width, height)
   DRAW[style](c, layout, colour, picture)
@@ -486,7 +506,7 @@ export function drawFace(screen, { style, colour, picture, turn }) {
   const ink = style === 'mechanic' ? '#0b0c0e' : colour
   const digits = layout.digital ? Array.from({ length: 10 }, (_, i) => letter(String(i), digit, ink)) : []
   const dots = layout.digital && letter(':', colon, style === 'mechanic' ? ink : '#f2f4f8')
-  const hands = drawHands(layout, colour)
+  const hands = drawHands(layout, colour, trail)
 
   const paint = (to, now) => {
     const [h, m, s] = [now.getHours(), now.getMinutes(), now.getSeconds()]
