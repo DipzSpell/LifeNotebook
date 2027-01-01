@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Play Protect stops apps from a browser that can read notifications, so this one can't. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" tools:node="remove" />
+
+    <application>
+        <service android:name=".WatchNotices" tools:node="remove" />
+    </application>
+</manifest>

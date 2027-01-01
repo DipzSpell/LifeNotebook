@@ -93,6 +93,16 @@ public class WatchNotices extends NotificationListenerService {
         if (callNotes.size() > 40) callNotes.poll();
     }
 
+    /** The lite edition of the app comes without this service. */
+    static boolean included(Context context) {
+        try {
+            context.getPackageManager().getServiceInfo(new ComponentName(context, WatchNotices.class), 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
     static boolean allowed(Context context) {
         String all = Settings.Secure.getString(context.getContentResolver(), "enabled_notification_listeners");
         return all != null && all.contains(new ComponentName(context, WatchNotices.class).flattenToString());

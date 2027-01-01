@@ -12,6 +12,7 @@ import { dateKey } from '../lib/storage'
 import {
   allowAnswer, disconnectWatch, goLive, isWatchSupported, measure, openBluetoothSettings, openNoticeSettings, pairForCalls, setOnPhone, syncWatch, tellWatch,
 } from '../lib/watchLink'
+import { SITE, WATCH_APK } from '../lib/install'
 import { workoutName } from '../lib/watchRecords'
 import { SETTINGS, stateText } from '../lib/watchSettings'
 import { ContactsSheet, RemindersSheet, RepliesSheet, SettingSheet, WeatherSheet } from '../components/watch/WatchForms'
@@ -157,7 +158,7 @@ function AppsSheet({ apps, onClose, attempt }) {
 
 export default function WatchPage() {
   const watch = useWatch()
-  const { state, notices, callerNames, mayRead, mayAnswer, calls, callNotes, stay, town, apps } = watch
+  const { state, notices, callerNames, canRead, mayRead, mayAnswer, calls, callNotes, stay, town, apps } = watch
   const { toasts, addToast, removeToast } = useToast()
   const [sheet, setSheet] = useState(null)
   const on = state === 'connected'
@@ -212,13 +213,21 @@ export default function WatchPage() {
       {on && (
         <>
           <Group title="Notifications and calls">
+            {canRead === false ? (
+              <div className="px-4 py-3 text-[15px]">
+                <p>This version of LNbook can’t show notifications and calls on the watch. The watch version can. Your data stays as it is.</p>
+                <a id="watch-version" href={`${SITE}/${WATCH_APK}`} className="glass-btn inline-flex px-4 mt-3 text-sm">Get the watch version</a>
+                <p className="mt-2 text-sm" style={{ color: 'var(--text-secondary)' }}>Play Protect may block it, because it can read notifications.</p>
+              </div>
+            ) : <>
             <SwitchRow id="watch-notices" icon={Bell} label="Notifications on the watch" sub={notices && !mayRead ? 'Not allowed yet' : undefined} value={Boolean(notices)} onChange={setNotices('notices')} />
             <SwitchRow id="watch-callers" icon={Phone} label="Show who is calling" sub={callerNames && !mayRead ? 'Not allowed yet' : undefined} value={Boolean(callerNames)} onChange={setNotices('callerNames')} />
             {(notices || callerNames) && !mayRead && <Row id="watch-allow" icon={TriangleAlert} tint="var(--tint-mood)" label="Allow notifications" sub="Android needs your OK once" onClick={() => setSheet('access')} />}
             {callerNames && (mayAnswer ? null : <Row id="watch-answer" icon={PhoneCall} label="Answer and end calls from the watch" sub="Allow phone calls" onClick={() => attempt(allowAnswer)} />)}
+            </>}
             <Row id="watch-pair" icon={BluetoothConnected} label="Talk on the watch" sub={calls ? 'Paired. Turn calls on or off in Bluetooth settings.' : 'Pair its speaker and microphone'} value={calls ? 'On' : undefined} onClick={calls ? () => attempt(openBluetoothSettings) : pair} />
-            {callerNames && callNotes && <Row id="watch-call-notes" icon={Copy} label="A call went wrong?" sub="Copy what happened, without names or numbers" onClick={copyCalls} />}
-            {notices && <Row icon={LayoutGrid} label="Apps" value={`${apps.filter(a => a.on).length} on`} onClick={() => setSheet('apps')} />}
+            {canRead !== false && callerNames && callNotes && <Row id="watch-call-notes" icon={Copy} label="A call went wrong?" sub="Copy what happened, without names or numbers" onClick={copyCalls} />}
+            {canRead !== false && notices && <Row icon={LayoutGrid} label="Apps" value={`${apps.filter(a => a.on).length} on`} onClick={() => setSheet('apps')} />}
             <Row id="watch-replies" icon={MessageSquareReply} label="Quick replies" onClick={() => setSheet('replies')} />
             <Row id="watch-contacts" icon={Contact} label="Contacts" onClick={() => setSheet('contacts')} />
             {setting('sos')}

@@ -23,10 +23,10 @@ keyAlias=tumhara alias
 npm run build
 npx cap sync android
 cd android
-./gradlew :app:bundleRelease
+./gradlew :app:bundleFullRelease
 ```
 
-File yahan milegi: `android/app/build/outputs/bundle/release/app-release.aab`
+File yahan milegi: `android/app/build/outputs/bundle/fullRelease/app-full-release.aab`
 
 ## Play Console mein kya bharna hoga
 

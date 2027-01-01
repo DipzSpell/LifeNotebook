@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Download, Share } from 'lucide-react'
 import Modal from './ui/Modal'
-import { APK_URL, UPDATE_URL, closeInstall, installWebsite, isSnoozed, openInstall, snooze, useInstall } from '../lib/install'
+import { APK, SITE, WATCH_APK, closeInstall, installWebsite, isSnoozed, openInstall, snooze, useInstall } from '../lib/install'
 
 const WAIT = 3000
 const TEXT = {
@@ -26,8 +26,8 @@ function Steps({ children }) {
 }
 
 export default function InstallPrompt() {
-  const { way, open, newVersion } = useInstall()
-  const [downloading, setDownloading] = useState(false)
+  const { way, open, newVersion, newFile } = useInstall()
+  const [downloading, setDownloading] = useState(null) // the name of the file
 
   useEffect(() => {
     if (!way || isSnoozed()) return
@@ -41,8 +41,8 @@ export default function InstallPrompt() {
     return () => clearTimeout(timer)
   }, [way])
 
-  const close = () => { closeInstall(); setDownloading(false) }
-  const download = () => { snooze(way === 'update' ? 1 : 90); setDownloading(true) }
+  const close = () => { closeInstall(); setDownloading(null) }
+  const download = (file) => () => { snooze(way === 'update' ? 1 : 90); setDownloading(file) }
 
   return (
     <Modal
@@ -51,13 +51,13 @@ export default function InstallPrompt() {
         <>
           <button id="install-later" onClick={close} className="glass-btn flex-1 text-sm font-semibold">{downloading || way === 'ios' ? 'Close' : 'Not now'}</button>
           {way === 'android' && !downloading && (
-            <a id="install-android" href={APK_URL} download="LNbook.apk" onClick={download} className="glass-btn glass-btn-accent flex-1 text-sm font-bold">
+            <a id="install-android" href={`/${APK}`} download={APK} onClick={download(APK)} className="glass-btn glass-btn-accent flex-1 text-sm font-bold">
               <Download size={18} aria-hidden="true" /> Download app
             </a>
           )}
           {/* No download attribute: the app hands this address to the browser */}
           {way === 'update' && !downloading && (
-            <a id="install-update" href={UPDATE_URL} onClick={download} className="glass-btn glass-btn-accent flex-1 text-sm font-bold">
+            <a id="install-update" href={`${SITE}/${newFile}`} onClick={download(newFile)} className="glass-btn glass-btn-accent flex-1 text-sm font-bold">
               <Download size={18} aria-hidden="true" /> Update
             </a>
           )}
@@ -72,7 +72,7 @@ export default function InstallPrompt() {
       {downloading ? (
         <Steps>
           {[
-            'When the download ends, open LNbook.apk from the notification or your Downloads.',
+            `When the download ends, open ${downloading} from the notification or your Downloads.`,
             `If Android asks, allow your browser to install apps, then tap ${way === 'update' ? 'Update' : 'Install'}.`,
             way === 'update' ? 'Open LNbook again. You stay signed in.' : 'Open LNbook, sign in with the same account, and go to More → Widgets.',
           ]}
@@ -83,6 +83,11 @@ export default function InstallPrompt() {
             <img src="/icons/apple-touch-icon.png" alt="" className="w-16 h-16 rounded-2xl flex-shrink-0" />
             <p className="text-[15px]" style={{ color: 'var(--text-primary)' }}>{TEXT[way]}</p>
           </div>
+          {way === 'android' && (
+            <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+              Want calls and messages on a Fastrack watch? <a id="install-watch" href={`/${WATCH_APK}`} download={WATCH_APK} onClick={download(WATCH_APK)} className="font-semibold underline" style={{ color: 'var(--text-primary)' }}>Get the watch version</a>. Play Protect may block it, because it can read notifications.
+            </p>
+          )}
           {way === 'ios' && (
             <Steps>
               {[

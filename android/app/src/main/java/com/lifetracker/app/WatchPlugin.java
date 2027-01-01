@@ -55,6 +55,7 @@ public class WatchPlugin extends Plugin {
             .put("stay", link.stays())
             .put("notices", saved.getBoolean("notices", false))
             .put("callerNames", saved.getBoolean("callerNames", false))
+            .put("canRead", WatchNotices.included(getContext()))
             .put("mayRead", WatchNotices.allowed(getContext()))
             .put("mayAnswer", getPermissionState("calls") == PermissionState.GRANTED)
             .put("calls", link.pairedForCalls())
