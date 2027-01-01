@@ -41,9 +41,9 @@ export function useWatchDays({ uid, locked, initialized, stateRef, dispatch, rec
       if (busy.current || syncing || !which.length) return
       busy.current = true
       try {
-        const { fresh } = await applyWatchDays({ days: forApp(records, which), source: 'bluetooth', uid, stateRef, dispatch, recalcPoints, whenFresh })
-        // Only what hasn't changed in the meantime
-        if (fresh) daysSent(which.filter(day => getWatch().records.days[day] === records.days[day]))
+        const { fresh, warning } = await applyWatchDays({ days: forApp(records, which), source: 'bluetooth', uid, stateRef, dispatch, recalcPoints, whenFresh })
+        // Only what was saved everywhere and hasn't changed in the meantime; the rest goes again next time
+        if (fresh && !warning) daysSent(which.filter(day => getWatch().records.days[day] === records.days[day]))
       } catch (err) {
         console.warn('[Watch] Adding the days failed:', err)
       } finally { busy.current = false }
