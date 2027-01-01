@@ -221,7 +221,7 @@ export default function Todo() {
       {createPortal(
         <button
           id="todo-add-btn" onClick={() => setOpen('new')} aria-label="New task"
-          className="fixed right-4 lg:right-8 bottom-[calc(5rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] lg:bottom-8 z-30 w-14 h-14 rounded-2xl flex items-center justify-center active:scale-95 transition-transform"
+          className="fixed right-4 lg:right-8 bottom-[calc(5rem+var(--inset-bottom))] lg:bottom-[calc(2rem+var(--inset-bottom))] z-30 w-14 h-14 rounded-2xl flex items-center justify-center active:scale-95 transition-transform"
           style={{ background: 'var(--accent)', color: 'var(--on-accent)', boxShadow: 'var(--shadow-pop)' }}
         >
           <Plus size={26} strokeWidth={2.5} />

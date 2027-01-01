@@ -10,6 +10,10 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
   {
+    version: '1.28',
+    items: ['On tablets, the menu no longer hides behind the status bar and the taskbar', 'Pages use more of a tablet’s width, and Today has two columns'],
+  },
+  {
     version: '1.27',
     items: ['Tasks use the whole width of a tablet, so the names of your lists fit'],
   },

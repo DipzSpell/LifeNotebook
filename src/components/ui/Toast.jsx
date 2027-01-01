@@ -11,7 +11,7 @@ const ICONS = {
 
 export default function Toast({ toasts, removeToast }) {
   return createPortal(
-    <div className="fixed top-16 right-4 left-4 sm:left-auto z-[100] flex flex-col gap-2 sm:w-80 pointer-events-none">
+    <div className="fixed top-[calc(4rem+var(--inset-top))] right-4 left-4 sm:left-auto z-[100] flex flex-col gap-2 sm:w-80 pointer-events-none">
       <AnimatePresence>
         {toasts.map(toast => (
           <motion.div

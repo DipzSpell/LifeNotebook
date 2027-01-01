@@ -15,7 +15,7 @@ import InstallPrompt from '../InstallPrompt'
 import ErrorBoundary from '../ErrorBoundary'
 import OfflineBar from './OfflineBar'
 
-const WIDE = ['/todo'] // use all of a tablet's width, as their lists' names need it
+const WIDE = ['/todo', '/dashboard'] // use all of a tablet's width: list names, and two columns
 
 export default function PageLayout({ children }) {
   const { pathname } = useLocation()
@@ -40,9 +40,11 @@ export default function PageLayout({ children }) {
         </div>
       )}
 
-      <main className="flex-1 relative z-10 pb-28 lg:pb-10 lg:ml-[240px]">
+      <main className="flex-1 relative z-10 pb-[calc(7rem+var(--inset-bottom))] lg:pt-[var(--inset-top)] lg:pb-[calc(2.5rem+var(--inset-bottom))] lg:ml-[240px]">
+        {/* Keeps the page from scrolling through the clock */}
+        <div aria-hidden="true" className="hidden lg:block fixed top-0 left-[240px] right-0 h-[var(--inset-top)] z-20" style={{ background: 'var(--bg-base)' }} />
         <OfflineBar />
-        <div className={`${wide ? 'max-w-[1600px] lg:px-6' : 'max-w-3xl lg:px-8'} mx-auto px-4 py-4 lg:py-8`}>
+        <div className={`${wide ? 'max-w-[1600px] lg:px-6' : 'max-w-3xl xl:max-w-5xl lg:px-8'} mx-auto px-4 py-4 lg:py-8`}>
           {/* No fading out first: that opened every page twice. The parts rise in styles/motion.css */}
           <div key={pathname} className="page">
             <ErrorBoundary>{children}</ErrorBoundary>

@@ -342,7 +342,7 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-4">
-      <header className="flex items-start justify-between gap-3 pt-safe">
+      <header className="flex items-start justify-between gap-3 pt-safe lg:pt-0">
         <div className="min-w-0">
           <h1 className="text-[32px] font-extrabold leading-tight" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>Today</h1>
           <p className="text-[15px]" style={{ color: 'var(--text-secondary)' }}>
@@ -397,76 +397,82 @@ export default function Dashboard() {
         </button>
       )}
 
-      {countdown && (
-        <Link id="today-countdown" to="/countdowns" className="glass-card flex items-center gap-3 p-4" style={{ color: 'var(--text-primary)' }}>
-          <span className="text-2xl leading-none flex-shrink-0" aria-hidden="true">{countdown.icon}</span>
-          <span className="flex-1 min-w-0 text-[15px] font-semibold break-words">{countdown.name}</span>
-          <span className="text-lg font-extrabold flex-shrink-0" style={{ color: 'var(--accent)' }}>{daysText(countdown.days)}</span>
-          <ChevronRight size={18} className="flex-shrink-0" style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
-        </Link>
-      )}
+      <div className="space-y-4 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-4 xl:items-start">
+        <div className="space-y-4 min-w-0">
+          {countdown && (
+            <Link id="today-countdown" to="/countdowns" className="glass-card flex items-center gap-3 p-4" style={{ color: 'var(--text-primary)' }}>
+              <span className="text-2xl leading-none flex-shrink-0" aria-hidden="true">{countdown.icon}</span>
+              <span className="flex-1 min-w-0 text-[15px] font-semibold break-words">{countdown.name}</span>
+              <span className="text-lg font-extrabold flex-shrink-0" style={{ color: 'var(--accent)' }}>{daysText(countdown.days)}</span>
+              <ChevronRight size={18} className="flex-shrink-0" style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
+            </Link>
+          )}
 
-      {(studyTimer.timer || isUsed(study)) && (
-        <Link id="today-study" to="/study" className="glass-card flex items-center gap-3 p-4" style={{ color: 'var(--text-primary)' }}>
-          <Timer size={22} className="flex-shrink-0" style={{ color: 'var(--accent)' }} aria-hidden="true" />
-          <span className="flex-1 min-w-0">
-            <span className="block text-[15px] font-semibold">Study</span>
-            {studyTimer.timer && (
-              <span className="block text-sm break-words" style={{ color: 'var(--text-secondary)' }}>
-                {studyTimer.timer.kind === 'break' ? 'Break' : subjectName(study, studyTimer.timer.subject)}{studyTimer.timer.from === null ? ', paused' : ', running now'}
+          {(studyTimer.timer || isUsed(study)) && (
+            <Link id="today-study" to="/study" className="glass-card flex items-center gap-3 p-4" style={{ color: 'var(--text-primary)' }}>
+              <Timer size={22} className="flex-shrink-0" style={{ color: 'var(--accent)' }} aria-hidden="true" />
+              <span className="flex-1 min-w-0">
+                <span className="block text-[15px] font-semibold">Study</span>
+                {studyTimer.timer && (
+                  <span className="block text-sm break-words" style={{ color: 'var(--text-secondary)' }}>
+                    {studyTimer.timer.kind === 'break' ? 'Break' : subjectName(study, studyTimer.timer.subject)}{studyTimer.timer.from === null ? ', paused' : ', running now'}
+                  </span>
+                )}
               </span>
+              <span className="flex-shrink-0 text-sm" style={{ color: 'var(--text-secondary)' }}>
+                <span className="text-lg font-extrabold" style={{ color: 'var(--accent)' }}>{minutesText(minutesOn(study, today))}</span> of {minutesText(study.goal)}
+              </span>
+              <ChevronRight size={18} className="flex-shrink-0" style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
+            </Link>
+          )}
+
+          {sinceMistake !== null && (
+            <Link id="today-mistakes" to="/mistakes" className="glass-card flex items-center gap-3 p-4" style={{ color: 'var(--text-primary)' }}>
+              <CircleAlert size={22} className="flex-shrink-0" style={{ color: 'var(--accent)' }} aria-hidden="true" />
+              <span className="flex-1 min-w-0 text-[15px] font-semibold">Since the last mistake</span>
+              <span className="text-lg font-extrabold flex-shrink-0" style={{ color: 'var(--accent)' }}>{sinceMistake} {sinceMistake === 1 ? 'day' : 'days'}</span>
+              <ChevronRight size={18} className="flex-shrink-0" style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
+            </Link>
+          )}
+
+          <HabitsCard
+            habits={goodHabits} today={today}
+            onToggle={logHabit} onOpen={() => navigate('/habits')}
+          />
+        </div>
+
+        <div className="space-y-4 min-w-0">
+          <div className={`grid grid-cols-2 gap-3 ${showSteps && showSleep ? 'sm:grid-cols-3' : ''}`}>
+            <WaterTile glasses={fitness.waterGlasses || log.waterGlasses || 0} goal={waterGoal} onChange={addWater} />
+            {showSteps && (
+              <Tile
+                id="today-steps" tint="var(--tint-steps)" icon={Footprints} label="Steps"
+                share={steps / stepGoal}
+                value={steps.toLocaleString()} note={`Goal ${stepGoal.toLocaleString()}`}
+                onClick={() => navigate('/fitness')}
+              />
             )}
-          </span>
-          <span className="flex-shrink-0 text-sm" style={{ color: 'var(--text-secondary)' }}>
-            <span className="text-lg font-extrabold" style={{ color: 'var(--accent)' }}>{minutesText(minutesOn(study, today))}</span> of {minutesText(study.goal)}
-          </span>
-          <ChevronRight size={18} className="flex-shrink-0" style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
-        </Link>
-      )}
+            {showSleep && (
+              <Tile
+                id="today-sleep" tint="var(--tint-sleep)" icon={Moon} label="Sleep"
+                value={slept === null ? 'Add' : `${Math.floor(slept / 60)}h ${slept % 60}m`}
+                note={slept === null ? 'Not logged yet' : `${log.sleepTime} to ${log.wakeTime}`}
+                onClick={() => navigate('/log')}
+              />
+            )}
+          </div>
 
-      {sinceMistake !== null && (
-        <Link id="today-mistakes" to="/mistakes" className="glass-card flex items-center gap-3 p-4" style={{ color: 'var(--text-primary)' }}>
-          <CircleAlert size={22} className="flex-shrink-0" style={{ color: 'var(--accent)' }} aria-hidden="true" />
-          <span className="flex-1 min-w-0 text-[15px] font-semibold">Since the last mistake</span>
-          <span className="text-lg font-extrabold flex-shrink-0" style={{ color: 'var(--accent)' }}>{sinceMistake} {sinceMistake === 1 ? 'day' : 'days'}</span>
-          <ChevronRight size={18} className="flex-shrink-0" style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
-        </Link>
-      )}
+          <MoodCard mood={log.mood} onPick={setMood} />
 
-      <HabitsCard
-        habits={goodHabits} today={today}
-        onToggle={logHabit} onOpen={() => navigate('/habits')}
-      />
+          <TasksCard todos={todos} onToggle={toggleTask} onOpen={() => navigate('/todo')} />
 
-      <div className={`grid grid-cols-2 gap-3 ${showSteps && showSleep ? 'sm:grid-cols-3' : ''}`}>
-        <WaterTile glasses={fitness.waterGlasses || log.waterGlasses || 0} goal={waterGoal} onChange={addWater} />
-        {showSteps && (
-          <Tile
-            id="today-steps" tint="var(--tint-steps)" icon={Footprints} label="Steps"
-            share={steps / stepGoal}
-            value={steps.toLocaleString()} note={`Goal ${stepGoal.toLocaleString()}`}
-            onClick={() => navigate('/fitness')}
-          />
-        )}
-        {showSleep && (
-          <Tile
-            id="today-sleep" tint="var(--tint-sleep)" icon={Moon} label="Sleep"
-            value={slept === null ? 'Add' : `${Math.floor(slept / 60)}h ${slept % 60}m`}
-            note={slept === null ? 'Not logged yet' : `${log.sleepTime} to ${log.wakeTime}`}
-            onClick={() => navigate('/log')}
-          />
-        )}
+          {!log.loggedAt && (
+            <button id="dashboard-quick-log" onClick={() => setQuickLogOpen(true)} className="glass-btn w-full min-h-[52px] text-base font-semibold">
+              <PenLine size={18} /> Log the rest of your day
+            </button>
+          )}
+        </div>
       </div>
-
-      <MoodCard mood={log.mood} onPick={setMood} />
-
-      <TasksCard todos={todos} onToggle={toggleTask} onOpen={() => navigate('/todo')} />
-
-      {!log.loggedAt && (
-        <button id="dashboard-quick-log" onClick={() => setQuickLogOpen(true)} className="glass-btn w-full min-h-[52px] text-base font-semibold">
-          <PenLine size={18} /> Log the rest of your day
-        </button>
-      )}
 
       <QuickLogModal isOpen={quickLogOpen} onClose={() => setQuickLogOpen(false)} />
       <ProfileSetupModal isOpen={setupOpen} onClose={() => setSetupOpen(false)} addToast={addToast} />

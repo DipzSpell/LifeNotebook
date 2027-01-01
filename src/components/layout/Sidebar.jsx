@@ -40,7 +40,7 @@ export default function Sidebar({ onQuickLog }) {
 
   return (
     <aside
-      className="hidden lg:flex flex-col fixed top-0 left-0 bottom-0 w-[240px] z-30 px-4 py-5 gap-4"
+      className="hidden lg:flex flex-col fixed top-0 left-0 bottom-0 w-[240px] z-30 px-4 pt-[calc(1.25rem+var(--inset-top))] pb-[calc(1.25rem+var(--inset-bottom))] gap-4"
       style={{ background: 'var(--bg-card)' }}
     >
       <div className="flex items-center gap-2.5 px-1">
