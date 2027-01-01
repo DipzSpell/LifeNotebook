@@ -30,6 +30,9 @@ const ABOUT = {
   subjects: { small: 'How today’s study time is split, as a ring.', medium: 'The ring, with the time for each subject.', large: 'A larger ring, and more subjects below it.' },
   studymonth: { small: 'The month, with a ring for each day that fills up to your goal.', medium: 'The same with its name.', large: 'Also the hours this month, and on how many days you reached the goal.' },
   mistakes: { small: 'Only the month, with your mistake days in red.', medium: 'The month and how many, with a button to add one or undo it.', large: 'The month, the last six months, the days since the last one, and the buttons.' },
+  life: { text: 'Set your birthday in More → Life calendar.', small: 'Your life in weeks, one dot for each.', medium: 'The same with larger dots.', large: 'The largest dots, with a title.' },
+  year: { text: 'A new dot every night.', small: 'Every day of this year, one dot for each.', medium: 'The same with larger dots.', large: 'The largest dots, with the year.' },
+  deadline: { text: 'It shows your next date in More → Countdowns.', small: 'Every day until your goal, one dot for each.', medium: 'The same with larger dots.', large: 'The largest dots.' },
   countdown: { text: 'Add the dates in More → Countdowns.', small: 'Days left until one date.', medium: 'One large, and the next ones beside it.', large: 'One large, and more dates below it.' },
 }
 

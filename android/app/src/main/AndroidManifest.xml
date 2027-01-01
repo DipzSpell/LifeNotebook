@@ -327,6 +327,114 @@
         </receiver>
 
         <receiver
+            android:name=".DotsWidget$Life"
+            android:exported="false"
+            android:label="@string/widget_life_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/life_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".DotsWidget$LifeSmall"
+            android:exported="false"
+            android:label="@string/widget_life_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/life_widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name=".DotsWidget$LifeLarge"
+            android:exported="false"
+            android:label="@string/widget_life_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/life_widget_large_info" />
+        </receiver>
+
+        <receiver
+            android:name=".DotsWidget$Year"
+            android:exported="false"
+            android:label="@string/widget_year_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/year_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".DotsWidget$YearSmall"
+            android:exported="false"
+            android:label="@string/widget_year_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/year_widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name=".DotsWidget$YearLarge"
+            android:exported="false"
+            android:label="@string/widget_year_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/year_widget_large_info" />
+        </receiver>
+
+        <receiver
+            android:name=".DotsWidget$Goal"
+            android:exported="false"
+            android:label="@string/widget_deadline_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/deadline_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".DotsWidget$GoalSmall"
+            android:exported="false"
+            android:label="@string/widget_deadline_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/deadline_widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name=".DotsWidget$GoalLarge"
+            android:exported="false"
+            android:label="@string/widget_deadline_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/deadline_widget_large_info" />
+        </receiver>
+
+        <receiver
             android:name=".StudyWidget"
             android:exported="false"
             android:label="@string/widget_study_name">

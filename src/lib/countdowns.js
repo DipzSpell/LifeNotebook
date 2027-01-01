@@ -3,6 +3,7 @@
  *
  * state.countdowns: [{ id, name, icon, date: 'yyyy-mm-dd', yearly, first }]
  *   yearly  comes back every year, like a birthday
+ *   from    the day the goal calendar starts, if not the day it was added; see lifeCalendar.js
  *   first   shown before nearer ones; at most one has it
  * CountdownWidget.java counts by the same rules, as it works without the app.
  */

@@ -10,6 +10,14 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
   {
+    version: '1.34',
+    items: ['Life calendar: your life in weeks, the year in days, and the days until your goal, as dots. In More, and as three new home screen widgets'],
+  },
+  {
+    version: '1.33',
+    items: ['Put your own name on a watch face. Six new faces are made around it: Neon, Jersey, Truck, Movie, Boarding and Halo', 'Your name also fits on Vinyl, Circuit, Terminal and Notebook'],
+  },
+  {
     version: '1.32',
     items: ['Six new watch faces that show the time in their own way: Orbit, Koi pond, Cat, Mela, Discs and Vinyl'],
   },

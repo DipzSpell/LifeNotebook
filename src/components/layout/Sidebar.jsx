@@ -2,7 +2,7 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Sun, ListChecks, CheckSquare, BookOpen, BookMarked, Dumbbell,
-  CalendarCheck, CircleAlert, Hourglass, LayoutGrid, LineChart, Settings, Sparkles, Timer, BarChart2, Flame, Plus,
+  CalendarCheck, CircleAlert, Grip, Hourglass, LayoutGrid, LineChart, Settings, Sparkles, Timer, BarChart2, Flame, Plus,
 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { useAuth } from '../../context/AuthContext'
@@ -24,6 +24,7 @@ const ITEMS = [
   { path: '/study',           Icon: Timer,       label: 'Study' },
   { path: '/mistakes',        Icon: CircleAlert, label: 'Mistakes' },
   { path: '/countdowns',      Icon: Hourglass,   label: 'Countdowns' },
+  { path: '/life',            Icon: Grip,        label: 'Life calendar' },
   { path: '/widgets',         Icon: LayoutGrid,  label: 'Widgets' },
   { path: '/profile',         Icon: Settings,    label: 'Settings' },
 ]

@@ -70,6 +70,7 @@ const GoogleTasks = lazy(() => import('./pages/GoogleTasks'))
 const Study = lazy(() => import('./pages/Study'))
 const Mistakes = lazy(() => import('./pages/Mistakes'))
 const Countdowns = lazy(() => import('./pages/Countdowns'))
+const LifeCalendar = lazy(() => import('./pages/LifeCalendar'))
 const Widgets = lazy(() => import('./pages/Widgets'))
 const Help = lazy(() => import('./pages/Help'))
 const Plans = lazy(() => import('./pages/Plans'))
@@ -174,6 +175,7 @@ function AppRoutes() {
                   <Route path="/study" element={<Study />} />
                   <Route path="/mistakes" element={<Mistakes />} />
                   <Route path="/countdowns" element={<Countdowns />} />
+                  <Route path="/life" element={<LifeCalendar />} />
                   <Route path="/widgets" element={<Widgets />} />
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/account" element={<Account />} />

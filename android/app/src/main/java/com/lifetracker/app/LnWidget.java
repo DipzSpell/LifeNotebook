@@ -42,6 +42,9 @@ abstract class LnWidget extends AppWidgetProvider {
         new StudySubjectsWidget(), new StudySubjectsWidget.Small(), new StudySubjectsWidget.Large(),
         new StudyMonthWidget(), new StudyMonthWidget.Small(), new StudyMonthWidget.Large(),
         new MistakesWidget(), new MistakesWidget.Small(), new MistakesWidget.Large(),
+        new DotsWidget.Life(), new DotsWidget.LifeSmall(), new DotsWidget.LifeLarge(),
+        new DotsWidget.Year(), new DotsWidget.YearSmall(), new DotsWidget.YearLarge(),
+        new DotsWidget.Goal(), new DotsWidget.GoalSmall(), new DotsWidget.GoalLarge(),
     };
 
     /** Below this in dp a widget shows only its main thing. */
@@ -205,9 +208,13 @@ abstract class LnWidget extends AppWidgetProvider {
     }
 
     private static RemoteViews message(Context context, int text) {
+        return message(context, text, openApp(context));
+    }
+
+    static RemoteViews message(Context context, int text, PendingIntent opens) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_signed_out);
         views.setTextViewText(R.id.widget_message, context.getString(text));
-        views.setOnClickPendingIntent(android.R.id.background, openApp(context));
+        views.setOnClickPendingIntent(android.R.id.background, opens);
         return views;
     }
 }

@@ -4,7 +4,8 @@ import { ChevronRight, LayoutGrid, Plus, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { daysText, isValidDate, sortCountdowns } from '../lib/countdowns'
-import { dayText, keyToDate } from '../lib/storage'
+import { startOf } from '../lib/lifeCalendar'
+import { dayText, keyToDate, todayKey } from '../lib/storage'
 import Modal from '../components/ui/Modal'
 import { Group, SwitchRow } from '../components/ui/SettingsList'
 
@@ -12,15 +13,15 @@ const ICONS = ['📅', '📝', '🎓', '🎂', '✈️', '💍', '🎉', '🏆',
 
 function CountdownForm({ countdown, onClose }) {
   const { dispatch } = useApp()
-  const [form, setForm] = useState({ name: '', icon: '📅', date: '', yearly: false, first: false, ...countdown })
+  const [form, setForm] = useState({ name: '', icon: '📅', date: '', yearly: false, first: false, ...countdown, from: countdown?.from || (countdown && startOf(countdown)) || todayKey() })
   const set = (key) => (value) => setForm(f => ({ ...f, [key]: value }))
   const valid = form.name.trim() && isValidDate(form.date)
 
   const save = (e) => {
     e.preventDefault()
     if (!valid) return
-    const { name, icon, date, yearly, first } = form
-    dispatch({ type: 'SAVE_COUNTDOWN', payload: { id: countdown?.id || `countdown_${Date.now()}`, name: name.trim(), icon, date, yearly, first } })
+    const { name, icon, date, yearly, first, from } = form
+    dispatch({ type: 'SAVE_COUNTDOWN', payload: { id: countdown?.id || `countdown_${Date.now()}`, name: name.trim(), icon, date, yearly, first, ...(!yearly && isValidDate(from) && { from }) } })
     onClose()
   }
   const remove = () => {
@@ -46,6 +47,13 @@ function CountdownForm({ countdown, onClose }) {
           <label htmlFor="countdown-date" className="section-label block mb-1.5">Date</label>
           <input id="countdown-date" type="date" min="1900-01-01" max="2199-12-31" value={form.date} onChange={e => set('date')(e.target.value)} className="glass-input" />
         </div>
+        {!form.yearly && (
+          <div>
+            <label htmlFor="countdown-from" className="section-label block mb-1.5">Started on</label>
+            <input id="countdown-from" type="date" min="1900-01-01" max={todayKey()} value={form.from} onChange={e => set('from')(e.target.value)} className="glass-input" />
+            <p className="text-sm mt-1.5" style={{ color: 'var(--text-secondary)' }}>The first dot of your Goal calendar.</p>
+          </div>
+        )}
         <div>
           <h3 className="section-label mb-2">Icon</h3>
           <div className="grid grid-cols-7 gap-2">

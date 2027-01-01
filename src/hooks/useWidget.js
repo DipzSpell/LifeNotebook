@@ -11,6 +11,7 @@ const TodayWidget = registerPlugin('TodayWidget')
 
 export const WIDGETS = [
   ['today', 'Today'], ['tasks', 'Tasks'], ['water', 'Water'], ['streak', 'Streaks'], ['week', 'This week'], ['habits', 'Habits'], ['gym', 'Gym'], ['countdown', 'Countdown'], ['focus', 'Focus timer'], ['study', 'Study'], ['goal', 'Study goal'], ['subjects', 'Study by subject'], ['studymonth', 'Study month'], ['mistakes', 'Mistakes'],
+  ['life', 'Life calendar'], ['year', 'Year calendar'], ['deadline', 'Goal calendar'],
 ]
 
 export const SIZES = [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']]
@@ -23,7 +24,7 @@ export const waitingTaps = async (uid) => (await TodayWidget.pending()).taps.fil
 
 /** `pressed`: ids of the taps that hooks/useStudyTimer.js has worked into `timer` */
 export function useWidget({ state, study, timer: studyTimer, pressed, uid, locked, stateRef, dispatch, recalcPoints, whenFresh }) {
-  const { initialized, habits, dailyLogs, fitnessLogs, todos, countdowns, mistakes, settings, sheet, plan } = state
+  const { initialized, habits, dailyLogs, fitnessLogs, todos, countdowns, mistakes, settings, profile, sheet, plan } = state
   const active = hasWidget && initialized && uid !== 'guest'
 
   // Taps already in the app state, to be dropped from the phone's queue
@@ -71,14 +72,14 @@ export function useWidget({ state, study, timer: studyTimer, pressed, uid, locke
     if (!active) return
     const timer = setTimeout(() => {
       const applied = [...appliedRef.current]
-      const snapshot = widgetSnapshot({ habits, dailyLogs, fitnessLogs, todos, countdowns, mistakes, settings, sheet, plan, study, timer: studyTimer }, uid)
+      const snapshot = widgetSnapshot({ habits, dailyLogs, fitnessLogs, todos, countdowns, mistakes, settings, profile, sheet, plan, study, timer: studyTimer }, uid)
       // Without Pro: only the free widgets, and no sheet sync while the app is closed
       TodayWidget.update({ snapshot: locked ? { ...snapshot, locked, sheet: null } : snapshot, applied: [...applied, ...pressed] })
         .then(() => applied.forEach(id => appliedRef.current.delete(id)))
         .catch(err => console.warn('[Widget] Not updated:', err))
     }, 150)
     return () => clearTimeout(timer)
-  }, [active, uid, locked, habits, dailyLogs, fitnessLogs, todos, countdowns, mistakes, settings, sheet, plan, study, studyTimer, pressed, resumed])
+  }, [active, uid, locked, habits, dailyLogs, fitnessLogs, todos, countdowns, mistakes, settings, profile, sheet, plan, study, studyTimer, pressed, resumed])
 
   // Signed out: nobody else should see these habits on the home screen
   useEffect(() => {

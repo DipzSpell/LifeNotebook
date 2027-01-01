@@ -2,7 +2,7 @@
  * MoreSheet.jsx — bottom sheet with every page that isn't in the BottomNav.
  */
 import { useNavigate } from 'react-router-dom'
-import { BookOpen, BookMarked, Dumbbell, CalendarCheck, CheckSquare, CircleAlert, Hourglass, LayoutGrid, LineChart, Settings, Sparkles, Timer } from 'lucide-react'
+import { BookOpen, BookMarked, Dumbbell, CalendarCheck, CheckSquare, CircleAlert, Grip, Hourglass, LayoutGrid, LineChart, Settings, Sparkles, Timer } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import Modal from '../ui/Modal'
 
@@ -17,6 +17,7 @@ const ITEMS = [
   { path: '/study',           icon: Timer,       label: 'Study',     sub: 'Timer and hours',      tint: 'var(--tint-tasks)' },
   { path: '/mistakes',        icon: CircleAlert, label: 'Mistakes',  sub: 'Your month and year',  tint: 'var(--tint-sleep)' },
   { path: '/countdowns',      icon: Hourglass,   label: 'Countdowns', sub: 'Days left until a date', tint: 'var(--tint-steps)' },
+  { path: '/life',            icon: Grip,        label: 'Life calendar', sub: 'Life, year and goal in dots', tint: 'var(--tint-water)' },
   { path: '/widgets',         icon: LayoutGrid,  label: 'Widgets',   sub: 'For your home screen', tint: 'var(--tint-sleep)' },
   { path: '/profile',         icon: Settings,    label: 'Settings',  sub: 'Account and connections',  tint: 'var(--bg-glass)' },
 ]

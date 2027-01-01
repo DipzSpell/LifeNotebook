@@ -5,10 +5,11 @@
  *   digit(text, size, colour): a picture of a digit or the ':' (`minute`: the same for the minutes, if different),
  *   spin(l, colour): pictures for l.gears, which turn with the seconds (or `hand` 1: hours, 2: minutes), and over(c, l, colour): what covers them,
  *   hands(l, colour, trail): pictures of the three hands, text: the colour of the weekday and date.
+ * `named` ones show l.name, the wearer's own name.
  * Sizes are shares of the screen: sideways of its shorter side, up and down of its height.
  */
 import { CAPITAL, even, handsFor, lettersFor, smallFor } from './watchFace'
-import { circle, edge, FONT, metal, mix, outline, plate, rgb, screw, sheet } from './watchFaceDraw'
+import { circle, edge, FONT, label, metal, mix, outline, plate, rgb, screw, sheet } from './watchFaceDraw'
 
 export const clear = (hex, part) => `rgba(${rgb(hex).join(',')},${part})`
 export const spot = ({ width, height, size }, dx, dy) => [width / 2 + dx * size, height / 2 + dy * height]
@@ -296,6 +297,7 @@ const camp = {
 /* ── Terminal: an old screen in one colour ────────────────────────── */
 
 const terminal = {
+  named: true,
   text: '#eafff0',
   layout(screen) {
     const l = place(screen, { digit: [0.15, 0.2], colon: [0.28, 0.02], rows: [[-0.37, -0.205], [-0.37, 0.035]], colonAt: [-0.36, 0.005], date: [0.06, -0.29], half: [-0.24, -0.29] })
@@ -365,11 +367,7 @@ const terminal = {
     }
     // A label and a row of blocks
     line(-0.33, 0.275, 0.33, 0.275)
-    c.font = FONT.replace('{}', `${size * 0.062}px`)
-    c.textBaseline = 'middle'
-    c.textAlign = 'left'
-    c.fillStyle = mix(colour, 0.95)
-    c.fillText('LNBOOK', ...spot(l, -0.27, 0.318))
+    label(c, l.name.toUpperCase(), ...spot(l, -0.27, 0.318), size * 0.24, size * 0.045, { fill: mix(colour, 0.95), align: 'left' })
     const [bx, by] = spot(l, 0, 0.318)
     for (let i = 0; i < 10; i++) {
       c.fillStyle = clear(colour, 0.25 + i * 0.07)
@@ -523,6 +521,7 @@ const panels = {
 /* ── Circuit: a board with plates, fans and skeleton hands ────────── */
 
 const circuit = {
+  named: true,
   text: '#f2efe9',
   layout(screen, trail) {
     const l = place(screen, { digit: [0.082, 0.105], colon: [0.035, 0.105], rows: [[-0.04, -0.215]], date: [0.05, -0.305], half: [0.245, 0.19] })
@@ -572,13 +571,7 @@ const circuit = {
       for (let k = 0; k < 5; k++) c.fillRect(x - cw / 2 + cw * (k + 0.3) / 5, y - ch / 2 - size * 0.008, cw * 0.08, ch + size * 0.016)
       plate(c, x - cw / 2, y - ch / 2, cw, ch, size * 0.008, '#17181b', '#3c3e44', size * 0.003)
     }
-    c.fillStyle = '#a8a39a'
-    c.font = FONT.replace('{}', `${size * 0.036}px`)
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.fillText('LNBOOK', ...spot(l, -0.06, 0.341))
-    c.textAlign = 'start'
-    c.textBaseline = 'alphabetic'
+    label(c, l.name.toUpperCase(), ...spot(l, -0.06, 0.341), size * 0.115, size * 0.03, { fill: '#c9c4ba' })
     // A steel rim with a light at each hour
     outline(c, l, 0.03)
     c.lineWidth = size * 0.05
@@ -836,6 +829,7 @@ function stroke(c, points) {
 }
 
 const notebook = {
+  named: true,
   text: PEN,
   layout(screen) {
     const l = place(screen, { digit: [0.108, 0.14], colon: [0.05, 0.14], rows: [[-0.19, -0.345]], date: [0.06, -0.125], half: [0.345, -0.235] })
@@ -900,7 +894,7 @@ const notebook = {
       c.rotate(-0.025)
       c.font = `${tall * size}px "Segoe Print", "Dancing Script", cursive`
       c.fillStyle = PEN
-      c.fillText(text, 0, 0)
+      c.fillText(text, 0, 0, size * 0.66)
       c.restore()
     }
     c.save()
@@ -911,7 +905,7 @@ const notebook = {
     c.roundRect(-size * 0.015, -size * 0.062, size * 0.66, size * 0.085, size * 0.008)
     c.fill()
     c.restore()
-    write('Today:', -0.27, -0.015, 0.072)
+    write(`${l.name},`, -0.27, -0.015, 0.072)
     write('one step at a time', -0.27, 0.095, 0.068)
     c.lineCap = c.lineJoin = 'round'
     c.strokeStyle = PEN

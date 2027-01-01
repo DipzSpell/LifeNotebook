@@ -2,18 +2,23 @@
 import { CAPITAL, faceFile, faceLayout, TRAIL } from './watchFace'
 import { DESIGNS as MADE } from './watchFaceDesigns'
 import { IDEAS } from './watchFaceIdeas'
+import { NAMES } from './watchFaceNames'
 import { at, circle, edge, FONT, marks, metal, mix, outline, plate, rgb, screw, sheet } from './watchFaceDraw'
 
-const DESIGNS = { ...MADE, ...IDEAS }
+const DESIGNS = { ...MADE, ...IDEAS, ...NAMES }
 
 /** [id, name, the colour it was made for] */
 export const FACE_STYLES = [
+  ['neon', 'Neon', '#ff5a5f'], ['jersey', 'Jersey', '#4da3ff'], ['truck', 'Truck', '#ff9838'], ['movie', 'Movie', '#ffd93b'],
+  ['boarding', 'Boarding', '#4da3ff'], ['halo', 'Halo', '#b58cff'],
   ['orbit', 'Orbit', '#b58cff'], ['koi', 'Koi pond', '#3ddc84'], ['cat', 'Cat', '#ff9838'], ['mela', 'Mela', '#b58cff'],
   ['discs', 'Discs', '#4da3ff'], ['vinyl', 'Vinyl', '#ff5a5f'], ['mechanic', 'Mechanic', '#4da3ff'], ['circuit', 'Circuit', '#ff9838'], ['panels', 'Panels', '#4da3ff'], ['retro', 'Retro', '#ff9838'],
   ['terminal', 'Terminal', '#3ddc84'], ['camp', 'Camp', '#3ddc84'], ['notebook', 'Notebook', '#ffd93b'], ['analog', 'Analog', '#4da3ff'],
   ['gears', 'Gears', '#4da3ff'], ['ring', 'Ring', '#b58cff'], ['photo', 'My photo', '#4da3ff'],
 ]
 export const hasHands = (style) => style === 'mechanic' || style === 'analog' || Boolean(DESIGNS[style]?.hands)
+/** Whether it shows the wearer's name. */
+export const hasName = (style) => Boolean(DESIGNS[style]?.named)
 export const FACE_COLOURS = [['Blue', '#4da3ff'], ['Orange', '#ff9838'], ['Green', '#3ddc84'], ['Yellow', '#ffd93b'], ['Purple', '#b58cff'], ['Red', '#ff5a5f'], ['White', '#f2f4f8']]
 
 function gear(c, x, y, r, teeth, turn, light, dark, rim) {
@@ -395,11 +400,12 @@ function shaped(from, width, height, corner) {
 /**
  * The canvases of a face, and `paint(c, now)`, which shows it as the watch will at that time.
  * With `turn` the gears turn with the seconds; otherwise they are part of the background.
- * With `trail` the second hand leaves a glow.
+ * `name` is written on the designs that have a place for it. With `trail` the second hand leaves a glow.
  */
-export function drawFace(screen, { style, colour, picture, turn, trail }) {
+export function drawFace(screen, { style, colour, picture, turn, trail, name }) {
   const design = DESIGNS[style]
   const layout = design ? design.layout(screen, trail) : faceLayout(screen, style, trail)
+  layout.name = name?.trim() || 'LNbook'
   const { width, height, round, size, digit, colon, date, half } = layout
   const [whole, c] = sheet(width, height)
   ;(design?.draw || DRAW[style])(c, layout, colour, picture)

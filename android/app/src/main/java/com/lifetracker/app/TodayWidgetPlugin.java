@@ -31,7 +31,10 @@ public class TodayWidgetPlugin extends Plugin {
         Map.entry("goal", new Class<?>[] { StudyGoalWidget.Small.class, StudyGoalWidget.class, StudyGoalWidget.Large.class }),
         Map.entry("subjects", new Class<?>[] { StudySubjectsWidget.Small.class, StudySubjectsWidget.class, StudySubjectsWidget.Large.class }),
         Map.entry("studymonth", new Class<?>[] { StudyMonthWidget.Small.class, StudyMonthWidget.class, StudyMonthWidget.Large.class }),
-        Map.entry("mistakes", new Class<?>[] { MistakesWidget.Small.class, MistakesWidget.class, MistakesWidget.Large.class })
+        Map.entry("mistakes", new Class<?>[] { MistakesWidget.Small.class, MistakesWidget.class, MistakesWidget.Large.class }),
+        Map.entry("life", new Class<?>[] { DotsWidget.LifeSmall.class, DotsWidget.Life.class, DotsWidget.LifeLarge.class }),
+        Map.entry("year", new Class<?>[] { DotsWidget.YearSmall.class, DotsWidget.Year.class, DotsWidget.YearLarge.class }),
+        Map.entry("deadline", new Class<?>[] { DotsWidget.GoalSmall.class, DotsWidget.Goal.class, DotsWidget.GoalLarge.class })
     );
 
     @PluginMethod

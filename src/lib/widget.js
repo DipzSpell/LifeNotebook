@@ -9,6 +9,7 @@
 import { addDays, mondayOf, todayKey } from './storage.js'
 import { habitStreak, isDone, isDue, isRestDay, timesPerWeek } from './habits.js'
 import { mistakeActions, mistakeSnapshot } from './mistakes.js'
+import { LIFE_YEARS, startOf } from './lifeCalendar.js'
 import { NEW_STUDY, studySnapshot } from './study.js'
 import { waterActions, waterOn } from './water.js'
 import { gymPlan, gymSource, hasLocalChanges } from './sheetSync.js'
@@ -94,8 +95,9 @@ export function widgetSnapshot(state, uid, today = todayKey()) {
     upcoming: tasks.filter(t => t.status !== 'done' && dueDay(t) >= today).sort(byDue).slice(0, MAX_TASKS)
       .map(t => ({ id: t.id, title: t.title, due: t.dueDate, sheet: Boolean(inSheet[t.id]) })),
     today,
-    // Counted by CountdownWidget.java itself
-    countdowns: (state.countdowns || []).map(({ name, icon, date, yearly, first }) => ({ name, icon, date, yearly, first })),
+    // Counted by CountdownWidget.java and DotsWidget.java themselves
+    countdowns: (state.countdowns || []).map(c => ({ name: c.name, icon: c.icon, date: c.date, yearly: c.yearly, first: c.first, from: startOf(c, today) })),
+    life: { born: state.profile?.dob || '', years: state.settings?.lifeYears || LIFE_YEARS, colour: state.settings?.dotColour },
     study: studySnapshot(state.study || NEW_STUDY, state.timer, today),
     mistakes: mistakeSnapshot(state.mistakes || {}, today),
     habits: habits.map(h => ({ id: h.id, name: h.name, icon: h.icon, streak: streakOn(h, today, isDone(h, today)) })),

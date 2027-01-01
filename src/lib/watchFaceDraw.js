@@ -11,6 +11,29 @@ export function sheet(width, height) {
   return [canvas, canvas.getContext('2d', { willReadFrequently: true })]
 }
 
+/** Text around the middle of x, y (or from x, with align 'left'), as big as fits in wide × tall. Any script. */
+export function label(c, text, x, y, wide, tall, { font = FONT, fill, stroke, line = 0, align = 'center' }) {
+  c.save()
+  c.textAlign = align
+  c.textBaseline = 'alphabetic'
+  c.font = font.replace('{}', '100px')
+  const { width, actualBoundingBoxAscent: up, actualBoundingBoxDescent: down } = c.measureText(text)
+  const capital = c.measureText('H').actualBoundingBoxAscent
+  // By its capitals, so that a name without tall letters isn't huge
+  const times = Math.min(wide / Math.max(width, 1), tall / Math.max(capital, up, up * 0.6 + down))
+  c.translate(x, y + (Math.max(up, capital) - (down > capital * 0.1 ? down : 0)) / 2 * times)
+  c.font = font.replace('{}', `${100 * times}px`)
+  if (stroke) {
+    c.lineJoin = 'round'
+    c.lineWidth = line * 2
+    c.strokeStyle = stroke
+    c.strokeText(text, 0, 0)
+  }
+  c.fillStyle = fill
+  c.fillText(text, 0, 0)
+  c.restore()
+}
+
 export function circle(c, x, y, r, fill) {
   c.beginPath()
   c.arc(x, y, r, 0, Math.PI * 2)

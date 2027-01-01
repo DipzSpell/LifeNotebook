@@ -33,11 +33,14 @@ public class CountdownWidget extends LnWidget {
     private static final int DATE_FROM = 139;
     private static final int LONG_NAME_FROM = 161;
 
-    private static final class Countdown {
+    static final class Countdown {
 
         final String icon;
         final String name;
         final String day;
+        /** The day it is counted from, for DotsWidget. */
+        final String from;
+        final boolean yearly;
         final int days;
         final boolean first;
 
@@ -45,7 +48,9 @@ public class CountdownWidget extends LnWidget {
             icon = saved.optString("icon");
             name = saved.optString("name");
             first = saved.optBoolean("first");
-            day = next(saved.optString("date"), saved.optBoolean("yearly"), today);
+            from = saved.optString("from");
+            yearly = saved.optBoolean("yearly");
+            day = next(saved.optString("date"), yearly, today);
             days = (int) Math.round((WidgetArt.calendar(day).getTimeInMillis() - WidgetArt.calendar(today).getTimeInMillis()) / 86_400_000.0);
         }
 
@@ -63,14 +68,7 @@ public class CountdownWidget extends LnWidget {
         RemoteViews views = new RemoteViews(context.getPackageName(), tall ? R.layout.widget_countdown_tall : R.layout.widget_countdown);
         views.setOnClickPendingIntent(android.R.id.background, openPage(context, "/countdowns"));
 
-        List<Countdown> list = new ArrayList<>();
-        for (int i = 0; i < saved.length(); i++) {
-            JSONObject one = saved.optJSONObject(i);
-            if (one == null || one.optString("date").length() != 10) continue;
-            Countdown countdown = new Countdown(one, today);
-            if (countdown.days >= 0) list.add(countdown);
-        }
-        list.sort((a, b) -> a.first != b.first ? (a.first ? -1 : 1) : a.days - b.days);
+        List<Countdown> list = coming(saved, today);
 
         boolean any = !list.isEmpty();
         Countdown main = any ? list.get(0) : null;
@@ -95,6 +93,25 @@ public class CountdownWidget extends LnWidget {
             views.addView(R.id.countdown_rows, row);
         }
         return views;
+    }
+
+    /** What is still to come: the one to show first leads, then the nearest. */
+    private static List<Countdown> coming(JSONArray saved, String today) {
+        List<Countdown> list = new ArrayList<>();
+        for (int i = 0; i < saved.length(); i++) {
+            JSONObject one = saved.optJSONObject(i);
+            if (one == null || one.optString("date").length() != 10) continue;
+            Countdown countdown = new Countdown(one, today);
+            if (countdown.days >= 0) list.add(countdown);
+        }
+        list.sort((a, b) -> a.first != b.first ? (a.first ? -1 : 1) : a.days - b.days);
+        return list;
+    }
+
+    /** Null without one. */
+    static Countdown first(JSONArray saved, String today) {
+        List<Countdown> list = saved == null ? new ArrayList<>() : coming(saved, today);
+        return list.isEmpty() ? null : list.get(0);
     }
 
     /** A large number with small letters, so that both fit in half a widget. */

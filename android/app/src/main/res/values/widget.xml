@@ -130,6 +130,25 @@
     <string name="widget_countdown_today">Today</string>
     <string name="widget_countdown_none">Tap to add a date to count down to.</string>
 
+    <!-- Life, Year and Goal calendar: a dot that is still to come -->
+    <color name="widget_dot">#4A4551</color>
+    <string name="widget_life_name">Life calendar</string>
+    <string name="widget_life_description">Your life in weeks, one dot for each.</string>
+    <string name="widget_life_title">My life in weeks</string>
+    <string name="widget_life_none">Tap to add your birthday and see your life in weeks.</string>
+    <string name="widget_year_name">Year calendar</string>
+    <string name="widget_year_description">Every day of this year, one dot for each.</string>
+    <string name="widget_deadline_name">Goal calendar</string>
+    <string name="widget_deadline_description">Every day until your next date in Countdowns, one dot for each.</string>
+    <plurals name="widget_days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <plurals name="widget_weeks_left">
+        <item quantity="one">%1$,d week left</item>
+        <item quantity="other">%1$,d weeks left</item>
+    </plurals>
+
     <string name="widget_study_name">Study</string>
     <string name="widget_study_description">How long you studied today and this week.</string>
     <string name="widget_study_goal">of %1$s today</string>

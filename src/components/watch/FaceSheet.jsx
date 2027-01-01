@@ -1,12 +1,16 @@
 /** FaceSheet.jsx — makes a watch face and puts it on the watch. */
 import { useEffect, useRef, useState } from 'react'
 import { ImagePlus } from 'lucide-react'
+import { useApp } from '../../context/AppContext'
+import { useAuth } from '../../context/AuthContext'
+import { storage } from '../../lib/storage'
 import { askWatch, putFace } from '../../lib/watchLink'
 import { facePlaces } from '../../lib/watchFace'
-import { drawFace, FACE_COLOURS, FACE_STYLES, hasHands, makeFace } from '../../lib/watchFaceArt'
+import { drawFace, FACE_COLOURS, FACE_STYLES, hasHands, hasName, makeFace } from '../../lib/watchFaceArt'
 import Modal from '../ui/Modal'
 import { Group, SwitchRow } from '../ui/SettingsList'
 
+const NAME_KEY = 'watch_face_name'
 const TEXT = { color: 'var(--text-secondary)' }
 
 /** What the face has to fit, from what the watch says about itself. */
@@ -20,16 +24,18 @@ function screenOf(info) {
 }
 
 /** A small picture of a design, to choose it by. */
-function Design({ id, label, colour, screen, chosen, disabled, onClick }) {
+function Design({ id, label, colour, screen, name, chosen, disabled, onClick }) {
   const canvas = useRef(null)
+  const drawn = useRef(false)
   useEffect(() => {
     if (id === 'photo') return
-    // One after the other, so that the sheet opens at once
+    // One after the other, so that the sheet opens at once; later, when the name is typed
     const soon = setTimeout(() => {
-      if (canvas.current) drawFace(screen, { style: id, colour, turn: true }).paint(canvas.current.getContext('2d'), new Date(2027, 0, 20, 10, 8, 36))
-    }, 30)
+      drawn.current = true
+      if (canvas.current) drawFace(screen, { style: id, colour, turn: true, name }).paint(canvas.current.getContext('2d'), new Date(2027, 0, 20, 10, 8, 36))
+    }, drawn.current ? 500 : 30)
     return () => clearTimeout(soon)
-  }, [id, colour, screen])
+  }, [id, colour, screen, name])
   const shape = { borderRadius: screen.round ? '50%' : 14, aspectRatio: `${screen.width} / ${screen.height}`, background: '#000' }
   return (
     <button type="button" id={`face-${id}`} aria-pressed={chosen} disabled={disabled} onClick={onClick} className="flex flex-col items-center gap-1 p-1.5 rounded-2xl text-xs font-semibold"
@@ -43,11 +49,14 @@ function Design({ id, label, colour, screen, chosen, disabled, onClick }) {
 }
 
 export default function FaceSheet({ onClose, done }) {
+  const { profile } = useApp()
+  const { user } = useAuth()
+  const [name, setName] = useState(() => storage.get(NAME_KEY, user?.uid) ?? (profile?.displayName || user?.displayName || '').trim().split(/\s+/)[0].slice(0, 20))
   const [screen, setScreen] = useState(null)
   const [places, setPlaces] = useState([])
   const [place, setPlace] = useState('')
-  const [style, setStyle] = useState('mechanic')
-  const [colour, setColour] = useState(FACE_COLOURS[0][1])
+  const [style, setStyle] = useState(FACE_STYLES[0][0])
+  const [colour, setColour] = useState(FACE_STYLES[0][2])
   const [picked, setPicked] = useState(false) // a colour; until then each design shows its own
   const [turn, setTurn] = useState(true)
   const [trail, setTrail] = useState(false)
@@ -56,7 +65,7 @@ export default function FaceSheet({ onClose, done }) {
   const [error, setError] = useState('')
   const canvas = useRef(null)
   const sending = progress !== null
-  const choice = { style, colour, picture, turn, trail }
+  const choice = { style, colour, picture, turn, trail, name }
 
   useEffect(() => {
     let closed = false
@@ -74,12 +83,12 @@ export default function FaceSheet({ onClose, done }) {
 
   useEffect(() => {
     if (!screen || !canvas.current) return
-    const { paint } = drawFace(screen, { style, colour, picture, turn, trail })
+    const { paint } = drawFace(screen, { style, colour, picture, turn, trail, name })
     const show = () => canvas.current && paint(canvas.current.getContext('2d'), new Date())
     show()
     const clock = setInterval(show, 1000) // as often as the watch moves its hands
     return () => clearInterval(clock)
-  }, [screen, style, colour, picture, turn, trail])
+  }, [screen, style, colour, picture, turn, trail, name])
 
   const choose = async (e) => {
     const file = e.target.files[0]
@@ -110,10 +119,17 @@ export default function FaceSheet({ onClose, done }) {
         <div className="space-y-4">
           <canvas ref={canvas} id="face-shown" width={screen.width} height={screen.height} role="img" aria-label="How the face looks" className="block mx-auto"
             style={{ width: 208, border: '6px solid #17191d', background: '#000', borderRadius: screen.round ? '50%' : 36 }} />
+          {hasName(style) && (
+            <div>
+              <label htmlFor="face-name" className="section-label block mb-1.5">Name on the face</label>
+              <input id="face-name" className="glass-input" value={name} maxLength={20} placeholder="Your name" autoComplete="off" disabled={sending}
+                onChange={e => { setName(e.target.value); storage.set(NAME_KEY, e.target.value, user?.uid) }} />
+            </div>
+          )}
           <div role="group" aria-label="Design" className="grid grid-cols-4 gap-1">
             {FACE_STYLES.map(([id, label, own]) => (
               <Design
-                key={id} id={id} label={label} colour={own} screen={screen} chosen={style === id} disabled={sending}
+                key={id} id={id} label={label} colour={own} screen={screen} name={hasName(id) ? name : ''} chosen={style === id} disabled={sending}
                 onClick={() => { setStyle(id); if (!picked) setColour(own) }}
               />
             ))}

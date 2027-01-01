@@ -4,10 +4,10 @@
  */
 import { even } from './watchFace'
 import { area, clear, dice, place, spot, typed, wheel } from './watchFaceDesigns'
-import { circle, FONT, marks, metal, mix, plate, sheet } from './watchFaceDraw'
+import { circle, FONT, label, marks, metal, mix, plate, sheet } from './watchFaceDraw'
 
 /** Something that goes around dx, dy at this distance. `wide` and `tall` are its own size, when it is at the top. */
-function rider(l, which, hand, [dx, dy], far, wide, tall) {
+export function rider(l, which, hand, [dx, dy], far, wide, tall) {
   const [x, y] = spot(l, dx, dy)
   const width = even(l.size * wide)
   const middle = Math.round(l.size * (far + tall / 2))
@@ -15,7 +15,7 @@ function rider(l, which, hand, [dx, dy], far, wide, tall) {
 }
 
 /** The pictures of riders; each is drawn around 0, 0, on its way to the right. */
-const riders = (l, draw) => l.gears.map(one => {
+export const riders = (l, draw) => l.gears.map(one => {
   const [canvas, c] = sheet(one.width, one.height)
   c.translate(one.width / 2, one.at)
   draw[one.which](c, one)
@@ -30,12 +30,12 @@ const night = (c, { width, height }, top, bottom) => {
   c.fillRect(0, 0, width, height)
 }
 
-function stars(c, { width, height, size }, count, seed) {
+export function stars(c, { width, height, size }, count, seed) {
   const roll = dice(seed)
   for (let i = 0; i < count; i++) circle(c, roll() * width, roll() * height, size * (0.001 + roll() ** 4 * 0.006), `rgba(255,255,255,${0.25 + roll() * 0.7})`)
 }
 
-const ring = (c, x, y, r, wide, style) => {
+export const ring = (c, x, y, r, wide, style) => {
   c.beginPath()
   c.arc(x, y, r, 0, Math.PI * 2)
   c.lineWidth = wide
@@ -592,6 +592,7 @@ const discs = {
 const record = ({ round }) => [0, round ? -0.16 : -0.13]
 
 const vinyl = {
+  named: true,
   text: '#f3efe6',
   layout(screen) {
     const l = place(screen, { digit: [0.1, 0.12], colon: [0.042, 0.12], rows: [[-0.281, screen.round ? 0.165 : 0.192]], date: [-0.02, screen.round ? 0.335 : 0.375], half: [0.245, screen.round ? 0.25 : 0.275] })
@@ -669,8 +670,7 @@ const vinyl = {
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     c.fillStyle = '#ffffff'
-    c.font = FONT.replace('{}', `${size * 0.058}px`)
-    c.fillText('LNBOOK', 0, -r * 0.5)
+    label(c, l.name, 0, -r * 0.5, r * 1.15, size * 0.045, { fill: '#ffffff' })
     c.font = FONT.replace('{}', `${size * 0.036}px`)
     c.fillText('SIDE A', 0, r * 0.48)
     circle(c, 0, 0, r * 0.13, '#101013')
