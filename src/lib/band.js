@@ -4,14 +4,16 @@
  * Kept outside React's context: a new number every second would redraw every page.
  */
 import { Capacitor, registerPlugin } from '@capacitor/core'
-import { heartRate } from './bandData'
+import { heartRate, KINDS, longId } from './bandData'
 import { storage } from './storage'
 
 export const isApp = Capacitor.getPlatform() === 'android'
 export const isBandSupported = isApp || (typeof navigator !== 'undefined' && !!navigator.bluetooth)
 
 const Band = isApp ? registerPlugin('Band') : null
-const NOTHING = { state: 'off', name: null, bpm: null, battery: null }
+const NOTHING = { state: 'off', name: null, bpm: null, battery: null, about: null }
+
+const INFO = { maker: 'manufacturer_name_string', model: 'model_number_string', firmware: 'firmware_revision_string', software: 'software_revision_string' }
 
 // state: off, connecting, waiting (out of reach), connected, noHeart, failed
 let band = NOTHING
@@ -38,6 +40,7 @@ const onState = (state) => {
 if (isApp) {
   Band.addListener('state', ({ state }) => onState(state))
   Band.addListener('heart', ({ bpm }) => set({ bpm }))
+  Band.addListener('about', (about) => set({ about }))
   Band.addListener('battery', ({ percent }) => set({ battery: percent }))
 }
 
@@ -67,12 +70,28 @@ export async function connectBand({ id, name }) {
   }
 }
 
+/** Website only. The browser names just the services that were asked for beforehand. */
+async function askAbout(server) {
+  const about = { services: [] }
+  try {
+    about.services = (await server.getPrimaryServices()).map(s => s.uuid)
+    const info = await server.getPrimaryService('device_information')
+    for (const [key, id] of Object.entries(INFO)) {
+      try {
+        const text = new TextDecoder().decode(await (await info.getCharacteristic(id)).readValue()).replaceAll('\0', '').trim()
+        if (text) about[key] = text
+      } catch { /* not every watch has all of them */ }
+    }
+  } catch { /* no service that we know of */ }
+  return about
+}
+
 /** Website only: the browser shows its own list. Resolves to nothing when it was closed. */
 export async function chooseBand() {
   let chosen
   try {
     // Most watches don't say beforehand what they can do, so a filter would hide them
-    chosen = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ['heart_rate', 'battery_service'] })
+    chosen = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ['heart_rate', 'battery_service', 'device_information', ...KINDS.flatMap(k => k.services.map(longId))] })
   } catch (err) {
     if (err.name === 'NotFoundError') return
     throw new Error('Bluetooth could not be used. Check that it is turned on, and allowed for this website.', { cause: err })
@@ -90,6 +109,9 @@ export async function chooseBand() {
       if (err.name !== 'NotFoundError') throw err
     }
     if (!mine()) return chosen.gatt.disconnect()
+    const about = await askAbout(server)
+    if (!mine()) return chosen.gatt.disconnect()
+    set({ about })
     if (!heart) {
       device = null
       chosen.gatt.disconnect()

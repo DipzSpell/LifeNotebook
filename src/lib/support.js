@@ -13,7 +13,8 @@ export const CHANGES = [
     version: '1.20',
     items: ['Google Tasks: see your Google Tasks under Tasks, on Today and in the widgets, and tick them off in either place',
       'Smoother all over: pages open at once, ticks and lists move, and popups close with a pull down',
-      'Today starts with your progress, and going back returns you to where you were on the page'],
+      'Today starts with your progress, and going back returns you to where you were on the page',
+      'Watch: see the model and type of your watch, and calories from Fastrack watches'],
   },
   {
     version: '1.19',

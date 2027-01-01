@@ -1,8 +1,9 @@
 /** Live heart rate straight from a watch over Bluetooth. */
 import { useEffect, useRef, useState } from 'react'
-import { Battery, Bluetooth, BluetoothConnected, HeartPulse, Link2Off, RefreshCw, Watch } from 'lucide-react'
+import { Battery, Bluetooth, BluetoothConnected, Check, Copy, HeartPulse, Link2Off, RefreshCw, Watch } from 'lucide-react'
 import { useBand } from '../../hooks/useBand'
 import { chooseBand, connectBand, disconnectBand, isApp, isBandSupported, searchBands } from '../../lib/band'
+import { watchKind, watchReport } from '../../lib/bandData'
 import Modal from '../ui/Modal'
 
 const BUTTON = { padding: '0.65rem', fontSize: 13, fontWeight: 700 }
@@ -53,6 +54,35 @@ function Search({ onClose, onChoose }) {
   )
 }
 
+/** What the watch said about itself, to copy and send to us. */
+function WatchDetails({ band }) {
+  const [copied, setCopied] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const { model, maker, firmware, services } = band.about
+  const kind = watchKind(services)
+  const report = watchReport(band)
+  const copy = () => navigator.clipboard.writeText(report).then(() => setCopied(true)).catch(() => setFailed(true))
+  const rows = [['Model', [maker, model].filter(Boolean).join(' ')], ['Firmware', firmware], ['Watch type', kind || 'Not known yet']].filter(([, value]) => value)
+
+  return (
+    <div id="watch-details" className="flex flex-col gap-3 rounded-2xl p-3" style={{ background: 'var(--bg-base)' }}>
+      <dl className="space-y-1" style={{ fontSize: 14 }}>
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-3">
+            <dt style={{ color: 'var(--text-secondary)' }}>{label}</dt>
+            <dd className="font-semibold text-right" style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {failed && <textarea readOnly value={report} rows={4} onFocus={e => e.target.select()} aria-label="Watch details" className="glass-input w-full text-sm" />}
+      <button id="watch-details-copy" onClick={copy} className="glass-btn w-full" style={BUTTON}>
+        {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy watch details'}
+      </button>
+      <p style={TEXT}>Has no serial number or health data. Nothing is sent until you share it yourself.</p>
+    </div>
+  )
+}
+
 const HEADINGS = { connecting: 'Connecting…', waiting: 'Waiting for the watch to come near', connected: 'Connected' }
 
 export default function BandCard({ onError }) {
@@ -73,7 +103,7 @@ export default function BandCard({ onError }) {
         <div className="flex items-center justify-center flex-shrink-0" style={{ width: 34, height: 34, borderRadius: 12, background: 'rgb(var(--accent-rgb)/0.12)', color: 'var(--accent)' }}>
           {band.state === 'connected' ? <BluetoothConnected size={17} /> : <Bluetooth size={17} />}
         </div>
-        <h2 className="section-label">Live heart rate</h2>
+        <h2 className="section-label">Watch over Bluetooth</h2>
       </div>
 
       {!isBandSupported ? <p style={TEXT}>This browser can’t use Bluetooth. Use the LNbook Android app, or Chrome or Edge on a computer.</p> : on ? (
@@ -91,6 +121,7 @@ export default function BandCard({ onError }) {
               {band.battery != null && <span className="flex items-center gap-1"><Battery size={18} style={{ color: 'var(--success)' }} />{band.battery}%</span>}
             </div>
           )}
+          {band.about && <WatchDetails band={band} />}
           <button onClick={disconnectBand} className="glass-btn w-full" style={{ ...BUTTON, color: 'var(--danger)' }}>
             <Link2Off size={14} /> {band.state === 'connected' ? 'Disconnect' : 'Stop'}
           </button>
@@ -108,12 +139,13 @@ export default function BandCard({ onError }) {
             </p>
           ) : (
             <p style={TEXT}>
-              Your pulse straight from the watch, for watches and chest straps that share it over Bluetooth.
+              See which watch you have, and your pulse straight from it if it shares that over Bluetooth.
               {isApp && ' After the first time it connects by itself.'}
             </p>
           )}
+          {band.state === 'noHeart' && band.about && <WatchDetails key={band.id || band.name} band={band} />}
           <button id="ble-connect-btn" ref={button} onClick={start} className="glass-btn glass-btn-accent w-full" style={BUTTON}>
-            <Bluetooth size={14} /> {band.state === 'off' ? 'Find my watch' : 'Try again'}
+            <Bluetooth size={14} /> {band.state === 'off' ? 'Check my watch' : 'Try again'}
           </button>
         </div>
       )}

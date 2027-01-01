@@ -423,7 +423,7 @@ export default function HealthSync() {
         ) : <WatchCard
           watch={watch}
           onConnect={() => runWatch(watch.connect)}
-          onSync={() => runWatch(watch.sync)}
+          onSync={() => runWatch(watch.connect)} // asks only for what hasn't been allowed yet
           onDisconnect={() => { watch.disconnect(); addToast('Watch sync stopped', 'info') }}
           onOpenSettings={() => openHealthConnect().catch(err => addToast(err.message, 'error'))}
         />}

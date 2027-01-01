@@ -54,6 +54,24 @@ export function nightsFrom(samples) {
   return nights
 }
 
+/**
+ * Fastrack saves what you burned only as “total calories”. Other apps put the
+ * energy of just being alive in there too, so theirs is not used. Active
+ * calories win on days that have both.
+ */
+export function caloriesFrom(active, totals) {
+  const fastrack = BRANDS.find(b => b.id === 'fastrack').source
+  const sums = {}
+  for (const s of totals) {
+    if (s.sourceId !== fastrack || !(s.value > 0)) continue
+    const day = dateKey(new Date(s.startDate))
+    sums[day] ??= { startDate: s.startDate, value: 0 }
+    sums[day].value += s.value
+  }
+  const known = new Set(active.filter(s => s.value > 0).map(s => dateKey(new Date(s.startDate))))
+  return [...active, ...Object.entries(sums).filter(([day]) => !known.has(day)).map(([, s]) => s)]
+}
+
 /** Merge everything into { [day]: { steps, calories, heartRate, heartRateAt, sleep } } */
 export function buildDays({ steps = [], calories = [], heartRate = [], latestHeartRate = null, sleep = [] }) {
   const days = {}

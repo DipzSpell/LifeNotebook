@@ -14,7 +14,7 @@ export default function Privacy() {
         required), or whatever your OAuth provider (Google/GitHub) shares when you sign in that way — typically
         your name, email, and profile photo. Beyond that, we only store what you actively log inside the app:
         habits, journal entries, fitness data, trades, and tasks. If you add a profile photo, date of birth, height or
-        weight, those are stored too. The Android app also reads steps, heart rate, sleep and active calories from
+        weight, those are stored too. The Android app also reads steps, heart rate, sleep and calories burned from
         Health Connect, only after you allow it. If you connect a watch over Bluetooth, we store its heart rate every few minutes.
       </Section>
       <Section title="When something goes wrong">

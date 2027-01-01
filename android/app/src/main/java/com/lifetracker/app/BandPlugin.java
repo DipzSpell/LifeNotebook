@@ -24,6 +24,7 @@ import android.os.Handler;
 import android.os.Looper;
 import androidx.activity.result.ActivityResult;
 import androidx.core.location.LocationManagerCompat;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
@@ -33,6 +34,7 @@ import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import java.util.ArrayDeque;
 import java.util.UUID;
 
 /**
@@ -41,7 +43,8 @@ import java.util.UUID;
  *
  * Reads the standard Bluetooth heart rate service. Steps and sleep have no
  * standard: every brand hides them in its own way, so those come through
- * Health Connect (src/lib/healthConnectService.js).
+ * Health Connect (src/lib/healthConnectService.js). What a watch says about itself
+ * goes out as an "about" event, which src/lib/bandData.js turns into its kind.
  *
  * Everything below runs on the main thread.
  */
@@ -57,15 +60,22 @@ public class BandPlugin extends Plugin {
 
     private static final long SCAN_TIME = 15_000;
     private static final long CONNECT_TIME = 20_000;
+    private static final long ABOUT_TIME = 6_000;
     private static final UUID HEART_SERVICE = standard("180d");
     private static final UUID HEART_RATE = standard("2a37");
     private static final UUID BATTERY_SERVICE = standard("180f");
     private static final UUID BATTERY_LEVEL = standard("2a19");
+    private static final UUID INFO_SERVICE = standard("180a");
+    // Not the serial number: nobody needs it, and it points to one person's watch
+    private static final String[][] INFO = { { "maker", "2a29" }, { "model", "2a24" }, { "firmware", "2a26" }, { "software", "2a28" } };
     private static final UUID NOTIFY_SWITCH = standard("2902");
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable scanEnd = this::endScan;
     private final Runnable tooSlow = () -> fail();
+    private final Runnable aboutEnd = this::endAbout;
+    private final ArrayDeque<BluetoothGattCharacteristic> toRead = new ArrayDeque<>();
+    private JSObject about; // while it is being collected
     private boolean scanning;
     private BluetoothGatt gatt;
     private String wanted; // stays set while the app is in the background
@@ -236,6 +246,9 @@ public class BandPlugin extends Plugin {
 
     private void close() {
         main.removeCallbacks(tooSlow);
+        main.removeCallbacks(aboutEnd);
+        toRead.clear();
+        about = null;
         if (gatt == null) return;
         BluetoothGatt old = gatt;
         gatt = null;
@@ -260,6 +273,10 @@ public class BandPlugin extends Plugin {
             if (now == BluetoothProfile.STATE_CONNECTED) {
                 from.discoverServices();
             } else if (now == BluetoothProfile.STATE_DISCONNECTED) {
+                if (wanted == null) { // went away while it was telling about itself
+                    endAbout();
+                    return;
+                }
                 close();
                 if (everConnected) open(true); // out of reach: Android connects again when it is back
                 else if (tries++ == 0) open(false); // the first try often fails for no reason
@@ -273,11 +290,10 @@ public class BandPlugin extends Plugin {
             main.removeCallbacks(tooSlow);
             BluetoothGattCharacteristic heart = find(from, HEART_SERVICE, HEART_RATE);
             BluetoothGattDescriptor notify = heart == null ? null : heart.getDescriptor(NOTIFY_SWITCH);
+            startAbout(from);
             if (notify == null) {
-                // Let go of it at once, so that the watch's own app can have it
                 wanted = null;
-                close();
-                state("noHeart");
+                readNext();
                 return;
             }
             everConnected = true;
@@ -290,14 +306,24 @@ public class BandPlugin extends Plugin {
         // Bluetooth does one thing at a time: the battery comes after the heart rate is on
         @Override
         public void onDescriptorWrite(BluetoothGatt from, BluetoothGattDescriptor descriptor, int status) {
-            BluetoothGattCharacteristic battery = find(from, BATTERY_SERVICE, BATTERY_LEVEL);
-            if (from == gatt && battery != null) from.readCharacteristic(battery);
+            if (from == gatt) readNext();
         }
 
         @Override
         public void onCharacteristicRead(BluetoothGatt from, BluetoothGattCharacteristic read, int status) {
-            Integer percent = status == BluetoothGatt.GATT_SUCCESS ? read.getIntValue(BluetoothGattCharacteristic.FORMAT_UINT8, 0) : null;
-            if (from == gatt && percent != null) notifyListeners("battery", new JSObject().put("percent", percent));
+            if (from != gatt) return;
+            if (status == BluetoothGatt.GATT_SUCCESS) {
+                if (BATTERY_LEVEL.equals(read.getUuid())) {
+                    Integer percent = read.getIntValue(BluetoothGattCharacteristic.FORMAT_UINT8, 0);
+                    if (percent != null) notifyListeners("battery", new JSObject().put("percent", percent));
+                } else if (about != null) {
+                    String text = read.getStringValue(0);
+                    for (String[] info : INFO) {
+                        if (text != null && standard(info[1]).equals(read.getUuid())) about.put(info[0], text.replace("\0", "").trim());
+                    }
+                }
+            }
+            readNext();
         }
 
         @Override
@@ -307,6 +333,43 @@ public class BandPlugin extends Plugin {
             if (bpm > 0) notifyListeners("heart", new JSObject().put("bpm", bpm));
         }
     };
+
+    // ── What the watch says about itself ────────────────────────────────
+
+    private void startAbout(BluetoothGatt from) {
+        JSArray services = new JSArray();
+        for (BluetoothGattService service : from.getServices()) services.put(service.getUuid().toString());
+        about = new JSObject().put("services", services);
+        toRead.clear();
+        BluetoothGattCharacteristic battery = find(from, BATTERY_SERVICE, BATTERY_LEVEL);
+        if (battery != null) toRead.add(battery);
+        for (String[] info : INFO) {
+            BluetoothGattCharacteristic one = find(from, INFO_SERVICE, standard(info[1]));
+            if (one != null) toRead.add(one);
+        }
+        main.postDelayed(aboutEnd, ABOUT_TIME); // some watches never answer
+    }
+
+    private void readNext() {
+        if (about == null) return;
+        BluetoothGattCharacteristic next;
+        while ((next = toRead.poll()) != null) {
+            if (gatt.readCharacteristic(next)) return; // goes on in onCharacteristicRead
+        }
+        endAbout();
+    }
+
+    private void endAbout() {
+        if (about == null) return;
+        main.removeCallbacks(aboutEnd);
+        notifyListeners("about", about);
+        about = null;
+        toRead.clear();
+        if (wanted != null) return;
+        // No heart rate: let go of it, so that the watch's own app can have it
+        close();
+        state("noHeart");
+    }
 
     private static BluetoothGattCharacteristic find(BluetoothGatt from, UUID service, UUID value) {
         BluetoothGattService found = from.getService(service);
@@ -327,6 +390,7 @@ public class BandPlugin extends Plugin {
     @Override
     protected void handleOnStop() {
         endScan();
+        if (wanted == null) endAbout();
         close();
     }
 

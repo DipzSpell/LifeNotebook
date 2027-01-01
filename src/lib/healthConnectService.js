@@ -8,11 +8,11 @@
  */
 import { Capacitor } from '@capacitor/core'
 import { Health } from '@capgo/capacitor-health'
-import { buildDays } from './watchData.js'
+import { buildDays, caloriesFrom } from './watchData.js'
 
 export const isWatchSyncSupported = Capacitor.getPlatform() === 'android'
 
-const TYPES = ['steps', 'heartRate', 'sleep', 'calories']
+const TYPES = ['steps', 'heartRate', 'sleep', 'calories', 'totalCalories']
 const DAYS = 7
 const MAX_DAYS = 30 // Health Connect gives nothing older
 const DAY = 24 * 60 * 60_000
@@ -48,17 +48,18 @@ export async function readWatchData(lastSynced) {
   const perDay = async (dataType, aggregation) => can(dataType)
     ? (await Health.queryAggregated({ dataType, startDate: midnight(count - 1), endDate, bucket: 'day', aggregation })).samples
     : []
-  const raw = async (dataType, startDate) => can(dataType)
-    ? (await Health.readSamples({ dataType, startDate, endDate, limit: 2000, ascending: true })).samples
+  const raw = async (dataType, startDate, limit = 2000) => can(dataType)
+    ? (await Health.readSamples({ dataType, startDate, endDate, limit, ascending: true })).samples
     : []
 
-  const [steps, calories, heartRate, sleep, hrToday, stepsToday] = await Promise.all([
+  const [steps, calories, heartRate, sleep, hrToday, stepsToday, totals] = await Promise.all([
     perDay('steps', 'sum'), perDay('calories', 'sum'), perDay('heartRate', 'average'),
     raw('sleep', midnight(count)), raw('heartRate', midnight(0)), raw('steps', midnight(0)),
+    raw('totalCalories', midnight(count - 1), 20_000), // saved in many small pieces
   ])
 
   const latestHeartRate = hrToday.reduce(
     (last, s) => (!last || Date.parse(s.startDate) > Date.parse(last.startDate) ? s : last), null)
   const sources = [...new Set([...sleep, ...hrToday, ...stepsToday].map(s => s.sourceId).filter(Boolean))]
-  return { days: buildDays({ steps, calories, heartRate, latestHeartRate, sleep }), sources }
+  return { days: buildDays({ steps, calories: caloriesFrom(calories, totals), heartRate, latestHeartRate, sleep }), sources }
 }
