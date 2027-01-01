@@ -164,8 +164,8 @@ export function faceFile({ layout, background, preview, digits, minutes, colon, 
     table.setUint32(at + 8, from, true)
     ;[height, width, 0, 360, width / 2, middle].forEach((v, k) => table.setUint16(at + 12 + k * 2, v, true))
   }
-  if (gears) { // a gear is a hand for the seconds, in another place
-    layout.gears.forEach(one => turning(SECONDS, one, gearsFrom[one.which]))
+  if (gears) { // a gear is a hand in another place, mostly for the seconds
+    layout.gears.forEach(one => turning(one.hand || SECONDS, one, gearsFrom[one.which]))
     if (over) picture(layout.over.x, layout.over.y, overFrom)
   }
   if (layout.digital) {

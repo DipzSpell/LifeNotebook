@@ -3,21 +3,21 @@
  *   layout(screen, trail): where its parts go,
  *   draw(c, l, colour): the background,
  *   digit(text, size, colour): a picture of a digit or the ':' (`minute`: the same for the minutes, if different),
- *   spin(l, colour): pictures for l.gears, which turn with the seconds, and over(c, l, colour): what covers them,
+ *   spin(l, colour): pictures for l.gears, which turn with the seconds (or `hand` 1: hours, 2: minutes), and over(c, l, colour): what covers them,
  *   hands(l, colour, trail): pictures of the three hands, text: the colour of the weekday and date.
  * Sizes are shares of the screen: sideways of its shorter side, up and down of its height.
  */
 import { CAPITAL, even, handsFor, lettersFor, smallFor } from './watchFace'
 import { circle, edge, FONT, metal, mix, outline, plate, rgb, screw, sheet } from './watchFaceDraw'
 
-const clear = (hex, part) => `rgba(${rgb(hex).join(',')},${part})`
-const spot = ({ width, height, size }, dx, dy) => [width / 2 + dx * size, height / 2 + dy * height]
+export const clear = (hex, part) => `rgba(${rgb(hex).join(',')},${part})`
+export const spot = ({ width, height, size }, dx, dy) => [width / 2 + dx * size, height / 2 + dy * height]
 
 /**
  * `digit` and `colon` are [width, height]; `rows` is where the digits start: [[x, y]] for one row, or two for the
  * hours above the minutes. `date` is the middle of the weekday and day, `half` of AM or PM, as [x, y of its middle].
  */
-function place(screen, { digit, colon, rows, colonAt, date, half }) {
+export function place(screen, { digit, colon, rows, colonAt, date, half }) {
   const size = Math.min(screen.width, screen.height)
   const l = { ...screen, size, digital: true, hands: [] }
   const box = ([w, h]) => ({ width: even(w * size), height: even(h * screen.height) })
@@ -41,20 +41,20 @@ function place(screen, { digit, colon, rows, colonAt, date, half }) {
 }
 
 /** Something round that turns with the seconds. */
-function wheel(l, which, dx, dy, share) {
+export function wheel(l, which, dx, dy, share) {
   const [x, y] = spot(l, dx, dy)
   const side = even(l.size * share * 2)
   return { which, width: side, height: side, x: Math.round(x - side / 2), y: Math.round(y - side / 2), middle: side / 2 }
 }
 
-const area = (l, left, top, right, bottom) => {
+export const area = (l, left, top, right, bottom) => {
   const [x, y] = spot(l, left, top).map(Math.round)
   const [x2, y2] = spot(l, right, bottom)
   return { x, y, width: even(x2 - x), height: even(y2 - y) }
 }
 
 /** A digit in a bold, narrow font, filling its picture. `paint(c)` may add to it. */
-function typed(text, { width, height }, fill, { font = FONT, thick = 0, paint } = {}) {
+export function typed(text, { width, height }, fill, { font = FONT, thick = 0, paint } = {}) {
   const [canvas, c] = sheet(width, height)
   c.font = font.replace('{}', `${height}px`)
   const ink = c.measureText(text === ':' ? ':' : '0')
@@ -89,7 +89,7 @@ function lines(c, width, height, step, style) {
 }
 
 /** The same "random" numbers each time, so that a face always looks the same. */
-function dice(seed) {
+export function dice(seed) {
   let n = seed
   return () => {
     n = (n * 16807) % 2147483647

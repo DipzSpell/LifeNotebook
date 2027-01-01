@@ -1,11 +1,15 @@
 /** watchFaceArt.js — draws the watch faces. Everything is a share of the screen, so that it fits every watch. */
 import { CAPITAL, faceFile, faceLayout, TRAIL } from './watchFace'
-import { DESIGNS } from './watchFaceDesigns'
+import { DESIGNS as MADE } from './watchFaceDesigns'
+import { IDEAS } from './watchFaceIdeas'
 import { at, circle, edge, FONT, marks, metal, mix, outline, plate, rgb, screw, sheet } from './watchFaceDraw'
+
+const DESIGNS = { ...MADE, ...IDEAS }
 
 /** [id, name, the colour it was made for] */
 export const FACE_STYLES = [
-  ['mechanic', 'Mechanic', '#4da3ff'], ['circuit', 'Circuit', '#ff9838'], ['panels', 'Panels', '#4da3ff'], ['retro', 'Retro', '#ff9838'],
+  ['orbit', 'Orbit', '#b58cff'], ['koi', 'Koi pond', '#3ddc84'], ['cat', 'Cat', '#ff9838'], ['mela', 'Mela', '#b58cff'],
+  ['discs', 'Discs', '#4da3ff'], ['vinyl', 'Vinyl', '#ff5a5f'], ['mechanic', 'Mechanic', '#4da3ff'], ['circuit', 'Circuit', '#ff9838'], ['panels', 'Panels', '#4da3ff'], ['retro', 'Retro', '#ff9838'],
   ['terminal', 'Terminal', '#3ddc84'], ['camp', 'Camp', '#3ddc84'], ['notebook', 'Notebook', '#ffd93b'], ['analog', 'Analog', '#4da3ff'],
   ['gears', 'Gears', '#4da3ff'], ['ring', 'Ring', '#b58cff'], ['photo', 'My photo', '#4da3ff'],
 ]
@@ -449,8 +453,9 @@ export function drawFace(screen, { style, colour, picture, turn, trail }) {
     const angle = (part) => part * Math.PI * 2
     to.clearRect(0, 0, width, height)
     to.drawImage(background, (width - background.width) >> 1, (height - background.height) >> 1)
+    const parts = [(h % 12 + m / 60) / 12, (m + s / 60) / 60, s / 60]
     if (gears) {
-      layout.gears.forEach(one => turning(to, one, gears[one.which], angle(s / 60)))
+      layout.gears.forEach(one => turning(to, one, gears[one.which], angle(parts[(one.hand || 3) - 1])))
       if (over) to.drawImage(over, layout.over.x, layout.over.y)
     }
     if (layout.digital) {
@@ -467,7 +472,6 @@ export function drawFace(screen, { style, colour, picture, turn, trail }) {
     write(['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][now.getDay()], date.weekday, date.tall)
     write(String(now.getDate()).padStart(2, '0'), date.day, date.tall)
     if (half) write(h < 12 ? 'AM' : 'PM', half.at, half.tall)
-    const parts = [(h % 12 + m / 60) / 12, (m + s / 60) / 60, s / 60]
     layout.hands.forEach((one, i) => turning(to, one, hands[i], angle(parts[i])))
   }
   return { layout, background, digits, minutes, colon: dots, hands, gears, over, text, paint }
