@@ -41,6 +41,7 @@ export default function InstallPrompt() {
     return () => clearTimeout(timer)
   }, [way])
 
+  const newFile = hasWatchEdition ? WATCH_APK : APK // the same edition again
   const close = () => { closeInstall(); setDownloading(null) }
   const download = (file) => () => { snooze(way === 'update' ? 1 : 90); setDownloading(file) }
 
@@ -57,7 +58,7 @@ export default function InstallPrompt() {
           )}
           {/* No download attribute: the app hands this address to the browser */}
           {way === 'update' && !downloading && (
-            <a id="install-update" href={`${SITE}/${APK}`} onClick={download(APK)} className="glass-btn glass-btn-accent flex-1 text-sm font-bold">
+            <a id="install-update" href={`${SITE}/${newFile}`} onClick={download(newFile)} className="glass-btn glass-btn-accent flex-1 text-sm font-bold">
               <Download size={18} aria-hidden="true" /> Update
             </a>
           )}
@@ -90,7 +91,7 @@ export default function InstallPrompt() {
           )}
           {way === 'update' && hasWatchEdition && (
             <p id="install-editions" className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-              This update leaves out notifications and calls on your watch, because Play Protect blocks apps that can read notifications. All else stays. You can also try <a id="update-watch" href={`${SITE}/${WATCH_APK}`} onClick={download(WATCH_APK)} className="font-semibold underline" style={{ color: 'var(--text-primary)' }}>the watch version</a>, which has them.
+              This is the watch version, with notifications and calls on your watch. If Play Protect blocks it, <a id="update-normal" href={`${SITE}/${APK}`} onClick={download(APK)} className="font-semibold underline" style={{ color: 'var(--text-primary)' }}>get the normal version</a>, which leaves those out.
             </p>
           )}
           {way === 'ios' && (

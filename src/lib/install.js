@@ -2,7 +2,7 @@
  * install.js — how this device can install LNbook.
  * Android gets the real app, because an installed website can't have widgets:
  * LNbook-lite.apk, or LNbook-watch.apk to also see notifications and calls on a watch.
- * Play Protect blocks that one on many devices, so an update never leads to it by itself. Everything else gets the website as an app.
+ * Play Protect blocks that one on many devices, so only an app that is that edition already updates to it. Everything else gets the website as an app.
  * Inside the Android app it looks for a newer APK on the website instead.
  */
 import { useSyncExternalStore } from 'react'
@@ -13,7 +13,7 @@ import { Watch } from './watchPlugin'
 export const SITE = 'https://lnbook.vercel.app'
 export const APK = 'LNbook-lite.apk'
 export const WATCH_APK = 'LNbook-watch.apk'
-// Older apps update from LNbook.apk, so that is the same file as LNbook-lite.apk
+// Apps of the watch edition up to 1.35 update from LNbook.apk, so that is the same file as LNbook-watch.apk
 const DAY = 86400000
 const HOUR = 3600000
 const SNOOZE_KEY = 'install-snoozed-until'

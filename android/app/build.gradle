@@ -24,8 +24,8 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~:!*.apk:!share:!Spline:!react-spline*:!physics*' // only for the website: its APK, share pictures and the landing page's 3D scene
         }
     }
-    // full: public/LNbook-watch.apk, also shows notifications and calls on a watch.
-    // lite: public/LNbook-lite.apk and the same again as LNbook.apk, where older apps look for updates. Without that, because Play Protect blocks it: see src/lite/AndroidManifest.xml.
+    // full: public/LNbook-watch.apk and the same again as LNbook.apk, where older apps look for updates. Also shows notifications and calls on a watch.
+    // lite: public/LNbook-lite.apk, without that, because Play Protect blocks it: see src/lite/AndroidManifest.xml.
     flavorDimensions = ["edition"]
     productFlavors {
         full { dimension "edition"; isDefault true }
