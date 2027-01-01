@@ -5,6 +5,7 @@ import { askWatch, putFace } from '../../lib/watchLink'
 import { facePlaces } from '../../lib/watchFace'
 import { drawFace, FACE_COLOURS, FACE_STYLES, makeFace } from '../../lib/watchFaceArt'
 import Modal from '../ui/Modal'
+import { Group, SwitchRow } from '../ui/SettingsList'
 
 const TEXT = { color: 'var(--text-secondary)' }
 
@@ -24,12 +25,13 @@ export default function FaceSheet({ onClose, done }) {
   const [place, setPlace] = useState('')
   const [style, setStyle] = useState('mechanic')
   const [colour, setColour] = useState(FACE_COLOURS[0][1])
+  const [turn, setTurn] = useState(true)
   const [picture, setPicture] = useState(null)
   const [progress, setProgress] = useState(null) // null while nothing is sent
   const [error, setError] = useState('')
   const canvas = useRef(null)
   const sending = progress !== null
-  const choice = { style, colour, picture }
+  const choice = { style, colour, picture, turn }
 
   useEffect(() => {
     let closed = false
@@ -47,10 +49,12 @@ export default function FaceSheet({ onClose, done }) {
 
   useEffect(() => {
     if (!screen || !canvas.current) return
-    const { shown } = drawFace(screen, { style, colour, picture })
-    canvas.current.getContext('2d').clearRect(0, 0, screen.width, screen.height)
-    canvas.current.getContext('2d').drawImage(shown, 0, 0)
-  }, [screen, style, colour, picture])
+    const { paint } = drawFace(screen, { style, colour, picture, turn })
+    const show = () => canvas.current && paint(canvas.current.getContext('2d'), new Date())
+    show()
+    const clock = setInterval(show, 1000) // as often as the watch moves its hands
+    return () => clearInterval(clock)
+  }, [screen, style, colour, picture, turn])
 
   const choose = async (e) => {
     const file = e.target.files[0]
@@ -84,6 +88,7 @@ export default function FaceSheet({ onClose, done }) {
           <div role="group" aria-label="Design" className="flex flex-wrap gap-2">
             {FACE_STYLES.map(([id, label]) => <button key={id} type="button" id={`face-${id}`} aria-pressed={style === id} disabled={sending} onClick={() => setStyle(id)} className={`glass-btn flex-1 px-3 text-sm font-bold ${style === id ? 'glass-btn-accent' : ''}`}>{label}</button>)}
           </div>
+          {style === 'mechanic' && <Group><SwitchRow id="face-turn" label="Gears turn" sub="With every second" value={turn} onChange={sending ? () => {} : setTurn} /></Group>}
           {style === 'photo' && (
             <label className="glass-btn w-full text-sm font-bold cursor-pointer"><ImagePlus size={18} aria-hidden="true" /> {picture ? 'Choose another photo' : 'Choose a photo'}
               <input id="face-file" type="file" accept="image/*" className="sr-only" disabled={sending} onChange={choose} />

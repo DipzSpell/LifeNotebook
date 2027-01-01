@@ -10,6 +10,10 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
   {
+    version: '1.24',
+    items: ['Watch faces fill a rectangular screen', 'The gears of the Mechanic face turn with every second', 'Weekday and date sit in the middle of their window'],
+  },
+  {
     version: '1.23',
     items: ['Fastrack watch: make your own watch face, with hands that move or a digital clock, in six colours or with your photo'],
   },

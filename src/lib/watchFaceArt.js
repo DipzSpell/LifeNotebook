@@ -1,5 +1,5 @@
 /** watchFaceArt.js — draws the watch faces. Everything is a share of the screen, so that it fits every watch. */
-import { faceFile, faceLayout } from './watchFace'
+import { CAPITAL, faceFile, faceLayout } from './watchFace'
 
 export const FACE_STYLES = [['mechanic', 'Mechanic'], ['analog', 'Analog'], ['gears', 'Gears'], ['ring', 'Ring'], ['photo', 'My photo']]
 export const FACE_COLOURS = [['Blue', '#4da3ff'], ['Orange', '#ff9838'], ['Green', '#3ddc84'], ['Purple', '#b58cff'], ['Red', '#ff5a5f'], ['White', '#f2f4f8']]
@@ -92,46 +92,71 @@ function plate(c, x, y, width, height, radius, fill, edge, line) {
   c.stroke()
 }
 
-const at = (l, dx, dy) => [l.width / 2 + dx * l.size, l.height / 2 + dy * l.size]
+const at = (l, dx, dy) => [l.width / 2 + dx * l.size, l.height / 2 + dy * l.size * (l.stretch || 1)]
 
-/** A dark ring with the minutes, as on a diver's watch. */
+/** The point this far inside the edge of the screen, in this direction (0 is up). Rectangles have round corners. */
+function edge({ width, height, size, round }, angle, inset) {
+  const [dx, dy] = [Math.sin(angle), -Math.cos(angle)]
+  const power = round ? 2 : 5
+  const far = (Math.abs(dx) / (width / 2 - inset * size)) ** power + (Math.abs(dy) / (height / 2 - inset * size)) ** power
+  const r = far ** (-1 / power)
+  return [width / 2 + dx * r, height / 2 + dy * r]
+}
+
+function outline(c, l, inset) {
+  c.beginPath()
+  for (let i = 0; i < 360; i++) c.lineTo(...edge(l, i * Math.PI / 180, inset))
+  c.closePath()
+}
+
+/** A dark frame with the minutes, as on a diver's watch. */
 function bezel(c, l, colour) {
-  const { size } = l
-  const [x, y] = at(l, 0, 0)
-  circle(c, x, y, size * 0.5, '#0b0c0e')
-  const edge = c.createRadialGradient(x, y, size * 0.4, x, y, size * 0.5)
-  edge.addColorStop(0, '#26282d')
-  edge.addColorStop(0.35, '#0c0d0f')
-  edge.addColorStop(1, '#17191c')
-  circle(c, x, y, size * 0.5, edge)
-  c.save()
-  c.translate(x, y)
+  const { width, height, size, round } = l
+  const sheen = c.createLinearGradient(0, 0, width, height)
+  sheen.addColorStop(0, '#202227')
+  sheen.addColorStop(0.5, '#0b0c0e')
+  sheen.addColorStop(1, '#1b1d21')
+  outline(c, l, 0)
+  c.fillStyle = sheen
+  c.fill()
+  outline(c, l, 0.094)
+  c.lineWidth = size * 0.006
+  c.strokeStyle = '#3b3e45'
+  c.stroke()
   c.textAlign = 'center'
   c.textBaseline = 'middle'
-  c.font = FONT.replace('{}', `${size * 0.056}px`)
+  c.font = FONT.replace('{}', `${size * 0.06}px`)
+  const mark = (angle, from, to, wide, style) => {
+    c.beginPath()
+    c.moveTo(...edge(l, angle, from))
+    c.lineTo(...edge(l, angle, to))
+    c.lineWidth = size * wide
+    c.strokeStyle = style
+    c.stroke()
+  }
   for (let minute = 0; minute < 60; minute++) {
-    c.save()
-    c.rotate(minute * Math.PI / 30)
-    const numbered = minute % 10 === 0
+    const angle = minute * Math.PI / 30
+    const [x, y] = edge(l, angle, 0.049)
+    const main = minute % 15 === 0
     if (minute === 0) {
       c.beginPath()
-      c.moveTo(-size * 0.022, -size * 0.476)
-      c.lineTo(size * 0.022, -size * 0.476)
-      c.lineTo(0, -size * 0.44)
+      c.moveTo(x - size * 0.024, y - size * 0.02)
+      c.lineTo(x + size * 0.024, y - size * 0.02)
+      c.lineTo(x, y + size * 0.022)
       c.fillStyle = '#eef0f4'
       c.fill()
-    } else if (numbered) {
+    } else if (minute % 10 === 0) {
+      c.save()
+      c.translate(x, y)
+      if (round) c.rotate(angle)
       c.fillStyle = '#d6d9df'
-      c.fillText(String(minute), 0, -size * 0.455)
-    } else if (minute % 5 === 0) {
-      c.fillStyle = minute % 15 === 0 ? colour : '#d6d9df'
-      c.fillRect(-size * 0.005, -size * 0.476, size * 0.01, size * 0.04)
-    }
-    c.fillStyle = minute % 15 === 0 ? colour : '#777d88'
-    c.fillRect(-size * (minute % 5 ? 0.0015 : 0.004), -size * 0.408, size * (minute % 5 ? 0.003 : 0.008), size * (minute % 5 ? 0.014 : 0.022))
-    c.restore()
+      c.fillText(String(minute), 0, size * 0.003)
+      c.restore()
+    } else if (minute % 5 === 0) mark(angle, 0.03, 0.07, 0.011, main ? colour : '#d6d9df')
+    mark(angle, 0.1, minute % 5 ? 0.114 : 0.122, minute % 5 ? 0.0035 : 0.008, main ? colour : '#8a909b')
   }
-  c.restore()
+  c.textAlign = 'start'
+  c.textBaseline = 'alphabetic'
 }
 
 /** A bent steel arm through these points, with a screw at each. */
@@ -158,41 +183,64 @@ function arm(c, l, points, wide) {
   points.forEach(([dx, dy], i) => screw(c, ...at(l, dx, dy), size * wide * 0.27, i * 0.8 + dy * 5))
 }
 
-function mechanic(c, l, colour) {
-  const { width, height, size, digit, top, digitsAt, date } = l
-  c.fillStyle = '#060708'
-  c.fillRect(0, 0, width, height)
-  bezel(c, l, colour)
-  const [x, y] = at(l, 0, 0)
-  const back = c.createRadialGradient(x, y, 0, x, y, size * 0.385)
-  back.addColorStop(0, '#34353a')
-  back.addColorStop(1, '#0d0e10')
-  circle(c, x, y, size * 0.385, back)
-  c.strokeStyle = 'rgba(255,255,255,.05)'
-  c.lineWidth = Math.max(1, size * 0.003)
-  for (let i = 3; i < 13; i++) {
-    c.beginPath()
-    c.arc(x, y, size * 0.03 * i, 0, Math.PI * 2)
-    c.stroke()
-  }
-  const rim = mix(colour, 0.9)
+/** The big gear and the small one, each in its own picture. */
+function gearPictures(l, colour) {
+  return [0, 1].map(which => {
+    const { width, middle } = l.gears.find(one => one.which === which)
+    const [canvas, c] = sheet(width, width)
+    if (which === 0) gear(c, middle, middle, middle - 1, 20, 0, mix(colour, 0.78), mix(colour, 0.32), mix(colour, 0.95))
+    else gear(c, middle, middle, middle - 1, 14, 0, '#7b818d', '#363a42', '#a9afba')
+    return canvas
+  })
+}
+
+/** What lies above the gears: arms, dampers and the plate for the time. */
+function mechanicOver(c, l) {
+  const { size, digit, top, digitsAt } = l
   for (const side of [-1, 1]) {
-    gear(c, ...at(l, -0.055, side * 0.285), size * 0.072, 14, 0.1, '#6c727d', '#2f333a', '#9ba1ac')
-    gear(c, ...at(l, -0.165, side * 0.19), size * 0.118, 20, side * 0.1, mix(colour, 0.72), mix(colour, 0.28), rim)
-    arm(c, l, [[-0.285, side * 0.125], [-0.15, side * 0.125], [-0.02, side * 0.235]], 0.062)
-    // A damper at the end of the arm
-    const [px, py] = at(l, 0.025, side * 0.235)
+    arm(c, l, [[-0.3, side * 0.128], [-0.16, side * 0.128], [-0.03, side * 0.225]], 0.06)
+    const [px, py] = at(l, 0.018, side * 0.225)
     plate(c, px - size * 0.024, py - size * 0.055, size * 0.048, size * 0.11, size * 0.014, metal(c, px, py, size * 0.05, '#35373c', '#a09b95'), '#17181b', size * 0.004)
     c.fillStyle = 'rgba(0,0,0,.45)'
     for (const k of [-1, 0, 1]) c.fillRect(px - size * 0.024, py + k * size * 0.026 - size * 0.003, size * 0.048, size * 0.006)
   }
-  // The window for the date
+  const [x, y] = at(l, 0, 0)
+  const pad = size * 0.016
+  const wide = digitsAt[3] + digit.width - digitsAt[0]
+  const plateX = digitsAt[0] - pad
+  plate(c, plateX, top - pad, wide + pad * 2 + size * 0.07, digit.height + pad * 2, size * 0.02, metal(c, plateX + wide / 2, y, wide * 0.6, '#b9b4ae', '#7d7873'), '#2a2b2e', size * 0.005)
+  circle(c, x, y, size * 0.058, metal(c, x, y, size * 0.06, '#8d8883', '#3f3c3a'))
+}
+
+function mechanic(c, l, colour) {
+  const { width, height, size, date } = l
+  c.fillStyle = '#060708'
+  c.fillRect(0, 0, width, height)
+  bezel(c, l, colour)
+  const [x, y] = at(l, 0, 0)
+  const back = c.createRadialGradient(x, y, 0, x, y, height * 0.42)
+  back.addColorStop(0, '#383a40')
+  back.addColorStop(1, '#0d0e10')
+  outline(c, l, 0.13)
+  c.fillStyle = back
+  c.fill()
+  c.save()
+  c.clip()
+  c.strokeStyle = 'rgba(255,255,255,.05)'
+  c.lineWidth = Math.max(1, size * 0.003)
+  for (let i = 3; i < 20; i++) {
+    c.beginPath()
+    c.arc(x, y, size * 0.03 * i, 0, Math.PI * 2)
+    c.stroke()
+  }
+  c.restore()
+  // The window for the date follows the frame on its right
   c.save()
   c.beginPath()
-  c.moveTo(...at(l, 0.11, -0.295))
-  c.quadraticCurveTo(...at(l, 0.33, -0.25), ...at(l, 0.355, 0))
-  c.quadraticCurveTo(...at(l, 0.33, 0.25), ...at(l, 0.11, 0.295))
-  c.quadraticCurveTo(...at(l, 0.1, 0), ...at(l, 0.11, -0.295))
+  const left = x + size * 0.1
+  const right = Array.from({ length: 181 }, (_, i) => edge(l, i * Math.PI / 180, 0.16)).filter(([px]) => px >= left)
+  right.forEach(one => c.lineTo(...one))
+  c.quadraticCurveTo(left - size * 0.005, y, ...right[0])
   c.closePath()
   c.shadowColor = 'rgba(0,0,0,.9)'
   c.shadowBlur = size * 0.025
@@ -203,18 +251,9 @@ function mechanic(c, l, colour) {
   c.shadowColor = 'transparent'
   c.fillStyle = '#07080b'
   c.fill()
-  c.lineWidth = size * 0.005
-  c.strokeStyle = '#121316'
-  c.stroke()
   c.restore()
   c.fillStyle = colour
-  c.fillRect(date.x, date.y + date.tall * 1.2, size * 0.17, size * 0.006)
-  // The plate for the time
-  const pad = size * 0.016
-  const wide = digitsAt[3] + digit.width - digitsAt[0]
-  const plateX = digitsAt[0] - pad
-  plate(c, plateX, top - pad, wide + pad * 2 + size * 0.07, digit.height + pad * 2, size * 0.02, metal(c, plateX + wide / 2, y, wide * 0.6, '#b9b4ae', '#7d7873'), '#2a2b2e', size * 0.005)
-  circle(c, x, y, size * 0.06, metal(c, x, y, size * 0.06, '#8d8883', '#3f3c3a'))
+  c.fillRect(date.weekday[0] - size * 0.09, y - size * 0.003, size * 0.18, size * 0.006)
 }
 
 function analog(c, l, colour) {
@@ -233,8 +272,8 @@ function analog(c, l, colour) {
   c.fillStyle = '#eef0f4'
   c.font = FONT.replace('{}', `${size * 0.105}px`)
   for (let hour = 1; hour <= 12; hour++) {
-    const a = hour * Math.PI / 6
-    c.fillText(String(hour), ...at(l, Math.sin(a) * 0.365, -Math.cos(a) * 0.365 * height / size + 0.004))
+    const [px, py] = edge(l, hour * Math.PI / 6, 0.135)
+    c.fillText(String(hour), px, py + size * 0.004)
   }
   c.textAlign = 'start'
   c.textBaseline = 'alphabetic'
@@ -296,18 +335,13 @@ function drawHands({ hands, size }, colour) {
 }
 
 /** Minute marks along the edge, whatever its shape. */
-function marks(c, { width, height, round, size }, colour) {
+function marks(c, l, colour) {
   for (let i = 0; i < 60; i++) {
-    const a = i * Math.PI / 30
     const big = i % 5 === 0
-    const [dx, dy] = [Math.sin(a), -Math.cos(a)]
-    const edge = round ? size / 2 : Math.min(width / 2 / Math.max(Math.abs(dx), 1e-6), height / 2 / Math.max(Math.abs(dy), 1e-6))
-    const far = edge - size * 0.022
-    const near = far - size * (big ? 0.05 : 0.024)
     c.beginPath()
-    c.moveTo(width / 2 + dx * near, height / 2 + dy * near)
-    c.lineTo(width / 2 + dx * far, height / 2 + dy * far)
-    c.lineWidth = size * (big ? 0.012 : 0.005)
+    c.moveTo(...edge(l, i * Math.PI / 30, big ? 0.072 : 0.046))
+    c.lineTo(...edge(l, i * Math.PI / 30, 0.022))
+    c.lineWidth = l.size * (big ? 0.012 : 0.005)
     c.strokeStyle = i % 15 === 0 ? colour : big ? '#e6e8ec' : '#7c828d'
     c.stroke()
   }
@@ -325,12 +359,14 @@ function plates(c, l, colour, glass) {
   datePlate(c, l, fill, edge)
 }
 
-function datePlate(c, { date, size }, fill, edge) {
-  plate(c, date.x - size * 0.045, date.y - date.tall * 0.3, date.width + size * 0.09, date.tall * 1.65, size * 0.03, fill, edge, Math.max(1, size * 0.006))
+function datePlate(c, { date, size, width }, fill, edge) {
+  const wide = date.width + size * 0.07
+  plate(c, (width - wide) / 2, date.day[1] - date.tall * 0.36, wide, date.tall * (CAPITAL + 0.72), size * 0.03, fill, edge, Math.max(1, size * 0.006))
 }
 
 function gears(c, l, colour) {
   const { width, height, size } = l
+  const spread = { ...l, stretch: height / size }
   const [x, y] = [width / 2, height / 2]
   const back = c.createRadialGradient(x, y, size * 0.05, x, y, Math.max(width, height) * 0.62)
   back.addColorStop(0, '#30343b')
@@ -345,11 +381,11 @@ function gears(c, l, colour) {
     c.stroke()
   }
   const rim = mix(colour, 0.85)
-  gear(c, ...at(l, 0.2, -0.2), size * 0.155, 22, 0.1, '#585e69', '#2b2f36', '#8c929d')
-  gear(c, ...at(l, -0.15, -0.22), size * 0.19, 28, 0, mix(colour, 0.75), mix(colour, 0.3), rim)
-  gear(c, ...at(l, -0.27, 0.2), size * 0.13, 18, 0.2, '#8b909b', '#3a3e46', rim)
-  gear(c, ...at(l, 0.27, 0.22), size * 0.15, 22, 0.05, mix(colour, 0.7), mix(colour, 0.28), rim)
-  gear(c, ...at(l, 0.03, 0.34), size * 0.11, 16, 0, '#6c727d', '#2f333a', '#9ba1ac')
+  gear(c, ...at(spread, 0.2, -0.2), size * 0.155, 22, 0.1, '#585e69', '#2b2f36', '#8c929d')
+  gear(c, ...at(spread, -0.15, -0.22), size * 0.19, 28, 0, mix(colour, 0.75), mix(colour, 0.3), rim)
+  gear(c, ...at(spread, -0.27, 0.2), size * 0.13, 18, 0.2, '#8b909b', '#3a3e46', rim)
+  gear(c, ...at(spread, 0.27, 0.22), size * 0.15, 22, 0.05, mix(colour, 0.7), mix(colour, 0.28), rim)
+  gear(c, ...at(spread, 0.03, 0.34), size * 0.11, 16, 0, '#6c727d', '#2f333a', '#9ba1ac')
   marks(c, l, colour)
   plates(c, l, colour)
   const { digit, top } = l
@@ -357,7 +393,7 @@ function gears(c, l, colour) {
 }
 
 function ring(c, l, colour) {
-  const { width, height, size, round } = l
+  const { width, height, size } = l
   c.fillStyle = '#050608'
   c.fillRect(0, 0, width, height)
   const glow = c.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, size * 0.5)
@@ -366,10 +402,7 @@ function ring(c, l, colour) {
   c.fillStyle = glow
   c.fillRect(0, 0, width, height)
   marks(c, l, colour)
-  const inset = size * 0.095
-  c.beginPath()
-  if (round) c.arc(width / 2, height / 2, size / 2 - inset, 0, Math.PI * 2)
-  else c.roundRect(inset, inset, width - inset * 2, height - inset * 2, size * 0.12)
+  outline(c, l, 0.095)
   c.lineWidth = size * 0.012
   c.strokeStyle = colour
   c.stroke()
@@ -412,12 +445,37 @@ function shaped(from, width, height, corner) {
   return canvas
 }
 
-/** The canvases of a face. `shown` is how it looks at 10:08:36 on a Wednesday. */
-export function drawFace(screen, { style, colour, picture }) {
+/**
+ * The canvases of a face, and `paint(c, now)`, which shows it as the watch will at that time.
+ * With `turn` the gears turn with the seconds; otherwise they are part of the background.
+ */
+export function drawFace(screen, { style, colour, picture, turn }) {
   const layout = faceLayout(screen, style)
   const { width, height, round, size, digit, colon, date, half } = layout
   const [whole, c] = sheet(width, height)
   DRAW[style](c, layout, colour, picture)
+  const turning = (to, one, drawn, angle) => {
+    to.save()
+    to.translate(one.x + one.width / 2, one.y + one.middle)
+    to.rotate(angle)
+    to.drawImage(drawn, -one.width / 2, -one.middle)
+    to.restore()
+  }
+  let gears = null, over = null
+  if (layout.gears) {
+    const [all, a] = sheet(width, height)
+    mechanicOver(a, layout)
+    const wheels = gearPictures(layout, colour)
+    if (turn) {
+      gears = wheels
+      const [part, p] = sheet(layout.over.width, layout.over.height)
+      p.drawImage(all, -layout.over.x, -layout.over.y)
+      over = part
+    } else {
+      layout.gears.forEach(one => turning(c, one, wheels[one.which], 0))
+      c.drawImage(all, 0, 0)
+    }
+  }
   const background = round ? (() => {
     const side = screen.newer ? size - size % 2 : size
     const [square, s] = sheet(side, side)
@@ -429,39 +487,46 @@ export function drawFace(screen, { style, colour, picture }) {
   const digits = layout.digital ? Array.from({ length: 10 }, (_, i) => letter(String(i), digit, ink)) : []
   const dots = layout.digital && letter(':', colon, style === 'mechanic' ? ink : '#f2f4f8')
   const hands = drawHands(layout, colour)
-  const [shown, s] = sheet(width, height)
-  s.drawImage(background, (width - background.width) >> 1, (height - background.height) >> 1)
-  if (layout.digital) {
-    [1, 0, 0, 8].forEach((n, i) => s.drawImage(digits[n], layout.digitsAt[i], layout.top))
-    s.drawImage(dots, layout.colonAt, layout.top)
+
+  const paint = (to, now) => {
+    const [h, m, s] = [now.getHours(), now.getMinutes(), now.getSeconds()]
+    const angle = (part) => part * Math.PI * 2
+    to.clearRect(0, 0, width, height)
+    to.drawImage(background, (width - background.width) >> 1, (height - background.height) >> 1)
+    if (gears) {
+      layout.gears.forEach(one => turning(to, one, gears[one.which], angle(s / 60)))
+      to.drawImage(over, layout.over.x, layout.over.y)
+    }
+    if (layout.digital) {
+      const hour = half ? h % 12 || 12 : h
+      ;[hour / 10 | 0, hour % 10, m / 10 | 0, m % 10].forEach((n, i) => to.drawImage(digits[n], layout.digitsAt[i], layout.top))
+      to.drawImage(dots, layout.colonAt, layout.top)
+    }
+    to.fillStyle = '#f2f4f8'
+    to.textAlign = 'center'
+    const write = (text, [x, y], tall) => {
+      to.font = FONT.replace('{}', `${tall}px`)
+      to.fillText(text, x, y + tall * CAPITAL)
+    }
+    write(['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][now.getDay()], date.weekday, date.tall)
+    write(String(now.getDate()).padStart(2, '0'), date.day, date.tall)
+    if (half) write(h < 12 ? 'AM' : 'PM', half.at, half.tall)
+    const parts = [(h % 12 + m / 60) / 12, (m + s / 60) / 60, s / 60]
+    layout.hands.forEach((one, i) => turning(to, one, hands[i], angle(parts[i])))
   }
-  s.fillStyle = '#f2f4f8'
-  s.textBaseline = 'top'
-  s.font = FONT.replace('{}', `${date.tall}px`)
-  s.fillText('WED', date.x, date.y)
-  s.fillText('20', date.x + date.gap, date.y + date.down)
-  if (half) {
-    s.font = FONT.replace('{}', `${half.tall}px`)
-    s.fillText('AM', half.x, half.y)
-  }
-  const seconds = 10 * 3600 + 8 * 60 + 36
-  layout.hands.forEach((hand, i) => {
-    s.save()
-    s.translate(hand.x + hand.width / 2, hand.y + hand.middle)
-    s.rotate(seconds / [43200, 3600, 60][i] * Math.PI * 2)
-    s.drawImage(hands[i], -hand.width / 2, -hand.middle)
-    s.restore()
-  })
-  return { layout, background, digits, colon: dots, hands, shown }
+  return { layout, background, digits, colon: dots, hands, gears, over, paint }
 }
 
 const pixels = (canvas) => canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
 
 /** The file for this watch. */
 export function makeFace(screen, choice) {
-  const { layout, background, digits, colon, hands, shown } = drawFace(screen, choice)
+  const { layout, background, digits, colon, hands, gears, over, paint } = drawFace(screen, choice)
+  const [shown, c] = sheet(screen.width, screen.height)
+  paint(c, new Date(2027, 0, 20, 10, 8, 36))
   const preview = shaped(shown, screen.previewWidth, screen.previewHeight, screen.previewCorner)
   return faceFile({
-    layout, background: pixels(background), preview: pixels(preview), digits: digits.map(pixels), colon: colon && pixels(colon), hands: hands.map(pixels), colour: [242, 244, 248], newer: screen.newer,
+    layout, background: pixels(background), preview: pixels(preview), digits: digits.map(pixels), colon: colon && pixels(colon), hands: hands.map(pixels),
+    gears: gears?.map(pixels), over: over && pixels(over), colour: [242, 244, 248], newer: screen.newer,
   })
 }
