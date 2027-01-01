@@ -137,6 +137,32 @@ export async function measure(kind) {
   }
 }
 
+// ── Watch faces ───────────────────────────────────────────────────────
+
+const FACE_PROBLEMS = {
+  REFUSED: 'The watch did not take the face. Charge it a little, open its main screen, and try again.',
+  BROKEN: 'The face did not arrive in one piece. Try again with the watch near the phone.',
+  SLOW: 'The watch stopped answering. Try again with the watch near the phone.',
+  UNSUPPORTED: 'This watch doesn’t take faces from LNbook.',
+}
+let faceProgress = null
+
+/** `place` is the face on the watch that goes away for it. Takes minutes. */
+export async function putFace(file, place, onProgress) {
+  const wasLive = Boolean(watch.live)
+  goLive(false)
+  try {
+    if (place) await tellWatch('face', { current: place })
+    faceProgress = onProgress
+    await Watch.putFace({ file: toBase64(file) })
+  } catch (err) {
+    throw FACE_PROBLEMS[err.code] ? new Error(FACE_PROBLEMS[err.code], { cause: err }) : explain(err)
+  } finally {
+    faceProgress = null
+    if (wasLive) goLive(true)
+  }
+}
+
 // ── Weather ───────────────────────────────────────────────────────────
 
 async function sendWeather(force) {
@@ -171,6 +197,7 @@ if (isWatchSupported) {
   Watch.addListener('state', onState)
   Watch.addListener('data', takeSoon)
   Watch.addListener('synced', () => { allIn = true })
+  Watch.addListener('face', ({ progress }) => faceProgress?.(progress))
   Watch.addListener('weather', () => quietly(sendWeather(true)))
   Watch.addListener('live', n => set({ live: { steps: n[1], calories: Math.round(n[2] / 1000), distance: Math.round(n[3] / 100), minutes: Math.round(n[4] / 60), heart: n[5], oxygen: n[7] } }))
   Watch.addListener('measured', n => { if (n[1] === measuring?.what && n[2] > 0 && n[2] < 255) measuring.done(n[2]) })

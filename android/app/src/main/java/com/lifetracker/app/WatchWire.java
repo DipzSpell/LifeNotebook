@@ -28,6 +28,19 @@ final class WatchWire {
         return out;
     }
 
+    /** The checksum of a file from byte `from` on. The watch counts with all its bits, not only the lower 16. */
+    static long check(byte[] file, int from) {
+        int sum = 0xffff;
+        for (int i = from; i < file.length; i++) {
+            int low = sum & 0xffff;
+            sum = (low << 8 | low >> 8) ^ (file[i] & 0xff);
+            sum ^= (sum & 0xff) >> 4;
+            sum ^= (sum & 0xffff) << 12;
+            sum ^= (sum & 0xff) << 5;
+        }
+        return sum & 0xffffffffL;
+    }
+
     static int idOf(byte[] frame) {
         return (frame[3] & 0xff) | (frame[4] & 0xff) << 8;
     }

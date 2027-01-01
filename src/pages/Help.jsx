@@ -24,6 +24,7 @@ const TOPICS = [
     ['Where do insights come from?', <><Link className={LINK} to="/insights">Insights</Link> compares your own days from the last 6 months, on your device. It shows a link only when the difference is clear, with at least a week of days on each side.</>],
     ['How do I connect my watch?', <>Open <Link className={LINK} to="/health-sync">Health</Link>. The Android app reads steps, sleep, heart rate and calories from Health Connect, where your watch’s own app puts them. Watches that share their pulse over Bluetooth can also show it live there.</>],
     ['How do I connect a Fastrack watch directly?', <>Disconnect it in the Fastrack app first. Then open <Link className={LINK} to="/watch">My watch</Link> in the Android app, search, choose the watch, and tap the tick on its screen. After that it connects by itself. Notifications, calls, alarms and the other settings are on the same page. This works for Fastrack watches of the type “EA”.</>],
+    ['How do I make my own watch face?', <>Connect the watch, open <Link className={LINK} to="/watch">My watch</Link> and tap Watch face. Choose a design or your own photo and a colour, and which face it replaces. Sending it takes a few minutes, so keep the watch near.</>],
     ['How do I update the Android app?', 'The app tells you when a newer version is ready. You can also tap “Check for updates” in your Profile. Your data stays as it is.'],
   ]],
   ['Your data', [

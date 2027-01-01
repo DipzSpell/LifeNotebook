@@ -10,6 +10,10 @@ export const feedbackLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponen
 /** Newest first. Add an entry with every new appVersion.json. */
 export const CHANGES = [
   {
+    version: '1.23',
+    items: ['Fastrack watch: make your own watch face, with hands that move or a digital clock, in six colours or with your photo'],
+  },
+  {
     version: '1.22',
     items: ['Fastrack watch: a call stays on the watch for as long as it rings',
       'Other notifications wait until the call is over, so that they don’t cover it'],

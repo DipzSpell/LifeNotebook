@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Activity, AlarmClock, Battery, BatteryCharging, Bell, BellOff, Bluetooth, BluetoothConnected, CalendarClock, CloudSun, Contact, Copy, Droplets, Flame, Footprints, GlassWater,
-  Hand, HeartPulse, Link2Off, MessageSquareReply, Moon, Phone, PhoneCall, RefreshCw, Ruler, Siren, Sun, Timer, TriangleAlert, Vibrate, Watch, Wind, Armchair, LayoutGrid,
+  Hand, HeartPulse, Link2Off, MessageSquareReply, Moon, Palette, Phone, PhoneCall, RefreshCw, Ruler, Siren, Sun, Timer, TriangleAlert, Vibrate, Watch, Wind, Armchair, LayoutGrid,
 } from 'lucide-react'
 import { useBand } from '../hooks/useBand'
 import { useWatch } from '../hooks/useWatch'
@@ -15,6 +15,7 @@ import {
 import { workoutName } from '../lib/watchRecords'
 import { SETTINGS, stateText } from '../lib/watchSettings'
 import { ContactsSheet, RemindersSheet, RepliesSheet, SettingSheet, WeatherSheet } from '../components/watch/WatchForms'
+import FaceSheet from '../components/watch/FaceSheet'
 import WatchSearch from '../components/watch/WatchSearch'
 import Modal from '../components/ui/Modal'
 import Section from '../components/ui/Section'
@@ -230,10 +231,11 @@ export default function WatchPage() {
           </Group>
           <Group title="Health">{['heart', 'oxygen', 'stress', 'highHeart'].map(setting)}</Group>
           <Group title="Watch">
+            <Row id="watch-face" icon={Palette} label="Watch face" sub="Make your own, with a photo if you like" onClick={() => setSheet('face')} />
             <Row id="watch-weather" icon={CloudSun} label="Weather" value={town?.name || 'Off'} onClick={() => setSheet('weather')} />
             {['quiet', 'raise', 'buzz', 'bright', 'screenTime', 'units'].map(setting)}
           </Group>
-          <p className="text-sm px-1" style={TEXT}>New watch faces and watch updates are only in the Fastrack app.</p>
+          <p className="text-sm px-1" style={TEXT}>Watch updates are only in the Fastrack app.</p>
         </>
       )}
 
@@ -247,6 +249,7 @@ export default function WatchPage() {
       {sheet === 'search' && <WatchSearch onClose={close} onChoose={one => { close(); attempt(() => connectBand(one)) }} />}
       {sheet === 'access' && <AccessSheet onClose={close} attempt={attempt} />}
       {sheet === 'apps' && <AppsSheet apps={apps} onClose={close} attempt={attempt} />}
+      {sheet === 'face' && <FaceSheet onClose={close} done={done} />}
       {sheet === 'replies' && <RepliesSheet onClose={close} done={done} />}
       {sheet === 'contacts' && <ContactsSheet onClose={close} done={done} />}
       {sheet === 'weather' && <WeatherSheet town={town} onClose={close} done={done} />}

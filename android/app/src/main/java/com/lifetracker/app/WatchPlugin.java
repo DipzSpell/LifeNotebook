@@ -117,6 +117,16 @@ public class WatchPlugin extends Plugin {
         });
     }
 
+    /** A face from src/lib/watchFace.js. Answers when the watch has all of it. */
+    @PluginMethod
+    public void putFace(PluginCall call) {
+        byte[] file = Base64.decode(call.getString("file", ""), Base64.NO_WRAP);
+        onMain(() -> link.putFace(file, problem -> {
+            if (problem == null) call.resolve();
+            else call.reject("The face was not put on the watch.", problem);
+        }));
+    }
+
     @PluginMethod
     public void battery(PluginCall call) {
         onMain(() -> {

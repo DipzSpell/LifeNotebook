@@ -50,10 +50,13 @@ export const SHAPES = {
   measure: { what: num(1), on: num(2) },
   upload: { steps: num(1), sleep: num(2), heart: num(3), gps: num(4), workouts: num(5), oxygen: num(6), stress: num(7), resting: num(10) },
   today: { steps: num(1), calories: num(2), distance: num(3), seconds: num(4) },
+  info: { width: num(10), height: num(11), shape: num(12), previewWidth: num(13), previewHeight: num(14), previewCorner: num(15), pixels: num(18) },
+  face: { id: num(1), current: text(2), ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`place${i}`, text(i + 3)])) },
 }
 
 /** Number of each command. Reading one gives the same shape back. */
 export const COMMANDS = {
+  info: [3, 'info'], face: [33, 'face'],
   user: [4, 'user'], bright: [7, 'number'], screenTime: [8, 'number'], units: [11, 'number'], device: [12, 'number'], quiet: [13, 'quiet'],
   goals: [15, 'goals'], heart: [17, 'number'], sit: [18, 'sit'], weather: [20, 'weather'], reminders: [22, 'reminders'], raise: [28, 'raise'],
   upload: [29, 'upload'], today: [40, 'today'], contacts: [42, 'contacts'], drink: [45, 'drink'], measure: [48, 'measure'],

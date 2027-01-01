@@ -29,6 +29,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -71,6 +72,11 @@ final class WatchLink {
     private static final long CONNECT_TIME = 20_000;
     private static final long ANSWER_TIME = 5_000;
     private static final long CONFIRM_TIME = 90_000;
+    private static final int FILE_ANSWER = 9000;
+    private static final int FILE_OFFER = 9001;
+    private static final int FILE_PART = 2048; // after this much the watch says that it has it
+    private static final int FACE = 7;
+    private static final long FILE_TIME = 30_000;
     private static final int PIECE = 128; // what the watch is asked to take at once
     private static final long MOST_DATA = 8_000_000;
 
@@ -78,6 +84,9 @@ final class WatchLink {
     private static final UUID COMMANDS = standard("8801");
     private static final UUID REQUESTS = standard("8802");
     private static final UUID DATA = standard("8803");
+    private static final UUID FILES = standard("9900"); // the service that takes watch faces
+    private static final UUID FILE_TALK = standard("9901");
+    private static final UUID FILE_BYTES = standard("9902");
     private static final UUID NOTIFY_SWITCH = standard("2902");
 
     @SuppressLint("StaticFieldLeak") // the application, which lives as long as this
@@ -284,6 +293,7 @@ final class WatchLink {
             old.disconnect();
             old.close();
         }
+        fileDone("AWAY");
         phone.linkClosed();
         // Whoever still waits for an answer gets none
         ArrayDeque<Message> left = new ArrayDeque<>(waiting);
@@ -344,6 +354,8 @@ final class WatchLink {
                 BluetoothGattCharacteristic one = service.getCharacteristic(channel);
                 if (one != null && one.getDescriptor(NOTIFY_SWITCH) != null) toOpen.add(one);
             }
+            BluetoothGattCharacteristic files = channel(from, FILE_TALK);
+            if (files != null && files.getDescriptor(NOTIFY_SWITCH) != null) toOpen.add(files);
             openNext();
         }
 
@@ -514,7 +526,7 @@ final class WatchLink {
 
     private void write(int attempt) {
         if (gatt == null || writing == null) return;
-        BluetoothGattCharacteristic channel = gatt.getService(SERVICE).getCharacteristic(writing.channel);
+        BluetoothGattCharacteristic channel = channel(gatt, writing.channel);
         if (channel == null) {
             writing = null;
             next();
@@ -545,6 +557,69 @@ final class WatchLink {
         next();
     }
 
+    // ── Sending a watch face ────────────────────────────────────────────
+
+    interface Done {
+        /** `problem` is null when it is on the watch. */
+        void done(String problem);
+    }
+
+    private byte[] file; // while one is being sent
+    private Done fileDone;
+    private final Runnable fileStuck = () -> fileDone("SLOW");
+
+    private static BluetoothGattCharacteristic channel(BluetoothGatt from, UUID channel) {
+        BluetoothGattService service = from.getService(FILE_TALK.equals(channel) || FILE_BYTES.equals(channel) ? FILES : SERVICE);
+        return service == null ? null : service.getCharacteristic(channel);
+    }
+
+    /** The first four bytes say where the watch is to keep it, and aren't sent with the rest. */
+    void putFace(byte[] face, Done done) {
+        if (gatt == null || !ready()) done.done("AWAY");
+        else if (face.length <= 4 || channel(gatt, FILE_TALK) == null || channel(gatt, FILE_BYTES) == null) done.done("UNSUPPORTED");
+        else if (file != null) done.done("REFUSED");
+        else {
+            file = face;
+            fileDone = done;
+            gatt.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH);
+            long place = (face[0] & 0xffL) | (face[1] & 0xffL) << 8 | (face[2] & 0xffL) << 16 | (face[3] & 0xffL) << 24;
+            int length = face.length - 4;
+            main.postDelayed(fileStuck, FILE_TIME);
+            add(FILE_TALK, FILE_OFFER, new WatchWire.Fields().put(1, FACE).put(3, length).put(4, length).put(5, WatchWire.check(face, 4))
+                .put(6, place).put(7, FILE_PART).put(8, 1).put(9, 1).done(), 0, 0, null);
+        }
+    }
+
+    private void fileAnswer(byte[] fields) {
+        if (file == null) return;
+        int status = (int) WatchWire.number(fields, 2);
+        long has = WatchWire.number(fields, 3);
+        if (status == 5) fileDone(null);
+        else if (status == 4) fileDone("BROKEN");
+        else if (status != 0 && status != 3) fileDone("REFUSED");
+        else if (has >= 0 && has < file.length - 4) {
+            main.removeCallbacks(fileStuck);
+            main.postDelayed(fileStuck, FILE_TIME);
+            int from = (int) has + 4;
+            Message part = new Message();
+            part.channel = FILE_BYTES;
+            part.frame = Arrays.copyOfRange(file, from, Math.min(file.length, from + FILE_PART));
+            waiting.add(part);
+            tell("face", new JSObject().put("progress", has * 100 / (file.length - 4)));
+            next();
+        } // it has everything and is still checking it
+    }
+
+    private void fileDone(String problem) {
+        main.removeCallbacks(fileStuck);
+        Done done = fileDone;
+        file = null;
+        fileDone = null;
+        if (done == null) return;
+        if (gatt != null) gatt.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_BALANCED);
+        done.done(problem);
+    }
+
     // ── Receiving ───────────────────────────────────────────────────────
 
     private void received(UUID channel, int id, byte[] fields, byte[] frame) {
@@ -560,6 +635,8 @@ final class WatchLink {
             } else if (id == asked.id + 1) { // alarms and habits answer with the next number
                 answered(id, WatchWire.number(fields, 1) == 0 ? fields : null);
             }
+        } else if (FILE_TALK.equals(channel)) {
+            if (id == FILE_ANSWER) fileAnswer(fields);
         } else if (DATA.equals(channel)) {
             if (id <= 3000 || id > 3100 || !keep(frame)) return; // not confirmed, so that the watch keeps it
             add(DATA, 3000, new WatchWire.Fields().put(1, id).put(2, WatchWire.number(fields, 1)).done(), 0, 0, null);
